@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel • Zelo</title>
+  <link rel="icon" href="/assets/zelo-icone-moderno.png" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="dc-app">
+    <!-- COLUNA 1: SERVER RAIL ESTILO DISCORD (#1e1f22) -->
+    <aside class="server-rail">
+      <a href="/" class="rail-home" title="Voltar para a página inicial">
+        <img src="/assets/zelo-icone-moderno.png" alt="Zelo" />
+      </a>
+      <div class="rail-divider"></div>
+      <div id="rail-guilds" class="rail-guilds"></div>
+    </aside>
+
+    <!-- COLUNA 2: SIDEBAR DE CANAIS/MÓDULOS (#2b2d31) -->
+    <aside class="dc-sidebar">
+      <div class="dc-guild-header">
+        <span id="sidebar-guild-name">Carregando...</span>
+      </div>
+
+      <nav class="dc-channels">
+        <div class="dc-cat-label">Geral</div>
+        <button class="dc-chan-btn active" data-tab="overview" data-title="modulos" data-desc="Ative ou configure os módulos do Zelo com 1 clique">
+          <span class="dc-chan-hash">#</span> modulos
+        </button>
+        <button class="dc-chan-btn" data-tab="channels" data-title="canais-e-cargos" data-desc="Defina canais de registros, boas-vindas, chamados e cargos">
+          <span class="dc-chan-hash">#</span> canais-e-cargos
+        </button>
+        <button class="dc-chan-btn" data-tab="announce" data-title="enviar-anuncio" data-desc="Monte um aviso em Embed com prévia ao vivo e publique no Discord">
+          <span class="dc-chan-hash">#</span> enviar-anuncio
+        </button>
+
+        <div class="dc-cat-label">Segurança</div>
+        <button class="dc-chan-btn" data-tab="security" data-title="protecao-e-filtros" data-desc="Escudo Anti-Raid, Anti-Link, Flood e Palavras Proibidas">
+          <span class="dc-chan-hash">#</span> protecao-e-filtros
+        </button>
+        <button class="dc-chan-btn" data-tab="moderation" data-title="infracoes-e-ranking" data-desc="Histórico de punições e classificação do servidor">
+          <span class="dc-chan-hash">#</span> infracoes-e-ranking
+        </button>
+
+        <div class="dc-cat-label">Automação & Loja</div>
+        <button class="dc-chan-btn" data-tab="automation" data-title="automacao" data-desc="Respostas automáticas, cargos por nível e agendamentos">
+          <span class="dc-chan-hash">#</span> automacao
+        </button>
+        <button class="dc-chan-btn" data-tab="shop" data-title="loja-do-servidor" data-desc="Crie cargos e recompensas para os membros comprarem">
+          <span class="dc-chan-hash">#</span> loja-do-servidor
+        </button>
+      </nav>
+
+      <!-- Barra de usuário estilo Discord -->
+      <div class="dc-user-footer">
+        <div class="dc-user-avatar-wrap">
+          <img id="user-avatar" src="/assets/zelo-redondo.png" alt="Avatar" />
+          <span class="dc-online-dot"></span>
+        </div>
+        <div class="dc-user-meta">
+          <strong id="user-name">Carregando...</strong>
+          <a href="/auth/logout">Sair da conta</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- COLUNA 3: ÁREA PRINCIPAL (#313338) -->
+    <div class="dc-main">
+      <header class="dc-topbar">
+        <div class="dc-topbar-title">
+          <span style="color:var(--text-dim);">#</span>
+          <span id="topbar-name">modulos</span>
+          <span class="sep">|</span>
+          <span class="desc" id="topbar-desc">Ative ou configure os módulos do Zelo com 1 clique</span>
+        </div>
+        <div class="dc-topbar-actions">
+          <button id="backup-btn" type="button" class="btn btn-secondary" style="padding:7px 13px;font-size:0.83rem;">
+            ⬇️ Backup .json
+          </button>
+          <a id="invite-guild-btn" href="#" target="_blank" rel="noopener" class="btn btn-blurple" style="display:none;padding:7px 14px;font-size:0.84rem;">
+            ➕ Adicionar Zelo neste servidor
+          </a>
+        </div>
+      </header>
+
+      <main class="dc-content">
+        <div id="demo-banner" class="banner-demo" style="display:none;">
+          ℹ️ <strong>Modo Prévia Local:</strong> preencha <code>DISCORD_CLIENT_SECRET</code> no <code>.env</code> para ativar o login oficial com Discord OAuth2. Todas as alterações já são salvas em tempo real no SQLite!
+        </div>
+
+        <!-- ABA 1: MÓDULOS ESTILO MEE6 / DYNO -->
+        <section class="tab-panel active" id="tab-overview">
+          <div class="progress-card">
+            <div>
+              <strong id="setup-prog-label">Configuração do servidor: 0/8 canais e cargos</strong>
+              <div class="prog-track"><div id="setup-prog-fill" class="prog-fill"></div></div>
+            </div>
+            <button type="button" class="btn btn-secondary" data-jump="channels" style="padding:8px 14px;font-size:0.85rem;">
+              Completar configuração
+            </button>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span>Estágio do Zelo</span>
+              <strong id="m-stage">—</strong>
+            </div>
+            <div class="metric-card">
+              <span>Felicidade</span>
+              <strong id="m-happiness">—</strong>
+            </div>
+            <div class="metric-card">
+              <span>Msgs na Semana</span>
+              <strong id="m-weekly-msgs">0</strong>
+            </div>
+            <div class="metric-card">
+              <span>Chamados Abertos</span>
+              <strong id="m-tickets">0</strong>
+            </div>
+            <div class="metric-card">
+              <span>Infrações</span>
+              <strong id="m-infractions">0</strong>
+            </div>
+            <div class="metric-card">
+              <span>Moedas no Servidor</span>
+              <strong id="m-coins">0</strong>
+            </div>
+          </div>
+
+          <h2 style="font-size:1.05rem;margin-bottom:14px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;">
+            Módulos do Servidor
+          </h2>
+
+          <div class="mee6-grid">
+            <div class="mee6-card">
+              <div class="mee6-card-top">
+                <div class="mee6-card-head">
+                  <img src="/assets/temas/guardiao.jpg" alt="Anti-Raid" />
+                  <div>
+                    <h3>Escudo Anti-Raid</h3>
+                    <span class="tag-free">Segurança</span>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="antiraid_enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <p>Detecta entradas em massa (6+ em 15s) e envia alerta com botão de bloqueio geral.</p>
+              <button class="btn btn-secondary" data-jump="security" style="width:100%;padding:8px;">Configurar Proteção</button>
+            </div>
+
+            <div class="mee6-card">
+              <div class="mee6-card-top">
+                <div class="mee6-card-head">
+                  <img src="/assets/temas/guardiao.jpg" alt="Anti-Link" />
+                  <div>
+                    <h3>Bloqueio de Links</h3>
+                    <span class="tag-free">AutoMod</span>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="antilink_enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <p>Impede divulgação de URLs e convites do Discord por membros comuns.</p>
+              <button class="btn btn-secondary" data-jump="security" style="width:100%;padding:8px;">Ver Filtros</button>
+            </div>
+
+            <div class="mee6-card">
+              <div class="mee6-card-top">
+                <div class="mee6-card-head">
+                  <img src="/assets/temas/guardiao.jpg" alt="Anti-Flood" />
+                  <div>
+                    <h3>Bloqueio de Flood</h3>
+                    <span class="tag-free">AutoMod</span>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="antispam_enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <p>Silencia por 5 minutos quem fizer flood ou menções em massa no chat.</p>
+              <button class="btn btn-secondary" data-jump="security" style="width:100%;padding:8px;">Gerenciar Segurança</button>
+            </div>
+
+            <div class="mee6-card">
+              <div class="mee6-card-top">
+                <div class="mee6-card-head">
+                  <img src="/assets/temas/festeiro.jpg" alt="XP" />
+                  <div>
+                    <h3>Níveis & Experiência</h3>
+                    <span class="tag-free">Engajamento</span>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="xp_enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <p>XP por mensagem, classificação geral e entrega automática de cargos por nível.</p>
+              <button class="btn btn-secondary" data-jump="automation" style="width:100%;padding:8px;">Cargos por Nível</button>
+            </div>
+
+            <div class="mee6-card">
+              <div class="mee6-card-top">
+                <div class="mee6-card-head">
+                  <img src="/assets/temas/gamer.jpg" alt="Eventos" />
+                  <div>
+                    <h3>Eventos Relâmpago</h3>
+                    <span class="tag-free">Exclusivo</span>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="events_enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <p>O Zelo aparece sozinho em chats ativos com Baús Surpresa e Desafios valendo moedas.</p>
+              <button class="btn btn-secondary" data-jump="shop" style="width:100%;padding:8px;">Abrir Loja do Servidor</button>
+            </div>
+
+            <div class="mee6-card">
+              <div class="mee6-card-top">
+                <div class="mee6-card-head">
+                  <img src="/assets/temas/atendente.jpg" alt="Canais" />
+                  <div>
+                    <h3>Canais, Voz & Chamados</h3>
+                    <span class="tag-free">Essencial</span>
+                  </div>
+                </div>
+              </div>
+              <p>Configure Registros, Boas-vindas, Sugestões, Chamados, Voz Temporária e Estrelas ⭐.</p>
+              <button class="btn btn-blurple" data-jump="channels" style="width:100%;padding:8px;">Configurar Canais</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 2: CANAIS & CARGOS -->
+        <section class="tab-panel" id="tab-channels">
+          <div class="card">
+            <h2>⚙️ Canais e Cargos Principais</h2>
+            <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:16px;">
+              Escolha abaixo onde o Zelo deve atuar. Ao mudar qualquer opção, a barra de salvar aparece automaticamente no rodapé.
+            </p>
+            <form id="settings-form">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="log_channel_id">Canal de Registros (Auditoria)</label>
+                  <select id="log_channel_id"></select>
+                </div>
+                <div class="field">
+                  <label for="welcome_channel_id">Canal de Boas-vindas & Aniversários</label>
+                  <select id="welcome_channel_id"></select>
+                </div>
+                <div class="field">
+                  <label for="suggestion_channel_id">Canal de Sugestões</label>
+                  <select id="suggestion_channel_id"></select>
+                </div>
+                <div class="field">
+                  <label for="starboard_channel_id">Canal do Mural de Estrelas ⭐</label>
+                  <select id="starboard_channel_id"></select>
+                </div>
+                <div class="field">
+                  <label for="ticket_category_id">Categoria de Chamados</label>
+                  <select id="ticket_category_id"></select>
+                </div>
+                <div class="field">
+                  <label for="tempvoice_channel_id">Canal Gatilho de Voz Temporária</label>
+                  <select id="tempvoice_channel_id"></select>
+                </div>
+                <div class="field">
+                  <label for="staff_role_id">Cargo da Equipe</label>
+                  <select id="staff_role_id"></select>
+                </div>
+                <div class="field">
+                  <label for="autorole_id">Cargo Automático (Novos Membros)</label>
+                  <select id="autorole_id"></select>
+                </div>
+                <div class="field">
+                  <label for="prefix">Prefixo de Comandos (1 a 5 caracteres)</label>
+                  <input id="prefix" type="text" maxlength="5" placeholder="Ex: !, z!, ?, ." value="!" />
+                </div>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ABA 2B: CONSTRUTOR DE ANÚNCIOS AO VIVO -->
+        <section class="tab-panel" id="tab-announce">
+          <div class="card">
+            <h2>📢 Enviar Anúncio em Embed</h2>
+            <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:18px;">
+              Crie avisos bonitos com prévia em tempo real e publique direto em qualquer canal do servidor.
+            </p>
+            <div class="announce-split">
+              <form id="announce-form">
+                <div class="field" style="margin-bottom:12px;">
+                  <label for="ann-channel">Canal de Destino</label>
+                  <select id="ann-channel" required></select>
+                </div>
+                <div class="field" style="margin-bottom:12px;">
+                  <label for="ann-title">Título do Anúncio</label>
+                  <input id="ann-title" type="text" maxlength="256" placeholder="Ex: Novidades da Semana!" required />
+                </div>
+                <div class="field" style="margin-bottom:12px;">
+                  <label for="ann-desc">Mensagem</label>
+                  <textarea id="ann-desc" rows="4" maxlength="4000" placeholder="Escreva o conteúdo do anúncio..." required></textarea>
+                </div>
+                <div class="form-grid" style="margin-bottom:14px;">
+                  <div class="field">
+                    <label for="ann-color">Cor da Faixa</label>
+                    <input id="ann-color" type="color" value="#3b82f6" />
+                  </div>
+                  <div class="field">
+                    <label for="ann-image">URL da Imagem (opcional)</label>
+                    <input id="ann-image" type="url" placeholder="https://..." />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-blurple">🚀 Publicar no Discord</button>
+              </form>
+
+              <div class="preview-box">
+                <div class="sim-msg">
+                  <img class="sim-avatar" src="/assets/zelo-icone-ambiente.jpg" alt="Zelo" />
+                  <div style="flex:1;min-width:0;">
+                    <div class="sim-author">
+                      <strong>Zelo</strong>
+                      <span class="dc-app-tag">APP</span>
+                      <span style="font-size:0.72rem;color:var(--text-dim);">Prévia ao vivo</span>
+                    </div>
+                    <div id="prev-embed" class="preview-embed">
+                      <div id="prev-title" style="font-weight:700;font-size:0.96rem;margin-bottom:6px;">Título do seu anúncio</div>
+                      <div id="prev-desc" style="font-size:0.86rem;color:var(--text-muted);white-space:pre-wrap;">A mensagem aparecerá aqui exatamente como no Discord.</div>
+                      <img id="prev-img" alt="Prévia da imagem" />
+                      <div style="font-size:0.72rem;color:var(--text-dim);margin-top:10px;">Enviado pelo Painel Web do Zelo</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 3: PROTEÇÃO & FILTROS -->
+        <section class="tab-panel" id="tab-security">
+          <div class="card">
+            <h2>🚫 Filtro de Palavras Proibidas</h2>
+            <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:12px;">
+              Mensagens contendo qualquer termo abaixo são removidas automaticamente pelo Zelo (administradores são ignorados).
+            </p>
+            <form id="word-form" style="display:flex;gap:10px;">
+              <input id="word-input" type="text" placeholder="Digite uma palavra para bloquear..." required style="flex:1;padding:10px 12px;border-radius:8px;background:var(--dc-input);border:1px solid rgba(0,0,0,0.35);color:var(--text);" />
+              <button type="submit" class="btn btn-blurple">Adicionar</button>
+            </form>
+            <div id="words-list" class="chip-list"></div>
+          </div>
+        </section>
+
+        <!-- ABA 4: AUTOMAÇÃO -->
+        <section class="tab-panel" id="tab-automation">
+          <div class="card">
+            <h2>🤖 Respostas Automáticas</h2>
+            <form id="response-form" class="form-grid">
+              <div class="field">
+                <label for="resp-trigger">Gatilho (palavra exata)</label>
+                <input id="resp-trigger" type="text" placeholder="Ex: ip, regras, site" required />
+              </div>
+              <div class="field">
+                <label for="resp-text">Resposta do Zelo</label>
+                <input id="resp-text" type="text" placeholder="Ex: Nosso IP é jogar.meuservidor.com!" required />
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <button type="submit" class="btn btn-blurple">Salvar Resposta</button>
+              </div>
+            </form>
+            <div id="responses-list" class="item-list"></div>
+          </div>
+
+          <div class="card">
+            <h2>⭐ Cargos por Nível</h2>
+            <form id="level-role-form" class="form-grid">
+              <div class="field">
+                <label for="lr-level">Nível Necessário</label>
+                <input id="lr-level" type="number" min="1" max="500" placeholder="Ex: 5" required />
+              </div>
+              <div class="field">
+                <label for="lr-role">Cargo de Recompensa</label>
+                <select id="lr-role"></select>
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <button type="submit" class="btn btn-blurple">Adicionar Recompensa</button>
+              </div>
+            </form>
+            <div id="level-roles-list" class="item-list"></div>
+          </div>
+
+          <div class="card">
+            <h2>📅 Mensagens Agendadas Recorrentes</h2>
+            <form id="scheduled-form" class="form-grid">
+              <div class="field">
+                <label for="sched-channel">Canal</label>
+                <select id="sched-channel"></select>
+              </div>
+              <div class="field">
+                <label for="sched-hours">Intervalo (horas)</label>
+                <input id="sched-hours" type="number" min="1" max="168" value="12" required />
+              </div>
+              <div class="field" style="grid-column:1 / -1;">
+                <label for="sched-content">Mensagem</label>
+                <textarea id="sched-content" rows="2" placeholder="Ex: Lembre-se de completar suas /missoes hoje!" required></textarea>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-blurple">Agendar Mensagem</button>
+              </div>
+            </form>
+            <div id="scheduled-list" class="item-list"></div>
+          </div>
+        </section>
+
+        <!-- ABA 5: LOJA DO SERVIDOR -->
+        <section class="tab-panel" id="tab-shop">
+          <div class="card">
+            <h2>🛒 Cargos & Itens à Venda no Servidor</h2>
+            <form id="shop-form" class="form-grid">
+              <div class="field">
+                <label for="shop-name">Nome do Item</label>
+                <input id="shop-name" type="text" placeholder="Ex: Cargo VIP Dourado" required />
+              </div>
+              <div class="field">
+                <label for="shop-price">Preço (moedas)</label>
+                <input id="shop-price" type="number" min="1" placeholder="Ex: 2500" required />
+              </div>
+              <div class="field">
+                <label for="shop-role">Cargo Entregue (opcional)</label>
+                <select id="shop-role"></select>
+              </div>
+              <div class="field" style="grid-column:1 / -1;">
+                <label for="shop-desc">Descrição</label>
+                <input id="shop-desc" type="text" placeholder="Ex: Cor exclusiva e acesso ao chat VIP!" required />
+              </div>
+              <div>
+                <button type="submit" class="btn btn-green">➕ Adicionar à Loja</button>
+              </div>
+            </form>
+            <div id="shop-list" class="item-list"></div>
+          </div>
+        </section>
+
+        <!-- ABA 6: INFRAÇÕES & RANKING -->
+        <section class="tab-panel" id="tab-moderation">
+          <div class="card">
+            <h2>📜 Últimas Infrações Registradas</h2>
+            <div id="infractions-list" class="item-list"></div>
+          </div>
+
+          <div class="card">
+            <h2>🏆 Top 15 Níveis & Mais Ricos</h2>
+            <div class="form-grid">
+              <div>
+                <h3 style="margin-bottom:8px;color:var(--zelo-gold);font-size:0.95rem;">⭐ Níveis (XP)</h3>
+                <div id="ranking-levels" class="item-list"></div>
+              </div>
+              <div>
+                <h3 style="margin-bottom:8px;color:var(--zelo-gold);font-size:0.95rem;">💰 Mais Ricos</h3>
+                <div id="ranking-rich" class="item-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Barra flutuante clássica do Discord para salvar alterações -->
+  <div id="save-bar" class="save-bar">
+    <span>Cuidado — você tem alterações não salvas!</span>
+    <div style="display:flex;gap:8px;">
+      <button id="reset-settings-btn" class="btn btn-ghost">Redefinir</button>
+      <button id="save-settings-btn" class="btn btn-green">Salvar alterações</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

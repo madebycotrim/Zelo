@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zelo — O Guardião do seu Servidor no Discord</title>
+  <link rel="icon" href="/assets/zelo-icone-moderno.png" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="landing-body">
+  <div class="navbar-wrap">
+    <header class="navbar">
+      <a href="/" class="brand">
+        <img class="brand-modern" src="/assets/zelo-icone-moderno.png" alt="Zelo" />
+        <span>Zelo</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#recursos" class="link">Recursos</a>
+        <a href="#comandos" class="link">Comandos</a>
+        <a href="/painel" class="btn btn-secondary">Painel Web</a>
+        <a id="invite-btn-nav" href="#" target="_blank" rel="noopener" class="btn btn-blurple">
+          Adicionar ao Discord
+        </a>
+      </nav>
+    </header>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div>
+        <div class="hero-eyebrow">
+          <img src="/assets/zelo-icone-moderno.png" alt="" />
+          <span>Tudo em um só lugar para sua comunidade</span>
+        </div>
+
+        <h1>
+          Um único bot.<br />
+          <span>Tudo organizado</span> e o chat vivo.
+        </h1>
+
+        <p>
+          Substitua vários bots soltos pelo Zelo: proteção contra raids e spam, chamados com transcrição,
+          salas de voz temporárias, economia com loja própria, missões e um mascote que evolui com o servidor.
+        </p>
+
+        <div class="hero-actions">
+          <a id="invite-btn-hero" href="#" target="_blank" rel="noopener" class="btn btn-blurple">
+            Adicionar ao Discord
+          </a>
+          <a href="/painel" class="btn btn-gold">
+            Abrir Painel Web
+          </a>
+        </div>
+
+        <div class="hero-metrics">
+          <div>
+            <strong id="stat-guilds">1</strong>
+            <span>Servidores ativos</span>
+          </div>
+          <div>
+            <strong id="stat-commands">34</strong>
+            <span>Comandos slash</span>
+          </div>
+          <div>
+            <strong id="stat-users">0</strong>
+            <span>Membros no ranking</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulador Interativo de Discord -->
+      <div class="dc-sim" aria-label="Prévia interativa do Zelo no Discord">
+        <div class="dc-sim-banner"></div>
+        <div class="dc-sim-top">
+          <span><span style="color:var(--text-dim);">#</span> chat-geral</span>
+          <span style="font-size:0.76rem;color:#93c5fd;font-weight:600;">⚡ Teste ao vivo</span>
+        </div>
+
+        <div id="dc-sim-chat" class="dc-sim-chat">
+          <div class="sim-msg">
+            <img class="sim-avatar" src="/assets/zelo-icone-ambiente.jpg" alt="Zelo" />
+            <div>
+              <div class="sim-author">
+                <strong>Zelo</strong>
+                <span class="dc-app-tag">APP</span>
+                <span style="font-size:0.72rem;color:var(--text-dim);">Hoje às 20:00</span>
+              </div>
+              <div class="sim-embed">
+                <div class="sim-embed-title">👋 E aí! Tudo sob controle por aqui.</div>
+                <div class="sim-embed-text">
+                  Clique nos botões abaixo para testar como eu cuido, protejo e movimento o seu servidor.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-controls">
+          <span>Testar:</span>
+          <button type="button" class="sim-btn" data-sim="carinho">🤗 Fazer Carinho</button>
+          <button type="button" class="sim-btn" data-sim="petisco">🍪 Dar Petisco</button>
+          <button type="button" class="sim-btn" data-sim="automod">🛡️ Testar AutoMod</button>
+          <button type="button" class="sim-btn" data-sim="loja">🛒 Ver Loja</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Grid de Recursos -->
+    <section id="recursos" class="section">
+      <div class="section-header">
+        <h2>Feito para substituir meia dúzia de bots</h2>
+        <p>Cada módulo conversa entre si e pode ser ligado ou configurado direto pelo navegador.</p>
+      </div>
+
+      <div class="bento-grid">
+        <article class="bento-card span-6">
+          <img class="bento-art" src="/assets/temas/guardiao.jpg" alt="Escudo de Proteção" />
+          <div>
+            <h3>Proteção & AutoMod <span class="tag-badge">Segurança</span></h3>
+            <p>
+              Escudo Anti-Raid com alerta e bloqueio de emergência, filtro de links, anti-flood,
+              palavras proibidas, painel visual de punições e auditoria completa de mensagens.
+            </p>
+          </div>
+        </article>
+
+        <article class="bento-card span-6">
+          <img class="bento-art" src="/assets/temas/gamer.jpg" alt="Mascote e Eventos" />
+          <div>
+            <h3>Mascote Vivo & Eventos Relâmpago <span class="tag-badge tag-gold">Exclusivo</span></h3>
+            <p>
+              O Zelo tem humor, estágios de evolução coletiva e aparece nos chats movimentados
+              com Baús Surpresa e Desafios relâmpago que recompensam quem está online.
+            </p>
+          </div>
+        </article>
+
+        <article class="bento-card span-4">
+          <img class="bento-art" src="/assets/temas/loja.jpg" alt="Economia e Loja" />
+          <div>
+            <h3>Economia & Loja</h3>
+            <p>
+              Carteira, banco, missões diárias, rifa e loja configurável onde membros trocam moedas por cargos.
+            </p>
+          </div>
+        </article>
+
+        <article class="bento-card span-4">
+          <img class="bento-art" src="/assets/temas/atendente.jpg" alt="Chamados e Voz" />
+          <div>
+            <h3>Chamados & Voz</h3>
+            <p>
+              Atendimento privado com transcrição automática em arquivo e salas de voz temporárias sob demanda.
+            </p>
+          </div>
+        </article>
+
+        <article class="bento-card span-4">
+          <img class="bento-art" src="/assets/temas/festeiro.jpg" alt="Níveis e Comunidade" />
+          <div>
+            <h3>Níveis & Comunidade</h3>
+            <p>
+              XP com cargos automáticos, sorteios persistentes, mural de estrelas, aniversários e sugestões votáveis.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Explorador de Comandos ao Vivo -->
+    <section id="comandos" class="section">
+      <div class="section-header">
+        <h2>Explore todos os comandos</h2>
+        <p>Pesquise por nome ou filtre por categoria para ver tudo o que o Zelo entrega pronto.</p>
+      </div>
+
+      <div class="cmd-toolbar">
+        <input
+          id="cmd-search"
+          class="cmd-search"
+          type="search"
+          placeholder="Buscar comando (ex: mod, loja, sorteio, voz)..."
+        />
+        <div id="cmd-pills" class="cmd-pills">
+          <button type="button" class="cmd-pill active" data-cat="todos">Todos</button>
+          <button type="button" class="cmd-pill" data-cat="admin">Admin</button>
+          <button type="button" class="cmd-pill" data-cat="moderacao">Moderação</button>
+          <button type="button" class="cmd-pill" data-cat="comunidade">Comunidade</button>
+          <button type="button" class="cmd-pill" data-cat="economia">Economia</button>
+          <button type="button" class="cmd-pill" data-cat="diversao">Diversão</button>
+          <button type="button" class="cmd-pill" data-cat="utilidades">Utilidades</button>
+        </div>
+      </div>
+
+      <div id="cmd-grid" class="cmd-grid">
+        <div class="cmd-item">
+          <code>Carregando comandos...</code>
+          <p>Buscando lista atualizada do servidor.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Final -->
+    <section class="section">
+      <div class="cta-box">
+        <div>
+          <h2>Pronto para organizar o seu servidor?</h2>
+          <p>Adicione o Zelo em segundos e personalize tudo pelo Painel Web.</p>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <a id="invite-btn-cta" href="#" target="_blank" rel="noopener" class="btn btn-gold">
+            Adicionar ao Discord
+          </a>
+          <a href="/painel" class="btn btn-secondary">
+            Acessar Painel
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-brand">
+      <img src="/assets/zelo-icone-moderno.png" alt="Zelo" />
+      <span>Zelo</span>
+    </div>
+    <p>Feito para manter comunidades organizadas, seguras e divertidas.</p>
+    <div class="footer-links">
+      <a href="/painel">Painel Web</a>
+      <a href="/termos">Termos de Serviço</a>
+      <a href="/privacidade">Política de Privacidade</a>
+    </div>
+  </footer>
+
+  <script src="/js/landing.js"></script>
+</body>
+</html>

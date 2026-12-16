@@ -1,0 +1,29 @@
+{
+  "name": "discord-bot-profissional",
+  "version": "1.0.0",
+  "description": "Bot de Discord modular e pronto para produção em PT-BR com discord.js v14 e better-sqlite3",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "deploy": "node src/deploy-commands.js",
+    "web": "node web/server.js",
+    "dev:web": "node --watch web/server.js",
+    "test": "node --test tests/bot.test.js"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@resvg/resvg-js-win32-x64-msvc": "^2.6.2",
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "gifenc": "^1.0.3"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^11.7.0"
+  }
+}
