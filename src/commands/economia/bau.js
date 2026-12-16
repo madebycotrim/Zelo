@@ -63,17 +63,17 @@ module.exports = {
 
     const embed = criarCartao(interaction.client, {
       cor: 'ouro',
-      rodapeExtra: 'Clique rápido antes que acabe!',
+      rodapeExtra: 'Vila do Zelo • Clique rápido antes que acabe!',
     })
       .setAuthor({
-        name: 'Um Baú do Zelo apareceu no chat!',
+        name: 'Um Baú da Vila apareceu na praça!',
         iconURL: interaction.client.user.displayAvatarURL({ size: 128 }),
       })
       .setDescription(
         [
-          `🎉 ${interaction.user} jogou um baú recheado de moedas no servidor!`,
+          `🏡 ${interaction.user} abriu um baú recheado de moedas na praça da **Vila do Zelo**!`,
           '',
-          `> 💰 **Prêmio por pessoa:** \`${formatarMoedas(prizePerUser)}\``,
+          `> 🪙 **Prêmio por morador:** \`${formatarMoedas(prizePerUser)}\``,
           `> 🏃 **Vagas disponíveis:** \`${maxWinners}/${maxWinners}\``,
         ].join('\n')
       );

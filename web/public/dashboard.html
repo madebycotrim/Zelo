@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Painel • Zelo</title>
-  <link rel="icon" href="/assets/zelo-icone-moderno.png" />
+  <title>Torre do Guardião • Vila do Zelo</title>
+  <link rel="icon" href="/assets/vila-do-zelo-icone.jpg" />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
   <div class="dc-app">
-    <!-- COLUNA 1: SERVER RAIL ESTILO DISCORD (#1e1f22) -->
+    <!-- COLUNA 1: BRASÃO DA VILA & SELETOR DE SERVIDORES -->
     <aside class="server-rail">
-      <a href="/" class="rail-home" title="Voltar para a página inicial">
-        <img src="/assets/zelo-icone-moderno.png" alt="Zelo" />
+      <a href="/" class="rail-home" title="Voltar para a Vila do Zelo">
+        <img src="/assets/vila-do-zelo-icone.jpg" alt="Vila do Zelo" />
       </a>
       <div class="rail-divider"></div>
       <div id="rail-guilds" class="rail-guilds"></div>
@@ -25,31 +25,31 @@
       </div>
 
       <nav class="dc-channels">
-        <div class="dc-cat-label">Geral</div>
-        <button class="dc-chan-btn active" data-tab="overview" data-title="modulos" data-desc="Ative ou configure os módulos do Zelo com 1 clique">
-          <span class="dc-chan-hash">#</span> modulos
+        <div class="dc-cat-label">Torre do Guardião</div>
+        <button class="dc-chan-btn active" data-tab="overview" data-title="modulos-da-vila" data-desc="Ative ou configure os módulos da Vila do Zelo com 1 clique">
+          <span class="dc-chan-hash">🏡</span> módulos
         </button>
-        <button class="dc-chan-btn" data-tab="channels" data-title="canais-e-cargos" data-desc="Defina canais de registros, boas-vindas, chamados e cargos">
-          <span class="dc-chan-hash">#</span> canais-e-cargos
+        <button class="dc-chan-btn" data-tab="channels" data-title="canais-e-cargos" data-desc="Defina canais de registros, boas-vindas, chamados, prefixo e cargos">
+          <span class="dc-chan-hash">🧭</span> canais-e-cargos
         </button>
-        <button class="dc-chan-btn" data-tab="announce" data-title="enviar-anuncio" data-desc="Monte um aviso em Embed com prévia ao vivo e publique no Discord">
-          <span class="dc-chan-hash">#</span> enviar-anuncio
+        <button class="dc-chan-btn" data-tab="announce" data-title="quadro-de-avisos" data-desc="Monte um aviso em Embed com prévia ao vivo e publique no Discord">
+          <span class="dc-chan-hash">📣</span> quadro-de-avisos
         </button>
 
-        <div class="dc-cat-label">Segurança</div>
+        <div class="dc-cat-label">Portões &amp; Segurança</div>
         <button class="dc-chan-btn" data-tab="security" data-title="protecao-e-filtros" data-desc="Escudo Anti-Raid, Anti-Link, Flood e Palavras Proibidas">
-          <span class="dc-chan-hash">#</span> protecao-e-filtros
+          <span class="dc-chan-hash">🛡️</span> protecao-e-filtros
         </button>
-        <button class="dc-chan-btn" data-tab="moderation" data-title="infracoes-e-ranking" data-desc="Histórico de punições e classificação do servidor">
-          <span class="dc-chan-hash">#</span> infracoes-e-ranking
+        <button class="dc-chan-btn" data-tab="moderation" data-title="pergaminhos-e-ranking" data-desc="Histórico de punições e classificação de moradores da Vila">
+          <span class="dc-chan-hash">📜</span> registros-e-ranking
         </button>
 
-        <div class="dc-cat-label">Automação & Loja</div>
+        <div class="dc-cat-label">Automação &amp; Feira</div>
         <button class="dc-chan-btn" data-tab="automation" data-title="automacao" data-desc="Respostas automáticas, cargos por nível e agendamentos">
-          <span class="dc-chan-hash">#</span> automacao
+          <span class="dc-chan-hash">⚙️</span> automacao
         </button>
-        <button class="dc-chan-btn" data-tab="shop" data-title="loja-do-servidor" data-desc="Crie cargos e recompensas para os membros comprarem">
-          <span class="dc-chan-hash">#</span> loja-do-servidor
+        <button class="dc-chan-btn" data-tab="shop" data-title="feira-da-vila" data-desc="Crie cargos e recompensas para os moradores comprarem na Feira">
+          <span class="dc-chan-hash">⛺</span> feira-da-vila
         </button>
       </nav>
 
@@ -129,8 +129,8 @@
             </div>
           </div>
 
-          <h2 style="font-size:1.05rem;margin-bottom:14px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;">
-            Módulos do Servidor
+          <h2 style="font-family:var(--font-display);font-size:1.25rem;margin-bottom:14px;color:var(--parchment);">
+            🏡 Módulos da Vila do Zelo
           </h2>
 
           <div class="mee6-grid">
@@ -326,7 +326,7 @@
 
               <div class="preview-box">
                 <div class="sim-msg">
-                  <img class="sim-avatar" src="/assets/zelo-icone-ambiente.jpg" alt="Zelo" />
+                  <img class="sim-avatar" src="/assets/vila-do-zelo-icone.jpg" alt="Zelo" />
                   <div style="flex:1;min-width:0;">
                     <div class="sim-author">
                       <strong>Zelo</strong>
@@ -334,10 +334,10 @@
                       <span style="font-size:0.72rem;color:var(--text-dim);">Prévia ao vivo</span>
                     </div>
                     <div id="prev-embed" class="preview-embed">
-                      <div id="prev-title" style="font-weight:700;font-size:0.96rem;margin-bottom:6px;">Título do seu anúncio</div>
+                      <div id="prev-title" style="font-weight:700;font-size:0.96rem;margin-bottom:6px;">Título do seu aviso</div>
                       <div id="prev-desc" style="font-size:0.86rem;color:var(--text-muted);white-space:pre-wrap;">A mensagem aparecerá aqui exatamente como no Discord.</div>
                       <img id="prev-img" alt="Prévia da imagem" />
-                      <div style="font-size:0.72rem;color:var(--text-dim);margin-top:10px;">Enviado pelo Painel Web do Zelo</div>
+                      <div style="font-size:0.72rem;color:var(--text-dim);margin-top:10px;">Vila do Zelo • Torre do Guardião</div>
                     </div>
                   </div>
                 </div>
@@ -425,7 +425,7 @@
         <!-- ABA 5: LOJA DO SERVIDOR -->
         <section class="tab-panel" id="tab-shop">
           <div class="card">
-            <h2>🛒 Cargos & Itens à Venda no Servidor</h2>
+            <h2>⛺ Cargos &amp; Itens à Venda na Feira da Vila</h2>
             <form id="shop-form" class="form-grid">
               <div class="field">
                 <label for="shop-name">Nome do Item</label>

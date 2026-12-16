@@ -148,25 +148,38 @@ function cancelActivityTimer(userId) {
 function buildActivityScenePayload(client, pet, { action, caption, foodId = null }) {
   const c = PET_COLORS[pet.color] || PET_COLORS.azul;
   const gifBuf = renderPetGif(pet, action, { foodId });
-  const iconBuf = renderPetAvatarPng(pet, action);
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho.gif' });
-  const iconFile = new AttachmentBuilder(iconBuf, { name: 'zelinho-icon.png' });
 
   const sceneEmbed = new EmbedBuilder()
     .setColor(colorToInt(c.body))
-    .setAuthor({
-      name: pet.name,
-      iconURL: 'attachment://zelinho-icon.png',
-    })
     .setDescription(caption)
     .setImage('attachment://zelinho.gif');
 
   return {
     embeds: [sceneEmbed],
     components: [],
-    files: [file, iconFile],
+    files: [file],
     attachments: [],
   };
+}
+
+/**
+ * Agenda o retorno ao menu da Cozinha após comer (quando a fome ainda está < 100%).
+ */
+function scheduleReturnToKitchen(interaction, client, ownerUser, ownerId, notice, delayMs = 2800) {
+  cancelActivityTimer(ownerId);
+  const timer = setTimeout(async () => {
+    activityTimers.delete(ownerId);
+    try {
+      const freshPet = petRepo.getPet(ownerId);
+      if (!freshPet) return;
+      const kitchenPayload = buildFeedPayload(client, ownerUser, freshPet, { notice });
+      await interaction.editReply(kitchenPayload);
+    } catch {
+      // Mensagem pode ter sido deletada ou expirada
+    }
+  }, delayMs);
+  activityTimers.set(ownerId, timer);
 }
 
 /**
@@ -232,20 +245,20 @@ function getSmartBubble(pet) {
     return `🐻❄️ *"Zzz... ${pet.name} entrou em hibernação na toca para sobreviver até você voltar! Acorde-o com carinho."*`;
   }
   if (pet.is_sleeping) return `💤 *"Zzz... ${pet.name} está sonhando com petiscos dourados."*`;
-  if (pet.hunger <= 30) return `🍽️ *"A barriguinha de ${pet.name} está roncando! Que tal um lanche?"*`;
-  if (pet.energy <= 25) return `🥱 *"${pet.name} está bocejando... clique em 😴 Dormir para recarregar!"*`;
-  if (pet.hygiene <= 30) return `🫧 *"${pet.name} ficou meio sujinho! Um 🛁 Banho resolve na hora."*`;
-  if (pet.happiness <= 35) return `🥺 *"${pet.name} quer brincar ou ganhar um 💙 Carinho!"*`;
-  if (pet.stage.key === 'ovo') return `🥚 *"O ovo está se mexendo! Cuide dele até o Nível 2 para chocar!"*`;
+  if (pet.hunger <= 30) return `🍲 *"A barriguinha de ${pet.name} está roncando! Que tal ir ao fogão a lenha?"*`;
+  if (pet.energy <= 25) return `🕯️ *"${pet.name} está bocejando... clique em 🌙 Dormir para descansar no chalé!"*`;
+  if (pet.hygiene <= 30) return `🫧 *"${pet.name} se sujou brincando na vila! Um mergulho nas ♨️ Termas resolve na hora."*`;
+  if (pet.happiness <= 35) return `🥺 *"${pet.name} quer passear na 🎪 Praça ou ganhar um 💙 Carinho!"*`;
+  if (pet.stage.key === 'ovo') return `🥚 *"O ovo está se mexendo no ninho! Cuide dele até o Nível 2 para chocar na Vila!"*`;
 
   const atmo = getWorldAtmosphere();
-  if (atmo.weather === 'tempestade') return `⛈️ *"Tempestade lá fora! ${pet.name} está bem seguro aqui dentro."*`;
-  if (atmo.weather === 'chuva') return `🌧️ *"Chovendo lá fora... ${pet.name} adorou ficar quentinho no quarto!"*`;
-  if (atmo.weather === 'nublado') return `⛅ *"Dia nublado lá fora — perfeito para um lanche ou brincadeira!"*`;
-  if (atmo.period === 'tarde') return `🌇 *"Que pôr do sol lindo! ${pet.name} está curtindo o fim de tarde."*`;
-  if (atmo.period === 'noite') return `🌙 *"Boa noite! ${pet.name} está observando as estrelas pela janela."*`;
-  if (atmo.period === 'manha') return `🌅 *"Bom dia! ${pet.name} acordou animado com o nascer do sol!"*`;
-  return `☀️ *"Dia lindo lá fora! ${pet.name} está cheio de energia!"*`;
+  if (atmo.weather === 'tempestade') return `⛈️ *"Tempestade na Vila do Zelo! ${pet.name} está bem seguro dentro do chalé."*`;
+  if (atmo.weather === 'chuva') return `🌧️ *"Chovendo lá fora na Vila... ${pet.name} adorou ficar quentinho em casa!"*`;
+  if (atmo.weather === 'nublado') return `⛅ *"Dia nublado na Vila do Zelo — perfeito para um lanche ou passeio na praça!"*`;
+  if (atmo.period === 'tarde') return `🌇 *"Que pôr do sol lindo sobre a Vila do Zelo! ${pet.name} está curtindo o fim de tarde."*`;
+  if (atmo.period === 'noite') return `🌙 *"Boa noite na Vila do Zelo! ${pet.name} está observando as luzinhas das casas pela janela."*`;
+  if (atmo.period === 'manha') return `🌅 *"Bom dia, Vila do Zelo! ${pet.name} acordou animado com o nascer do sol!"*`;
+  return `☀️ *"Dia lindo na Vila do Zelo! ${pet.name} está cheio de energia!"*`;
 }
 
 function colorToInt(hex) {
@@ -293,7 +306,7 @@ function buildAdoptPayload(client, ownerUser) {
   const stageEmbed = new EmbedBuilder()
     .setColor(accentColor)
     .setAuthor({
-      name: `🥚 Novo Monstrinho de ${userName}`,
+      name: `🏡 Novo Morador da Vila do Zelo • ${userName}`,
       iconURL: userAvatar,
     })
     .setImage('attachment://zelinho-preview.gif');
@@ -301,7 +314,7 @@ function buildAdoptPayload(client, ownerUser) {
   // Embed 2: Ficha de Personalização
   const infoEmbed = criarCartao(client, {
     cor: 'principal',
-    rodapeExtra: `Monstrinho pessoal de ${userName} • Funciona no servidor e na DM`,
+    rodapeExtra: `Vila do Zelo • Monstrinho pessoal de ${userName}`,
   })
     .setColor(accentColor)
     .setDescription(
@@ -403,18 +416,12 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
 
   const effectiveAction = isHibernating ? 'hibernate' : action;
   const gifBuf = renderPetGif(pet, effectiveAction, { foodId });
-  const iconBuf = renderPetAvatarPng(pet, effectiveAction);
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho.gif' });
-  const iconFile = new AttachmentBuilder(iconBuf, { name: 'zelinho-icon.png' });
   const accentColor = isHibernating ? 0x38bdf8 : pet.is_sleeping ? 0x6366f1 : colorToInt(c.body);
 
-  // Embed 1: Palco Visual Widescreen com mini miniatura do próprio monstrinho no topo
+  // Embed 1: Palco Visual Widescreen limpo (o nome e foto já aparecem no perfil do monstrinho!)
   const stageEmbed = new EmbedBuilder()
     .setColor(accentColor)
-    .setAuthor({
-      name: pet.name,
-      iconURL: 'attachment://zelinho-icon.png',
-    })
     .setImage('attachment://zelinho.gif');
 
   // Embed 2: Status & Nível (somente XP + barras 2x2 limpas)
@@ -508,14 +515,14 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
           .setStyle(ButtonStyle.Danger),
         new ButtonBuilder()
           .setCustomId(`pet_act:info:${ownerUser.id}`)
-          .setLabel('Ficha')
-          .setEmoji('📋')
+          .setLabel('Pergaminho')
+          .setEmoji('📜')
           .setStyle(ButtonStyle.Secondary)
       );
 
       components.push(hibRow);
     } else if (pet.is_sleeping) {
-      // Dormindo: oculta tudo que não faz sentido e mostra só Acordar, Carinho e Ficha
+      // Dormindo: oculta tudo que não faz sentido e mostra só Acordar, Carinho e Pergaminho
       const sleepRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setCustomId(`pet_act:sleep:${ownerUser.id}`)
@@ -529,14 +536,14 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId(`pet_act:info:${ownerUser.id}`)
-          .setLabel('Ficha')
-          .setEmoji('📋')
+          .setLabel('Pergaminho')
+          .setEmoji('📜')
           .setStyle(ButtonStyle.Secondary)
       );
 
       components.push(sleepRow);
     } else {
-      // Acordado: mostra apenas os cuidados que realmente fazem sentido no momento!
+      // Acordado: 100% temático da Vila do Zelo (mostra apenas cuidados que fazem sentido!)
       const careButtons = [];
 
       if (pet.hunger < 100) {
@@ -544,7 +551,7 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
           new ButtonBuilder()
             .setCustomId(`pet_act:feed_menu:${ownerUser.id}`)
             .setLabel('Comer')
-            .setEmoji('🍖')
+            .setEmoji('🍲')
             .setStyle(ButtonStyle.Success)
         );
       }
@@ -553,8 +560,8 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
         careButtons.push(
           new ButtonBuilder()
             .setCustomId(`pet_act:play:${ownerUser.id}`)
-            .setLabel('Brincar')
-            .setEmoji('🎾')
+            .setLabel('Praça')
+            .setEmoji('🎪')
             .setStyle(ButtonStyle.Primary)
         );
       }
@@ -563,8 +570,8 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
         careButtons.push(
           new ButtonBuilder()
             .setCustomId(`pet_act:bath:${ownerUser.id}`)
-            .setLabel('Banho')
-            .setEmoji('🛁')
+            .setLabel('Termas')
+            .setEmoji('♨️')
             .setStyle(ButtonStyle.Primary)
         );
       }
@@ -574,7 +581,7 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
           new ButtonBuilder()
             .setCustomId(`pet_act:sleep:${ownerUser.id}`)
             .setLabel('Dormir')
-            .setEmoji('😴')
+            .setEmoji('🌙')
             .setStyle(pet.energy < 25 ? ButtonStyle.Success : ButtonStyle.Secondary)
         );
       }
@@ -594,8 +601,8 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
         extraButtons.push(
           new ButtonBuilder()
             .setCustomId(`pet_act:explore:${ownerUser.id}`)
-            .setLabel('Explorar')
-            .setEmoji('🗺️')
+            .setLabel('Expedição')
+            .setEmoji('🧭')
             .setStyle(ButtonStyle.Success)
         );
       }
@@ -603,18 +610,18 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
       extraButtons.push(
         new ButtonBuilder()
           .setCustomId(`pet_act:wardrobe:${ownerUser.id}`)
-          .setLabel('Roupas')
-          .setEmoji('👕')
+          .setLabel('Baú')
+          .setEmoji('🧥')
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId(`pet_act:shop:${ownerUser.id}:comida`)
-          .setLabel('Mercado')
-          .setEmoji('🏪')
+          .setLabel('Feira')
+          .setEmoji('⛺')
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId(`pet_act:info:${ownerUser.id}`)
-          .setLabel('Ficha')
-          .setEmoji('📋')
+          .setLabel('Pergaminho')
+          .setEmoji('📜')
           .setStyle(ButtonStyle.Secondary)
       );
 
@@ -643,61 +650,61 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
     components.push(visitRow);
   }
 
-  return { embeds: [stageEmbed, statusEmbed, actionEmbed], components, files: [file, iconFile], attachments: [] };
+  return { embeds: [stageEmbed, statusEmbed, actionEmbed], components, files: [file], attachments: [] };
 }
 
 const PLAY_ACTIVITIES = {
   futebol: {
     key: 'futebol',
     label: 'Futebol',
-    title: 'Futebol no Parque',
+    title: 'Campinho da Vila',
     emoji: '⚽',
     action: 'play_futebol',
     minEnergy: 12,
     effects: { happiness: 22, energy: -12, hunger: -7, hygiene: -8, xp: 16 },
     coins: 18,
     summary: '`+22 Humor` • `+16 XP` • `+18 moedas`',
-    caption: (name) => `⚽ **${name}** está fazendo vários golaços no parque...`,
-    notice: (name) => `⚽ **${name}** marcou um golaço no parque! \`+16 XP\` • \`+18 moedas\``,
+    caption: (name) => `⚽ **${name}** está fazendo vários golaços no Campinho da Vila...`,
+    notice: (name) => `⚽ **${name}** marcou um golaço no Campinho da Vila! \`+16 XP\` • \`+18 moedas\``,
   },
   game: {
     key: 'game',
-    label: 'Videogame',
-    title: 'Videogame Neon',
-    emoji: '🎮',
+    label: 'Taverna',
+    title: 'Taverna de Jogos',
+    emoji: '🎲',
     action: 'play_game',
     minEnergy: 8,
     effects: { happiness: 20, energy: -8, hunger: -4, hygiene: -1, xp: 14 },
     coins: 24,
     summary: '`+20 Humor` • `+14 XP` • `+24 moedas`',
-    caption: (name) => `🎮 **${name}** entrou no fliperama neon e está zerando a fase...`,
-    notice: (name) => `🎮 **${name}** bateu o recorde no videogame! \`+14 XP\` • \`+24 moedas\``,
+    caption: (name) => `🎲 **${name}** sentou na Taverna da Vila jogando tabuleiro mágico...`,
+    notice: (name) => `🎲 **${name}** venceu a partida na Taverna da Vila! \`+14 XP\` • \`+24 moedas\``,
   },
   pintar: {
     key: 'pintar',
     label: 'Pintar',
-    title: 'Ateliê de Pintura',
+    title: 'Ateliê da Vila',
     emoji: '🎨',
     action: 'play_pintar',
     minEnergy: 6,
     effects: { happiness: 16, energy: -6, hunger: -3, hygiene: -4, xp: 22 },
     coins: 12,
     summary: '`+16 Humor` • `+22 XP` • `Pouca energia`',
-    caption: (name) => `🎨 **${name}** está pintando uma obra-prima no cavalete...`,
-    notice: (name) => `🎨 **${name}** terminou um quadro lindo no ateliê! \`+22 XP\` • \`+12 moedas\``,
+    caption: (name) => `🎨 **${name}** está pintando uma obra-prima no Ateliê da Vila...`,
+    notice: (name) => `🎨 **${name}** terminou um quadro lindo no Ateliê da Vila! \`+22 XP\` • \`+12 moedas\``,
   },
   dancar: {
     key: 'dancar',
     label: 'Dançar',
-    title: 'Pista de Dança',
+    title: 'Coreto Musical',
     emoji: '🎵',
     action: 'play_dancar',
     minEnergy: 10,
     effects: { happiness: 28, energy: -10, hunger: -5, hygiene: -5, xp: 16 },
     coins: 15,
     summary: '`+28 Humor` • `+16 XP` • `+15 moedas`',
-    caption: (name) => `🎵 **${name}** subiu na pista disco e está mandando ver na dança...`,
-    notice: (name) => `🎵 **${name}** arrasou na pista de dança! \`+16 XP\` • \`+15 moedas\``,
+    caption: (name) => `🎵 **${name}** subiu no Coreto Musical da Vila e está mandando ver...`,
+    notice: (name) => `🎵 **${name}** arrasou no Coreto Musical da Vila! \`+16 XP\` • \`+15 moedas\``,
   },
 };
 
@@ -709,15 +716,12 @@ function buildPlayMenuPayload(client, ownerUser, pet) {
   const accentColor = colorToInt(c.body);
 
   const gifBuf = renderPetGif(pet, 'play_menu');
-  const iconBuf = renderPetAvatarPng(pet, 'idle');
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-parque.gif' });
-  const iconFile = new AttachmentBuilder(iconBuf, { name: 'zelinho-icon.png' });
 
   const stageEmbed = new EmbedBuilder()
     .setColor(accentColor)
     .setAuthor({
-      name: `${pet.name}  •  ⚡ Energia ${pet.energy}%  •  💖 Humor ${pet.happiness}%  •  ⭐ Nv.${pet.level}`,
-      iconURL: 'attachment://zelinho-icon.png',
+      name: `⚡ Energia ${pet.energy}%  •  💖 Humor ${pet.happiness}%  •  ⭐ Nv.${pet.level}`,
     })
     .setImage('attachment://zelinho-parque.gif');
 
@@ -732,7 +736,7 @@ function buildPlayMenuPayload(client, ownerUser, pet) {
 
   const menuEmbed = new EmbedBuilder()
     .setColor(accentColor)
-    .setTitle('🎮 Escolha uma Brincadeira')
+    .setTitle('🎪 Praça da Vila • Escolha uma Brincadeira')
     .addFields(
       { name: '\u200b', value: leftCol.join('\n\n'), inline: true },
       { name: '\u200b', value: rightCol.join('\n\n'), inline: true }
@@ -747,8 +751,8 @@ function buildPlayMenuPayload(client, ownerUser, pet) {
       .setDisabled(pet.energy < PLAY_ACTIVITIES.futebol.minEnergy),
     new ButtonBuilder()
       .setCustomId(`pet_act:play_go:${ownerUser.id}:game`)
-      .setLabel('Videogame')
-      .setEmoji('🎮')
+      .setLabel('Taverna')
+      .setEmoji('🎲')
       .setStyle(ButtonStyle.Primary)
       .setDisabled(pet.energy < PLAY_ACTIVITIES.game.minEnergy),
     new ButtonBuilder()
@@ -768,15 +772,15 @@ function buildPlayMenuPayload(client, ownerUser, pet) {
   const backRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`pet_act:back:${ownerUser.id}`)
-      .setLabel('Voltar ao Quarto')
-      .setEmoji('⬅️')
+      .setLabel('Voltar ao Chalé')
+      .setEmoji('🏡')
       .setStyle(ButtonStyle.Secondary)
   );
 
   return {
     embeds: [stageEmbed, menuEmbed],
     components: [playRow, backRow],
-    files: [file, iconFile],
+    files: [file],
     attachments: [],
   };
 }
@@ -784,8 +788,8 @@ function buildPlayMenuPayload(client, ownerUser, pet) {
 const EXPLORE_DESTINATIONS = {
   floresta: {
     key: 'floresta',
-    label: 'Floresta',
-    title: 'Floresta Mística',
+    label: 'Bosque',
+    title: 'Bosque da Vila',
     emoji: '🌲',
     action: 'explore_floresta',
     minEnergy: 12,
@@ -794,12 +798,12 @@ const EXPLORE_DESTINATIONS = {
     foodChance: 0.45,
     foodPool: ['food_maca', 'food_pizza'],
     summary: '`-12 Energia` • `20–45 moedas` • `+20 XP` • 🍎 Acha comidas',
-    caption: (name) => `🌲 **${name}** entrou na Floresta Mística seguindo os vagalumes...`,
+    caption: (name) => `🌲 **${name}** entrou no Bosque da Vila seguindo os vagalumes...`,
   },
   caverna: {
     key: 'caverna',
-    label: 'Caverna',
-    title: 'Caverna de Cristal',
+    label: 'Mina',
+    title: 'Mina de Cristal',
     emoji: '💎',
     action: 'explore_caverna',
     minEnergy: 18,
@@ -808,12 +812,12 @@ const EXPLORE_DESTINATIONS = {
     foodChance: 0.25,
     foodPool: ['food_pizza', 'food_pocao'],
     summary: '`-18 Energia` • `45–85 moedas` • `+28 XP` • 💎 Baú de cristais',
-    caption: (name) => `💎 **${name}** está explorando os túneis brilhantes da Caverna de Cristal...`,
+    caption: (name) => `💎 **${name}** está explorando a Mina de Cristal nos arredores da Vila...`,
   },
   ilha: {
     key: 'ilha',
-    label: 'Ilha Pirata',
-    title: 'Ilha do Tesouro',
+    label: 'Enseada',
+    title: 'Enseada do Tesouro',
     emoji: '🏝️',
     action: 'explore_ilha',
     minEnergy: 24,
@@ -822,7 +826,7 @@ const EXPLORE_DESTINATIONS = {
     foodChance: 0.35,
     foodPool: ['food_bolo', 'food_pocao'],
     summary: '`-24 Energia` • `70–130 moedas` • `+36 XP` • 🎂 Itens raros',
-    caption: (name) => `🏝️ **${name}** navegou até a Ilha do Tesouro e está cavando o X na areia...`,
+    caption: (name) => `🏝️ **${name}** navegou do Porto da Vila até a Enseada do Tesouro...`,
   },
 };
 
@@ -836,21 +840,18 @@ function buildExploreMenuPayload(client, ownerUser, pet, guildId) {
   const accentColor = colorToInt(c.body);
 
   const gifBuf = renderPetGif(pet, 'explore_menu');
-  const iconBuf = renderPetAvatarPng(pet, 'idle');
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-expedicao.gif' });
-  const iconFile = new AttachmentBuilder(iconBuf, { name: 'zelinho-icon.png' });
 
   const stageEmbed = new EmbedBuilder()
     .setColor(accentColor)
     .setAuthor({
-      name: `${pet.name}  •  ⚡ Energia ${pet.energy}%  •  💰 ${formatarMoedas(acc.wallet)}  •  ⭐ Nv.${pet.level}`,
-      iconURL: 'attachment://zelinho-icon.png',
+      name: `⚡ Energia ${pet.energy}%  •  💰 ${formatarMoedas(acc.wallet)}  •  ⭐ Nv.${pet.level}`,
     })
     .setImage('attachment://zelinho-expedicao.gif');
 
   const menuEmbed = new EmbedBuilder()
     .setColor(accentColor)
-    .setTitle('🗺️ Escolha o Destino da Expedição')
+    .setTitle('🗺️ Porto da Vila • Escolha sua Expedição')
     .addFields(
       {
         name: '\u200b',
@@ -870,19 +871,19 @@ function buildExploreMenuPayload(client, ownerUser, pet, guildId) {
   const destRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`pet_act:explore_go:${ownerUser.id}:floresta`)
-      .setLabel('Floresta')
+      .setLabel('Bosque')
       .setEmoji('🌲')
       .setStyle(ButtonStyle.Success)
       .setDisabled(pet.energy < EXPLORE_DESTINATIONS.floresta.minEnergy),
     new ButtonBuilder()
       .setCustomId(`pet_act:explore_go:${ownerUser.id}:caverna`)
-      .setLabel('Caverna')
+      .setLabel('Mina')
       .setEmoji('💎')
       .setStyle(ButtonStyle.Primary)
       .setDisabled(pet.energy < EXPLORE_DESTINATIONS.caverna.minEnergy),
     new ButtonBuilder()
       .setCustomId(`pet_act:explore_go:${ownerUser.id}:ilha`)
-      .setLabel('Ilha Pirata')
+      .setLabel('Enseada')
       .setEmoji('🏝️')
       .setStyle(ButtonStyle.Danger)
       .setDisabled(pet.energy < EXPLORE_DESTINATIONS.ilha.minEnergy)
@@ -891,15 +892,15 @@ function buildExploreMenuPayload(client, ownerUser, pet, guildId) {
   const backRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`pet_act:back:${ownerUser.id}`)
-      .setLabel('Voltar ao Quarto')
-      .setEmoji('⬅️')
+      .setLabel('Voltar ao Chalé')
+      .setEmoji('🏡')
       .setStyle(ButtonStyle.Secondary)
   );
 
   return {
     embeds: [stageEmbed, menuEmbed],
     components: [destRow, backRow],
-    files: [file, iconFile],
+    files: [file],
     attachments: [],
   };
 }
@@ -907,13 +908,14 @@ function buildExploreMenuPayload(client, ownerUser, pet, guildId) {
 /**
  * Menu de Alimentação (comidas da mochila + petisco gratuito).
  */
-function buildFeedPayload(client, ownerUser, pet) {
+function buildFeedPayload(client, ownerUser, pet, options = {}) {
+  const { notice = null } = options;
   const inv = petRepo.getInventory(ownerUser.id);
   const foods = inv
     .map((r) => ({ item: PET_SHOP[r.item_id], qty: r.quantity }))
     .filter((x) => x.item && x.item.category === 'comida');
 
-  const options = [
+  const optionsList = [
     {
       label: 'Petisco Básico (Grátis)',
       value: 'free_snack',
@@ -929,20 +931,18 @@ function buildFeedPayload(client, ownerUser, pet) {
   ];
 
   const gifBuf = renderPetGif(pet, 'kitchen_wait');
-  const iconBuf = renderPetAvatarPng(pet, 'idle');
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-cozinha.gif' });
-  const iconFile = new AttachmentBuilder(iconBuf, { name: 'zelinho-icon.png' });
 
   const totalFoodQty = foods.reduce((sum, f) => sum + f.qty, 0);
 
   const embed = new EmbedBuilder()
     .setColor(0x22c55e)
     .setAuthor({
-      name: `${pet.name}  •  🍖 Fome ${pet.hunger}%  •  ⚡ Energia ${pet.energy}%  •  🎒 ${totalFoodQty} comida(s)`,
-      iconURL: 'attachment://zelinho-icon.png',
+      name: `🍖 Fome ${pet.hunger}%  •  ⚡ Energia ${pet.energy}%  •  🎒 ${totalFoodQty} comida(s)`,
     })
     .setDescription(
-      `🍽️ **${pet.name}** já sentou à mesa esperando! Escolha no menu abaixo o que servir.`
+      notice ||
+        `🍽️ **${pet.name}** já sentou à mesa esperando! Escolha no menu abaixo o que servir.`
     )
     .setImage('attachment://zelinho-cozinha.gif');
 
@@ -950,23 +950,23 @@ function buildFeedPayload(client, ownerUser, pet) {
     new StringSelectMenuBuilder()
       .setCustomId(`pet_sel:eat:${ownerUser.id}`)
       .setPlaceholder('Escolha o que servir no prato...')
-      .addOptions(options)
+      .addOptions(optionsList)
   );
 
   const row2 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:comida`)
-      .setLabel('Ir ao Mercado')
-      .setEmoji('🏪')
+      .setLabel('Ir à Feira')
+      .setEmoji('⛺')
       .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()
       .setCustomId(`pet_act:back:${ownerUser.id}`)
-      .setLabel('Voltar ao Quarto')
-      .setEmoji('⬅️')
+      .setLabel('Voltar ao Chalé')
+      .setEmoji('🏡')
       .setStyle(ButtonStyle.Secondary)
   );
 
-  return { embeds: [embed], components: [row1, row2], files: [file, iconFile], attachments: [] };
+  return { embeds: [embed], components: [row1, row2], files: [file], attachments: [] };
 }
 
 function resolveEquippedLabel(slot, visual) {
@@ -975,7 +975,7 @@ function resolveEquippedLabel(slot, visual) {
     const c = PET_COLORS[visual];
     return c ? `${c.emoji} ${c.label}` : visual;
   }
-  if (slot === 'bg' && visual === 'quarto') return '🏠 Quarto Padrão';
+  if (slot === 'bg' && visual === 'quarto') return '🏡 Chalé da Vila';
   const match = Object.values(PET_SHOP).find((it) => it.slot === slot && it.visual === visual);
   return match ? `${match.emoji} ${match.name}` : visual;
 }
@@ -991,49 +991,46 @@ function buildWardrobePayload(client, ownerUser, pet, tab = 'visual') {
   // Na aba 'visual', mostra o camarim/guarda-roupa; na aba 'quarto', mostra o quarto real ao vivo!
   const sceneAction = tab === 'quarto' ? 'idle' : 'wardrobe';
   const gifBuf = renderPetGif(pet, sceneAction);
-  const iconBuf = renderPetAvatarPng(pet, 'idle');
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-closet.gif' });
-  const iconFile = new AttachmentBuilder(iconBuf, { name: 'zelinho-icon.png' });
 
   // Embed 1: Palco Visual com informações importantes no topo (padrão do Mercado)
   const stageEmbed = new EmbedBuilder()
     .setColor(accentColor)
     .setAuthor({
-      name: `${pet.name}  •  👕 ${owned.length} no acervo  •  ⭐ Nv.${pet.level}  •  ${pet.stage.title}`,
-      iconURL: 'attachment://zelinho-icon.png',
+      name: `🧥 ${owned.length} no baú  •  ⭐ Nv.${pet.level}  •  ${pet.stage.title}`,
     })
     .setImage('attachment://zelinho-closet.gif');
 
   // Embed 2: Resumo padronizado em 2 colunas com linha divisória vertical
   const leftLines = [
-    `🎨 **Cor:** ${resolveEquippedLabel('color', pet.color)}`,
+    `🎨 **Pelagem:** ${resolveEquippedLabel('color', pet.color)}`,
     `👑 **Chapéu:** ${resolveEquippedLabel('hat', pet.equipped_hat)}`,
-    `👕 **Roupa:** ${resolveEquippedLabel('outfit', pet.equipped_outfit)}`,
-    `🕶️ **Óculos:** ${resolveEquippedLabel('eyewear', pet.equipped_eyewear)}`,
+    `🧥 **Traje:** ${resolveEquippedLabel('outfit', pet.equipped_outfit)}`,
+    `🥽 **Óculos:** ${resolveEquippedLabel('eyewear', pet.equipped_eyewear)}`,
   ];
   const rightLines = [
-    `> 🌌 **Cenário:** ${resolveEquippedLabel('bg', pet.equipped_bg)}`,
-    `> 🛋️ **Móvel:** ${resolveEquippedLabel('decor', pet.equipped_decor)}`,
+    `> 🗺️ **Lugar:** ${resolveEquippedLabel('bg', pet.equipped_bg)}`,
+    `> 🪵 **Móvel:** ${resolveEquippedLabel('decor', pet.equipped_decor)}`,
     `> 🧸 **Companheiro:** ${resolveEquippedLabel('toy', pet.equipped_toy)}`,
-    `> 🏷️ **Nome:** ${pet.name}`,
+    `> 📜 **Nome:** ${pet.name}`,
   ];
 
   const infoEmbed = new EmbedBuilder()
     .setColor(accentColor)
-    .setTitle(tab === 'quarto' ? '🛋️ Personalizar Quarto & Cenário' : '🪞 Guarda-Roupa & Camarim')
+    .setTitle(tab === 'quarto' ? '🏡 Personalizar Chalé & Lugar' : '🪞 Baú & Alfaiataria do Chalé')
     .addFields(
-      { name: '👕 Visual Atual', value: leftLines.join('\n'), inline: true },
-      { name: '🏠 Quarto Atual', value: rightLines.join('\n'), inline: true }
+      { name: '🧥 Traje Atual', value: leftLines.join('\n'), inline: true },
+      { name: '🏡 Chalé Atual', value: rightLines.join('\n'), inline: true }
     );
 
   // Opções do menu filtradas pela aba atual (mostra ✅ no item já equipado!)
   const options = [];
   if (tab === 'quarto') {
     options.push({
-      label: `Quarto Padrão${pet.equipped_bg === 'quarto' ? ' ✅' : ''}`,
+      label: `Chalé da Vila${pet.equipped_bg === 'quarto' ? ' ✅' : ''}`,
       value: 'bg:quarto',
-      emoji: '🏠',
-      description: 'Cenário aconchegante padrão',
+      emoji: '🏡',
+      description: 'Chalé de madeira aconchegante da Vila do Zelo',
     });
     if (pet.equipped_decor && pet.equipped_decor !== 'none') {
       options.push({ label: 'Remover Móvel/Decor', value: 'decor:none', emoji: '❌', description: 'Tirar decoração atual do quarto' });
@@ -1105,18 +1102,18 @@ function buildWardrobePayload(client, ownerUser, pet, tab = 'visual') {
   const tabRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`pet_act:wardrobe:${ownerUser.id}:visual`)
-      .setLabel('Roupas & Visual')
-      .setEmoji('👕')
+      .setLabel('Trajes & Pelagem')
+      .setEmoji('🧥')
       .setStyle(tab === 'visual' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`pet_act:wardrobe:${ownerUser.id}:quarto`)
-      .setLabel('Quarto & Cenário')
-      .setEmoji('🛋️')
+      .setLabel('Chalé & Lugares')
+      .setEmoji('🏡')
       .setStyle(tab === 'quarto' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`pet_act:open_rename_modal:${ownerUser.id}`)
       .setLabel('Renomear')
-      .setEmoji('✏️')
+      .setEmoji('🪶')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -1133,20 +1130,20 @@ function buildWardrobePayload(client, ownerUser, pet, tab = 'visual') {
   const navRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:${tab === 'quarto' ? 'quarto' : 'roupa'}`)
-      .setLabel('Ir ao Mercado')
-      .setEmoji('🏪')
+      .setLabel('Ir à Feira')
+      .setEmoji('⛺')
       .setStyle(ButtonStyle.Success),
     new ButtonBuilder()
       .setCustomId(`pet_act:back:${ownerUser.id}`)
-      .setLabel('Voltar ao Quarto')
-      .setEmoji('⬅️')
+      .setLabel('Voltar ao Chalé')
+      .setEmoji('🏡')
       .setStyle(ButtonStyle.Secondary)
   );
 
   return {
     embeds: [stageEmbed, infoEmbed],
     components: [row1, tabRow, navRow],
-    files: [file, iconFile],
+    files: [file],
     attachments: [],
   };
 }
@@ -1161,11 +1158,11 @@ function buildShopPayload(client, ownerUser, pet, guildId, category = 'comida') 
   const ownedIds = new Set(inv.map((r) => r.item_id));
 
   const sectionMeta = {
-    comida: { label: 'Quitanda & Padaria', emoji: '🍕', action: 'market_comida', cats: ['comida'], color: 0xf59e0b },
-    roupa: { label: 'Boutique de Roupas', emoji: '👑', action: 'market_roupa', cats: ['roupa', 'chapeu'], color: 0xa855f7 },
-    quarto: { label: 'Móveis & Companheiros', emoji: '🛋️', action: 'market_quarto', cats: ['decor', 'brinquedo'], color: 0x22c55e },
-    cenario: { label: 'Galeria de Cenários', emoji: '🌌', action: 'market_cenario', cats: ['cenario'], color: 0x38bdf8 },
-    estilo: { label: 'Ótica & Salão de Cores', emoji: '🕶️', action: 'market_estilo', cats: ['oculos', 'cor'], color: 0xec4899 },
+    comida: { label: 'Quitanda & Padaria da Vila', emoji: '🍎', action: 'market_comida', cats: ['comida'], color: 0xf59e0b },
+    roupa: { label: 'Alfaiataria da Vila', emoji: '👑', action: 'market_roupa', cats: ['roupa', 'chapeu'], color: 0xa855f7 },
+    quarto: { label: 'Marcenaria & Companheiros', emoji: '🪵', action: 'market_quarto', cats: ['decor', 'brinquedo'], color: 0x22c55e },
+    cenario: { label: 'Cartógrafo da Vila', emoji: '🗺️', action: 'market_cenario', cats: ['cenario'], color: 0x38bdf8 },
+    estilo: { label: 'Tinturaria & Ótica da Vila', emoji: '🧪', action: 'market_estilo', cats: ['oculos', 'cor'], color: 0xec4899 },
   };
   const sec = sectionMeta[category] || sectionMeta.comida;
   const items = Object.values(PET_SHOP).filter((it) => sec.cats.includes(it.category));
@@ -1176,20 +1173,17 @@ function buildShopPayload(client, ownerUser, pet, guildId, category = 'comida') 
   const ownedInSec = items.filter((it) => ownedIds.has(it.id)).length;
   const headerInfo =
     category === 'comida'
-      ? `${pet.name}  •  💰 ${formatarMoedas(acc.wallet)}  •  🍖 Fome ${pet.hunger}%  •  🎒 ${totalFoodQty} na mochila`
-      : `${pet.name}  •  💰 ${formatarMoedas(acc.wallet)}  •  ✅ ${ownedInSec}/${items.length} da seção  •  ⭐ Nv.${pet.level}`;
+      ? `💰 ${formatarMoedas(acc.wallet)}  •  🍖 Fome ${pet.hunger}%  •  🎒 ${totalFoodQty} na mochila`
+      : `💰 ${formatarMoedas(acc.wallet)}  •  ✅ ${ownedInSec}/${items.length} da seção  •  ⭐ Nv.${pet.level}`;
 
   const gifBuf = renderPetGif(pet, sec.action);
-  const iconBuf = renderPetAvatarPng(pet, 'idle');
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-mercado.gif' });
-  const iconFile = new AttachmentBuilder(iconBuf, { name: 'zelinho-icon.png' });
 
   // Embed 1: Cenário animado + informações importantes do monstrinho e saldo
   const stageEmbed = new EmbedBuilder()
     .setColor(sec.color)
     .setAuthor({
       name: headerInfo,
-      iconURL: 'attachment://zelinho-icon.png',
     })
     .setImage('attachment://zelinho-mercado.gif');
 
@@ -1199,31 +1193,31 @@ function buildShopPayload(client, ownerUser, pet, guildId, category = 'comida') 
   };
   const fmtRight = (it) => `> ${fmtItem(it)}`;
 
-  // Embed 2: Prateleira limpa em 2 colunas com linha divisória vertical entre elas
+  // Embed 2: Barraca limpa em 2 colunas com linha divisória vertical entre elas
   const shelfEmbed = new EmbedBuilder()
     .setColor(sec.color)
-    .setTitle(`🏪 ${sec.label}`);
+    .setTitle(`⛺ ${sec.label}`);
 
   if (category === 'roupa') {
     const hats = items.filter((i) => i.category === 'chapeu').map(fmtItem);
     const outfits = items.filter((i) => i.category === 'roupa').map(fmtRight);
     shelfEmbed.addFields(
       { name: '👑 Chapéus', value: hats.join('\n') || '—', inline: true },
-      { name: '👕 Roupas', value: outfits.join('\n') || '—', inline: true }
+      { name: '🧥 Trajes', value: outfits.join('\n') || '—', inline: true }
     );
   } else if (category === 'quarto') {
     const decors = items.filter((i) => i.category === 'decor').map(fmtItem);
     const toys = items.filter((i) => i.category === 'brinquedo').map(fmtRight);
     shelfEmbed.addFields(
-      { name: '🛋️ Móveis & Decor', value: decors.join('\n') || '—', inline: true },
+      { name: '🪵 Móveis do Chalé', value: decors.join('\n') || '—', inline: true },
       { name: '🧸 Companheiros', value: toys.join('\n') || '—', inline: true }
     );
   } else if (category === 'estilo') {
     const eyes = items.filter((i) => i.category === 'oculos').map(fmtItem);
     const colors = items.filter((i) => i.category === 'cor').map(fmtRight);
     shelfEmbed.addFields(
-      { name: '🕶️ Óculos', value: eyes.join('\n') || '—', inline: true },
-      { name: '✨ Cores Raras', value: colors.join('\n') || '—', inline: true }
+      { name: '🥽 Óculos', value: eyes.join('\n') || '—', inline: true },
+      { name: '✨ Pelagens Raras', value: colors.join('\n') || '—', inline: true }
     );
   } else {
     const half = Math.ceil(items.length / 2);
@@ -1253,42 +1247,42 @@ function buildShopPayload(client, ownerUser, pet, guildId, category = 'comida') 
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:comida`)
       .setLabel('Quitanda')
-      .setEmoji('🍕')
+      .setEmoji('🍎')
       .setStyle(category === 'comida' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:roupa`)
-      .setLabel('Boutique')
+      .setLabel('Alfaiate')
       .setEmoji('👑')
       .setStyle(category === 'roupa' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:quarto`)
-      .setLabel('Móveis')
-      .setEmoji('🛋️')
+      .setLabel('Marcenaria')
+      .setEmoji('🪵')
       .setStyle(category === 'quarto' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:cenario`)
-      .setLabel('Cenários')
-      .setEmoji('🌌')
+      .setLabel('Cartógrafo')
+      .setEmoji('🗺️')
       .setStyle(category === 'cenario' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:estilo`)
-      .setLabel('Estilo')
-      .setEmoji('🕶️')
+      .setLabel('Tinturaria')
+      .setEmoji('🧪')
       .setStyle(category === 'estilo' ? ButtonStyle.Primary : ButtonStyle.Secondary)
   );
 
   const backRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`pet_act:drive_home:${ownerUser.id}`)
-      .setLabel('Voltar ao Quarto')
-      .setEmoji('🚗')
+      .setLabel('Voltar ao Chalé')
+      .setEmoji('🪵')
       .setStyle(ButtonStyle.Secondary)
   );
 
   return {
     embeds: [stageEmbed, shelfEmbed],
     components: [buySelect, tabRow, backRow],
-    files: [file, iconFile],
+    files: [file],
     attachments: [],
   };
 }
@@ -1299,11 +1293,11 @@ function buildShopPayload(client, ownerUser, pet, guildId, category = 'comida') 
 function buildPetHelpPayload(client, userId, isDM = false) {
   const embed = criarCartao(client, {
     cor: 'principal',
-    rodapeExtra: 'Use /monstro a qualquer momento para cuidar do seu pet',
+    rodapeExtra: 'Vila do Zelo • Use /monstro a qualquer momento',
   })
-    .setTitle('🥚 Guia Completo • Meu Zelinho (`/monstro`)')
+    .setTitle('🏡 Guia da Vila do Zelo (`/monstro`)')
     .setDescription(
-      'Crie, vista, decore o quarto e evolua seu próprio monstrinho animado em Pixel-Art!'
+      'Adote, vista, decore seu chalé e explore a **Vila do Zelo** com seu próprio monstrinho animado em Pixel-Art!'
     )
     .addFields(
       {
@@ -1359,6 +1353,7 @@ module.exports = {
   startLiveSync,
   stopLiveSync,
   resolveEconomyGuildId,
+  resolveEquippedLabel,
   buildAdoptPayload,
   buildPetPayload,
   buildPetHelpPayload,
@@ -1366,6 +1361,7 @@ module.exports = {
   EXPLORE_DESTINATIONS,
   buildActivityScenePayload,
   scheduleReturnToRoom,
+  scheduleReturnToKitchen,
   buildPlayMenuPayload,
   buildExploreMenuPayload,
   buildFeedPayload,

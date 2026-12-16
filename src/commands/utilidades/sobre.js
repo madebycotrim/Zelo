@@ -34,8 +34,8 @@ module.exports = {
           inline: true,
         },
         {
-          name: '✨ Experimente agora',
-          value: '`/zelo` Fazer carinho  •  `/missoes` Missões diárias  •  `/ajuda` Ver todos os comandos',
+          name: '🏡 Comece na Vila do Zelo',
+          value: '`/monstro` Adotar seu monstrinho  •  `/missoes` Missões diárias  •  `/ajuda` Ver todos os comandos',
           inline: false,
         }
       );

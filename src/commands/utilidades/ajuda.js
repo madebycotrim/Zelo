@@ -44,31 +44,31 @@ const CATEGORY_META = {
     emojiKey: 'feliz',
     tema: 'festeiro',
     cor: 'principal',
-    desc: 'Zelo, perfil, sorteios e aniversários',
-    dica: 'Cuide do mascote em `/zelo` e monte seu cartão em `/perfil`.',
+    desc: 'Moradores, perfil, sorteios e casamentos',
+    dica: 'Cuide do guardião em `/zelo` e monte seu pergaminho em `/perfil`.',
   },
   economia: {
-    label: 'Economia',
+    label: 'Economia da Vila',
     emojiKey: 'moeda',
     tema: 'loja',
     cor: 'ouro',
-    desc: 'Moedas, banco, loja, missões e baús',
-    dica: 'Complete `/missoes` todo dia para ganhar até +400 moedas extras.',
+    desc: 'Tesouro, Feira da Vila, missões e baús',
+    dica: 'Complete `/missoes` todo dia na Vila para ganhar até +400 moedas extras.',
   },
   diversao: {
-    label: 'Diversão',
+    label: 'Vila & Jogos',
     emojiKey: 'gamer',
     tema: 'gamer',
     cor: 'misterio',
-    desc: 'Desafios com prêmios e enquetes',
-    dica: 'Teste seus conhecimentos em `/perguntas` ou abra uma `/enquete`.',
+    desc: 'Monstrinhos da Vila, jogos e desafios',
+    dica: 'Use `/monstro` para cuidar do seu morador no chalé, termas, praça e expedições!',
   },
   utilidades: {
     label: 'Utilidades',
     emojiKey: 'festa',
     tema: 'atendente',
     cor: 'sucesso',
-    desc: 'Ajuda, história do Zelo e anúncios',
+    desc: 'Guia, história da Vila e lembretes',
     dica: 'Reaja com 🔖 em qualquer mensagem do chat para salvá-la na sua DM!',
   },
 };
@@ -248,10 +248,10 @@ function buildHelpPayload(client, guild, view = 'home') {
 
   const embed = criarCartao(client, {
     cor: 'principal',
-    rodapeExtra: 'Use o menu ou os botões ◀️ ▶️ abaixo para explorar',
+    rodapeExtra: 'Vila do Zelo • Use o menu ou os botões ◀️ ▶️ abaixo para explorar',
   })
     .setAuthor({
-      name: `Central do Zelo • ${guild ? guild.name : 'Servidor'}`,
+      name: `Guia da Vila do Zelo • ${guild ? guild.name : 'Vila'}`,
       iconURL: client.user.displayAvatarURL({ size: 128 }),
     })
     .setDescription(
@@ -274,8 +274,8 @@ function buildHelpPayload(client, guild, view = 'home') {
   }
 
   embed.addFields({
-    name: `${emoji('festa')} Atalhos Rápidos`,
-    value: '`/monstro` Seu Pet Animado  •  `/zelo` Mascote  •  `/missoes` +400 moedas  •  `/painel` Configurar',
+    name: `${emoji('festa')} Atalhos da Vila`,
+    value: '`/monstro` Seu Monstrinho  •  `/loja` Feira da Vila  •  `/missoes` +400 moedas  •  `/painel` Configurar',
     inline: false,
   });
 

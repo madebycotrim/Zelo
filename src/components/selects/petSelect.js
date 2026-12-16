@@ -11,6 +11,7 @@ const {
   buildPetPayload,
   buildActivityScenePayload,
   scheduleReturnToRoom,
+  scheduleReturnToKitchen,
   buildWardrobePayload,
   buildShopPayload,
 } = require('../../utils/petUI');
@@ -78,16 +79,28 @@ module.exports = {
       }
 
       const res = petRepo.addXpAndStats(ownerId, { ...deltas, is_sleeping: false });
-      const notice = `🍖 **${res.pet.name}** terminou de comer **${foodName}**!${res.evolved ? `\n✨ **EVOLUIU PARA ${res.pet.stage.title}!**` : res.leveledUp ? `\n🎉 **Subiu para o Nível ${res.pet.level}!**` : ''}`;
+      const levelNote = res.evolved
+        ? `\n✨ **EVOLUIU PARA ${res.pet.stage.title}!**`
+        : res.leveledUp
+        ? `\n🎉 **Subiu para o Nível ${res.pet.level}!**`
+        : '';
 
       cancelActivityTimer(ownerId);
       const scenePayload = buildActivityScenePayload(client, res.pet, {
         action: 'eat',
         foodId: value,
-        caption: `🍽️ **${res.pet.name}** está comendo **${foodName}** na cozinha...`,
+        caption: `🔥 **${res.pet.name}** está saboreando **${foodName}** na cozinha do chalé...`,
       });
       await interaction.editReply(scenePayload);
-      scheduleReturnToRoom(interaction, client, interaction.user, ownerId, notice, isDM, 4500);
+
+      // Se a fome ainda está < 100%, continua na cozinha para servir mais sem precisar voltar ao chalé!
+      if (res.pet.hunger < 100) {
+        const kitchenNotice = `😋 **${res.pet.name}** comeu **${foodName}**! Ainda cabe mais um pouquinho — escolha abaixo ou clique em **Voltar ao Chalé**.${levelNote}`;
+        scheduleReturnToKitchen(interaction, client, interaction.user, ownerId, kitchenNotice, 2800);
+      } else {
+        const fullNotice = `🍖 **${res.pet.name}** terminou de comer **${foodName}** no fogão a lenha e ficou de barriguinha cheia (**100%**)!${levelNote}`;
+        scheduleReturnToRoom(interaction, client, interaction.user, ownerId, fullNotice, isDM, 3500);
+      }
       return;
     }
 
@@ -154,8 +167,8 @@ module.exports = {
       return interaction.followUp({
         content:
           item.category === 'comida'
-            ? `🏪 Você comprou **${item.emoji} ${item.name}** no Mercado! Vá em **🍖 Comer** para servir ao seu monstrinho.`
-            : `🏪 Você comprou e equipou **${item.emoji} ${item.name}**! Veja o novo visual ao vivo na vitrine ou clique em **⬅️ Voltar ao Quarto**!`,
+            ? `⛺ Você comprou **${item.emoji} ${item.name}** na Feira da Vila! Vá em **🍲 Comer** para servir no fogão a lenha.`
+            : `⛺ Você comprou e equipou **${item.emoji} ${item.name}** na Feira da Vila! Veja o visual ao vivo ou clique em **🪵 Voltar ao Chalé**!`,
         flags: MessageFlags.Ephemeral,
       });
     }

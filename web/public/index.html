@@ -3,235 +3,457 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zelo — O Guardião do seu Servidor no Discord</title>
-  <link rel="icon" href="/assets/zelo-icone-moderno.png" />
+  <title>Vila do Zelo — Guardião, Comunidade e Monstrinhos Vivos no Discord</title>
+  <link rel="icon" href="/assets/vila-do-zelo-icone.jpg" />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
-<body class="landing-body">
-  <div class="navbar-wrap">
-    <header class="navbar">
-      <a href="/" class="brand">
-        <img class="brand-modern" src="/assets/zelo-icone-moderno.png" alt="Zelo" />
-        <span>Zelo</span>
-      </a>
-      <nav class="nav-links">
-        <a href="#recursos" class="link">Recursos</a>
-        <a href="#comandos" class="link">Comandos</a>
-        <a href="/painel" class="btn btn-secondary">Painel Web</a>
-        <a id="invite-btn-nav" href="#" target="_blank" rel="noopener" class="btn btn-blurple">
-          Adicionar ao Discord
-        </a>
-      </nav>
-    </header>
+<body class="village-body" data-time="noite">
+  <!-- MUNDO CONTÍNUO FIXO EM PARALLAX — O SCROLL CAMINHA PARA DENTRO DA VILA -->
+  <div class="village-world" aria-hidden="true">
+    <div class="village-hearth-wash"></div>
+    <canvas id="village-sky-canvas"></canvas>
+
+    <!-- Camada Distante: Montanhas e Colinas do Horizonte (parallax lento) -->
+    <div class="parallax-layer" id="layer-far">
+      <svg viewBox="0 0 1800 460" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0 320 C 180 220, 390 205, 620 278 C 820 340, 1080 185, 1340 245 C 1540 290, 1680 230, 1800 260 L1800 460 L0 460 Z" fill="#171226" opacity="0.72"/>
+        <path d="M0 355 C 240 268, 520 328, 860 280 C 1150 238, 1460 322, 1800 285 L1800 460 L0 460 Z" fill="#151020" opacity="0.9"/>
+      </svg>
+    </div>
+
+    <!-- Camada Média: Silhueta da Vila do Zelo (Torre, Chalés, Chaminés e Lampiões) -->
+    <div class="parallax-layer" id="layer-mid">
+      <svg viewBox="0 0 1800 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Bosques de pinheiros -->
+        <g fill="#161b21">
+          <polygon points="40,340 72,248 104,340"/>
+          <polygon points="88,348 118,270 148,348"/>
+          <polygon points="338,345 366,274 394,345"/>
+          <polygon points="1180,345 1212,262 1244,345"/>
+          <polygon points="1590,340 1625,244 1660,340"/>
+          <polygon points="1645,350 1678,274 1711,350"/>
+        </g>
+
+        <!-- Chalé 1 (Esquerda) com fumaça na chaminé -->
+        <g>
+          <circle cx="240" cy="222" r="9" fill="#e6d7bd" opacity="0.22" class="chimney-smoke"/>
+          <circle cx="246" cy="204" r="12" fill="#e6d7bd" opacity="0.16" class="chimney-smoke alt"/>
+          <rect x="232" y="232" width="14" height="28" fill="#2d1d1c"/>
+          <rect x="166" y="274" width="96" height="72" rx="3" fill="#23181d" stroke="#47332d" stroke-width="2"/>
+          <polygon points="152,276 214,224 276,276" fill="#3a231e" stroke="#5d3c32" stroke-width="2"/>
+          <rect x="184" y="294" width="20" height="20" rx="3" fill="#f7c862" class="window-flicker"/>
+          <rect x="224" y="294" width="20" height="20" rx="3" fill="#f2b64c" class="window-flicker alt"/>
+          <rect x="206" y="324" width="16" height="22" rx="2" fill="#140d11"/>
+        </g>
+
+        <!-- Chalé 2 (Centro-esquerda, menor ao fundo) -->
+        <g opacity="0.88">
+          <rect x="408" y="292" width="76" height="54" rx="3" fill="#21171d" stroke="#42302b" stroke-width="2"/>
+          <polygon points="396,294 446,254 496,294" fill="#35201e" stroke="#54362e" stroke-width="2"/>
+          <rect x="424" y="308" width="14" height="15" rx="2" fill="#ffd97d" class="window-flicker slow"/>
+          <rect x="454" y="308" width="14" height="15" rx="2" fill="#f2b64c" class="window-flicker"/>
+        </g>
+
+        <!-- Cordão de luzinhas festivas ligando a praça -->
+        <path d="M494 298 Q 675 334, 856 296" stroke="#4c3830" stroke-width="1.6" fill="none" opacity="0.7"/>
+        <circle cx="545" cy="310" r="3" fill="#ffe08c" class="window-flicker"/>
+        <circle cx="610" cy="318" r="3.2" fill="#f2b64c" class="window-flicker alt"/>
+        <circle cx="675" cy="320" r="3.4" fill="#ffe08c" class="window-flicker slow"/>
+        <circle cx="740" cy="317" r="3.2" fill="#f2b64c" class="window-flicker"/>
+        <circle cx="805" cy="308" r="3" fill="#ffe08c" class="window-flicker alt"/>
+
+        <!-- Torre do Guardião (Direita) com telhado safira e farol aceso -->
+        <g>
+          <rect x="1310" y="218" width="66" height="128" rx="4" fill="#211822" stroke="#4d3833" stroke-width="2"/>
+          <polygon points="1296,220 1343,164 1390,220" fill="#2a4d82" stroke="#5c92db" stroke-width="2"/>
+          <circle cx="1343" cy="248" r="14" fill="#f2b64c" opacity="0.22"/>
+          <circle cx="1343" cy="248" r="9" fill="#ffe08c" class="window-flicker"/>
+          <rect x="1335" y="280" width="16" height="24" rx="3" fill="#f2b64c" class="window-flicker alt"/>
+        </g>
+
+        <!-- Chalé 3 (Direita) com chaminé fumegando -->
+        <g>
+          <circle cx="1518" cy="236" r="8" fill="#e6d7bd" opacity="0.2" class="chimney-smoke alt"/>
+          <rect x="1512" y="246" width="12" height="24" fill="#2d1d1c"/>
+          <rect x="1434" y="280" width="102" height="66" rx="3" fill="#24191e" stroke="#4b352f" stroke-width="2"/>
+          <polygon points="1420,282 1485,236 1550,282" fill="#3c251f" stroke="#5f3f34" stroke-width="2"/>
+          <rect x="1454" y="298" width="20" height="19" rx="3" fill="#f2b64c" class="window-flicker"/>
+          <rect x="1496" y="298" width="20" height="19" rx="3" fill="#ffe08c" class="window-flicker slow"/>
+          <rect x="1478" y="324" width="16" height="22" rx="2" fill="#140d11"/>
+        </g>
+
+        <!-- Base suave das colinas -->
+        <path d="M0 342 C 320 326, 690 356, 1080 336 C 1420 318, 1640 342, 1800 334 L1800 440 L0 440 Z" fill="#120d13"/>
+      </svg>
+    </div>
+
+    <!-- Camada Frontal: Cercas de madeira, silhuetas de árvores e chão contínuo (parallax rápido) -->
+    <div class="parallax-layer" id="layer-front">
+      <svg viewBox="0 0 1800 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0 112 C 280 84, 580 128, 920 104 C 1260 80, 1550 118, 1800 96 L1800 220 L0 220 Z" fill="#110c11" opacity="0.92"/>
+        <!-- Lampiões de caminho à esquerda e à direita -->
+        <g>
+          <rect x="128" y="68" width="5" height="58" fill="#2b1e1a"/>
+          <circle cx="130" cy="64" r="14" fill="#f2b64c" opacity="0.22"/>
+          <rect x="126" y="58" width="9" height="11" rx="2" fill="#ffe08c" class="window-flicker"/>
+        </g>
+        <g>
+          <rect x="1664" y="62" width="5" height="60" fill="#2b1e1a"/>
+          <circle cx="1666" cy="58" r="14" fill="#f2b64c" opacity="0.22"/>
+          <rect x="1662" y="52" width="9" height="11" rx="2" fill="#f2b64c" class="window-flicker alt"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="village-ground-mist"></div>
   </div>
 
-  <main>
-    <section class="hero">
-      <div>
-        <div class="hero-eyebrow">
-          <img src="/assets/zelo-icone-moderno.png" alt="" />
-          <span>Tudo em um só lugar para sua comunidade</span>
-        </div>
+  <!-- Trilha lateral de Waypoints acompanhando o scroll -->
+  <nav class="journey-rail" aria-label="Progresso na Vila">
+    <a href="#portao" class="journey-dot active" data-waypoint="portao"><span class="lbl">Portão</span><i></i></a>
+    <a href="#explorar" class="journey-dot" data-waypoint="explorar"><span class="lbl">Explorar</span><i></i></a>
+    <a href="#historia" class="journey-dot" data-waypoint="historia"><span class="lbl">Crônica</span><i></i></a>
+    <a href="#comandos" class="journey-dot" data-waypoint="comandos"><span class="lbl">Comandos</span><i></i></a>
+  </nav>
 
-        <h1>
-          Um único bot.<br />
-          <span>Tudo organizado</span> e o chat vivo.
-        </h1>
+  <div class="site-shell">
+    <!-- Barra de Navegação com linha luminosa de scroll -->
+    <div class="village-nav-wrap">
+      <header class="village-nav">
+        <a href="#portao" class="village-brand">
+          <img class="village-brand-crest" src="/assets/vila-do-zelo-icone.jpg" alt="Brasão da Vila do Zelo" />
+          <span class="village-brand-text">
+            <strong>Vila do Zelo</strong>
+            <span>Guardião &amp; Monstrinhos</span>
+          </span>
+        </a>
 
-        <p>
-          Substitua vários bots soltos pelo Zelo: proteção contra raids e spam, chamados com transcrição,
-          salas de voz temporárias, economia com loja própria, missões e um mascote que evolui com o servidor.
-        </p>
+        <nav class="village-nav-links" aria-label="Navegação da Vila">
+          <a href="#explorar" class="village-nav-link">Explorar a Vila</a>
+          <a href="#historia" class="village-nav-link">Crônica &amp; Moradores</a>
+          <a href="#comandos" class="village-nav-link">Quadro de Comandos</a>
+        </nav>
 
-        <div class="hero-actions">
-          <a id="invite-btn-hero" href="#" target="_blank" rel="noopener" class="btn btn-blurple">
-            Adicionar ao Discord
+        <div class="village-nav-actions">
+          <div class="atmo-switcher" role="group" aria-label="Alterar horário e clima da vila">
+            <button type="button" class="atmo-btn" data-atmo="manha" title="Manhã na Vila">🌅</button>
+            <button type="button" class="atmo-btn" data-atmo="tarde" title="Fim de Tarde">🌇</button>
+            <button type="button" class="atmo-btn active" data-atmo="noite" title="Noite com Vagalumes">🌙</button>
+            <button type="button" class="atmo-btn" data-atmo="chuva" title="Chuva na Vila">🌧️</button>
+          </div>
+          <a href="/painel" class="btn btn-timber" style="padding:9px 14px;font-size:0.85rem;">
+            🛡️ Painel
           </a>
-          <a href="/painel" class="btn btn-gold">
-            Abrir Painel Web
+          <a id="invite-btn-nav" href="#" target="_blank" rel="noopener" class="btn btn-lantern" style="padding:9px 15px;font-size:0.85rem;">
+            Adicionar Zelo
+          </a>
+        </div>
+        <div class="nav-scroll-thread" aria-hidden="true"></div>
+      </header>
+    </div>
+
+    <main>
+      <!-- SEÇÃO 1: PORTÃO DA VILA -->
+      <section id="portao" class="village-hero" data-section="portao">
+        <div class="hero-copy" id="hero-copy">
+          <div class="hero-signpost">
+            <span class="pulse-dot"></span>
+            <span id="village-clock-label">Noite calma na Vila do Zelo • Vagalumes acesos</span>
+          </div>
+
+          <h1>
+            Bem-vindo à<br />
+            <em>Vila do Zelo</em> no Discord.
+          </h1>
+
+          <p class="village-hero-lead">
+            Um único guardião que protege sua comunidade e abre um vilarejo vivo no chat: cada morador
+            ganha seu chalé de madeira, cria seu próprio monstrinho animado em Pixel-Art, visita a Feira,
+            as Termas, a Praça e parte em expedições em tempo real.
+          </p>
+
+          <div class="hero-cta-row">
+            <a id="invite-btn-hero" href="#" target="_blank" rel="noopener" class="btn btn-lantern">
+              🏡 Levar a Vila pro meu Discord
+            </a>
+            <a href="#explorar" class="btn btn-sapphire">
+              🧭 Caminhar pela Vila agora
+            </a>
+          </div>
+
+          <div class="hero-ledger" aria-label="Números reais da Vila do Zelo">
+            <div class="ledger-stat">
+              <strong id="stat-guilds">1</strong>
+              <span>Servidores</span>
+            </div>
+            <div class="ledger-stat">
+              <strong id="stat-commands">42</strong>
+              <span>Comandos</span>
+            </div>
+            <div class="ledger-stat">
+              <strong id="stat-pets">1</strong>
+              <span>Monstrinhos</span>
+            </div>
+            <div class="ledger-stat">
+              <strong id="stat-coins">0</strong>
+              <span>Moedas na Vila</span>
+            </div>
+          </div>
+
+          <a href="#explorar" class="scroll-cue">
+            <span class="scroll-cue-arrow">↓</span>
+            <span>Role para caminhar para dentro da Vila</span>
           </a>
         </div>
 
-        <div class="hero-metrics">
-          <div>
-            <strong id="stat-guilds">1</strong>
-            <span>Servidores ativos</span>
+        <!-- Janela Viva da Vila (Renderização REAL do Pixel-Art do Bot!) -->
+        <div class="hero-lantern-frame" id="hero-frame">
+          <div class="hero-art-stage" id="hero-stage">
+            <img id="hero-live-gif" alt="" />
+            <div class="stage-ribbon">
+              <span class="stage-badge" id="hero-scene-tag">🏡 Chalé da Vila</span>
+              <span class="stage-badge live">● Motor Pixel-Art Real</span>
+            </div>
           </div>
-          <div>
-            <strong id="stat-commands">34</strong>
-            <span>Comandos slash</span>
+
+          <div class="hero-dialogue">
+            <img class="hero-dialogue-avatar" src="/assets/vila-do-zelo-icone.jpg" alt="Zelo" />
+            <div class="hero-dialogue-body">
+              <strong>Zelo • Guardião da Vila</strong>
+              <p id="hero-zelo-line">
+                "Puxe uma cadeira! Clique nos lugares abaixo para espiar o dia a dia dentro da nossa vila."
+              </p>
+            </div>
           </div>
-          <div>
-            <strong id="stat-users">0</strong>
-            <span>Membros no ranking</span>
+
+          <div class="hero-quick-actions">
+            <button type="button" class="wood-chip-btn active" data-hero-scene="idle">
+              <span class="ico">🏡</span>
+              <span>Chalé</span>
+            </button>
+            <button type="button" class="wood-chip-btn" data-hero-scene="eat">
+              <span class="ico">🍲</span>
+              <span>Fogão</span>
+            </button>
+            <button type="button" class="wood-chip-btn" data-hero-scene="bath">
+              <span class="ico">♨️</span>
+              <span>Termas</span>
+            </button>
+            <button type="button" class="wood-chip-btn" data-hero-scene="drive_home">
+              <span class="ico">🪵</span>
+              <span>Charrete</span>
+            </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Simulador Interativo de Discord -->
-      <div class="dc-sim" aria-label="Prévia interativa do Zelo no Discord">
-        <div class="dc-sim-banner"></div>
-        <div class="dc-sim-top">
-          <span><span style="color:var(--text-dim);">#</span> chat-geral</span>
-          <span style="font-size:0.76rem;color:#93c5fd;font-weight:600;">⚡ Teste ao vivo</span>
+      <!-- SEÇÃO 2: MAPA INTERATIVO DA VILA -->
+      <section id="explorar" class="village-section reveal-block" data-section="explorar">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Mapa Interativo da Vila</span>
+            <h2>Caminhe pelos 5 pontos da Vila do Zelo</h2>
+          </div>
+          <p>
+            Tudo aqui roda direto no motor real do bot. Escolha um local à esquerda para interagir,
+            vestir um monstrinho, visitar as barracas da feira ou testar o escudo do guardião.
+          </p>
         </div>
 
-        <div id="dc-sim-chat" class="dc-sim-chat">
-          <div class="sim-msg">
-            <img class="sim-avatar" src="/assets/zelo-icone-ambiente.jpg" alt="Zelo" />
-            <div>
-              <div class="sim-author">
-                <strong>Zelo</strong>
-                <span class="dc-app-tag">APP</span>
-                <span style="font-size:0.72rem;color:var(--text-dim);">Hoje às 20:00</span>
+        <div class="village-explorer">
+          <div class="village-landmarks" role="tablist" aria-label="Lugares da Vila do Zelo">
+            <button type="button" class="landmark-card active" data-place="chale" role="tab" aria-selected="true">
+              <span class="landmark-ico">🏡</span>
+              <span class="landmark-meta">
+                <strong>Chalé &amp; Monstrinho</strong>
+                <span>Vista, alimente, dê banho nas Termas e coloque para dormir ao vivo.</span>
+              </span>
+            </button>
+
+            <button type="button" class="landmark-card" data-place="feira" role="tab" aria-selected="false">
+              <span class="landmark-ico">⛺</span>
+              <span class="landmark-meta">
+                <strong>Feira da Vila</strong>
+                <span>5 barracas artesanais com preços reais e volta de charrete.</span>
+              </span>
+            </button>
+
+            <button type="button" class="landmark-card" data-place="praca" role="tab" aria-selected="false">
+              <span class="landmark-ico">🎪</span>
+              <span class="landmark-meta">
+                <strong>Praça &amp; Taverna</strong>
+                <span>Campinho, Taverna de Jogos, Ateliê de Pintura e Coreto Musical.</span>
+              </span>
+            </button>
+
+            <button type="button" class="landmark-card" data-place="porto" role="tab" aria-selected="false">
+              <span class="landmark-ico">🧭</span>
+              <span class="landmark-meta">
+                <strong>Porto de Expedições</strong>
+                <span>Bosque de vagalumes, Mina de Cristal e Enseada do Tesouro.</span>
+              </span>
+            </button>
+
+            <button type="button" class="landmark-card" data-place="torre" role="tab" aria-selected="false">
+              <span class="landmark-ico">🛡️</span>
+              <span class="landmark-meta">
+                <strong>Torre do Guardião</strong>
+                <span>Teste o escudo Anti-Raid, AutoMod, chamados e economia do servidor.</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="village-stage-panel" id="village-stage-panel">
+            <div class="stage-top-bar">
+              <div>
+                <h3 id="place-title">🏡 Chalé do Monstrinho</h3>
+                <p id="place-desc">Cuide, personalize a pelagem e os trajes e veja o Pixel-Art mudar na hora.</p>
               </div>
-              <div class="sim-embed">
-                <div class="sim-embed-title">👋 E aí! Tudo sob controle por aqui.</div>
-                <div class="sim-embed-text">
-                  Clique nos botões abaixo para testar como eu cuido, protejo e movimento o seu servidor.
+              <code id="place-cmd">/monstro</code>
+            </div>
+
+            <div class="stage-split">
+              <div>
+                <div class="pixel-viewport" id="place-viewport">
+                  <img id="place-gif" alt="" />
+                  <div class="vp-loader">Desenhando cena da Vila...</div>
                 </div>
+                <div class="stage-action-bar" id="place-actions"></div>
               </div>
+
+              <div class="stage-controls-card" id="place-controls"></div>
+            </div>
+
+            <div class="stage-log-note" id="place-note">
+              ✨ Experimente trocar a cor, colocar uma Coroa ou clicar em <strong>♨️ Termas</strong> e <strong>🌙 Dormir</strong>!
             </div>
           </div>
         </div>
+      </section>
 
-        <div class="sim-controls">
-          <span>Testar:</span>
-          <button type="button" class="sim-btn" data-sim="carinho">🤗 Fazer Carinho</button>
-          <button type="button" class="sim-btn" data-sim="petisco">🍪 Dar Petisco</button>
-          <button type="button" class="sim-btn" data-sim="automod">🛡️ Testar AutoMod</button>
-          <button type="button" class="sim-btn" data-sim="loja">🛒 Ver Loja</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bento Grid de Recursos -->
-    <section id="recursos" class="section">
-      <div class="section-header">
-        <h2>Feito para substituir meia dúzia de bots</h2>
-        <p>Cada módulo conversa entre si e pode ser ligado ou configurado direto pelo navegador.</p>
-      </div>
-
-      <div class="bento-grid">
-        <article class="bento-card span-6">
-          <img class="bento-art" src="/assets/temas/guardiao.jpg" alt="Escudo de Proteção" />
+      <!-- SEÇÃO 3: CRÔNICA DA VILA + MURAL DE MORADORES REAIS -->
+      <section id="historia" class="village-section reveal-block" data-section="historia">
+        <div class="section-heading">
           <div>
-            <h3>Proteção & AutoMod <span class="tag-badge">Segurança</span></h3>
-            <p>
-              Escudo Anti-Raid com alerta e bloqueio de emergência, filtro de links, anti-flood,
-              palavras proibidas, painel visual de punições e auditoria completa de mensagens.
-            </p>
+            <span class="section-kicker">Universo &amp; Comunidade</span>
+            <h2>Uma história viva em vez de bots soltos</h2>
           </div>
-        </article>
-
-        <article class="bento-card span-6">
-          <img class="bento-art" src="/assets/temas/gamer.jpg" alt="Mascote e Eventos" />
-          <div>
-            <h3>Mascote Vivo & Eventos Relâmpago <span class="tag-badge tag-gold">Exclusivo</span></h3>
-            <p>
-              O Zelo tem humor, estágios de evolução coletiva e aparece nos chats movimentados
-              com Baús Surpresa e Desafios relâmpago que recompensam quem está online.
-            </p>
-          </div>
-        </article>
-
-        <article class="bento-card span-4">
-          <img class="bento-art" src="/assets/temas/loja.jpg" alt="Economia e Loja" />
-          <div>
-            <h3>Economia & Loja</h3>
-            <p>
-              Carteira, banco, missões diárias, rifa e loja configurável onde membros trocam moedas por cargos.
-            </p>
-          </div>
-        </article>
-
-        <article class="bento-card span-4">
-          <img class="bento-art" src="/assets/temas/atendente.jpg" alt="Chamados e Voz" />
-          <div>
-            <h3>Chamados & Voz</h3>
-            <p>
-              Atendimento privado com transcrição automática em arquivo e salas de voz temporárias sob demanda.
-            </p>
-          </div>
-        </article>
-
-        <article class="bento-card span-4">
-          <img class="bento-art" src="/assets/temas/festeiro.jpg" alt="Níveis e Comunidade" />
-          <div>
-            <h3>Níveis & Comunidade</h3>
-            <p>
-              XP com cargos automáticos, sorteios persistentes, mural de estrelas, aniversários e sugestões votáveis.
-            </p>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- Explorador de Comandos ao Vivo -->
-    <section id="comandos" class="section">
-      <div class="section-header">
-        <h2>Explore todos os comandos</h2>
-        <p>Pesquise por nome ou filtre por categoria para ver tudo o que o Zelo entrega pronto.</p>
-      </div>
-
-      <div class="cmd-toolbar">
-        <input
-          id="cmd-search"
-          class="cmd-search"
-          type="search"
-          placeholder="Buscar comando (ex: mod, loja, sorteio, voz)..."
-        />
-        <div id="cmd-pills" class="cmd-pills">
-          <button type="button" class="cmd-pill active" data-cat="todos">Todos</button>
-          <button type="button" class="cmd-pill" data-cat="admin">Admin</button>
-          <button type="button" class="cmd-pill" data-cat="moderacao">Moderação</button>
-          <button type="button" class="cmd-pill" data-cat="comunidade">Comunidade</button>
-          <button type="button" class="cmd-pill" data-cat="economia">Economia</button>
-          <button type="button" class="cmd-pill" data-cat="diversao">Diversão</button>
-          <button type="button" class="cmd-pill" data-cat="utilidades">Utilidades</button>
+          <p>
+            Moderação, economia, chamados, salas de voz e o jogo dos monstrinhos conversam no mesmo banco de dados.
+          </p>
         </div>
-      </div>
 
-      <div id="cmd-grid" class="cmd-grid">
-        <div class="cmd-item">
-          <code>Carregando comandos...</code>
-          <p>Buscando lista atualizada do servidor.</p>
+        <div class="chronicle-grid">
+          <article class="parchment-panel">
+            <h3>📖 A Crônica da Vila do Zelo</h3>
+            <p style="color:var(--parchment-soft);font-size:0.93rem;line-height:1.68;">
+              Entre um bosque de vagalumes e colinas iluminadas por lampiões dourados nasceu a
+              <strong>Vila do Zelo</strong>. Cada membro que entra no servidor recebe um chalé de madeira e
+              um ovo mágico para chocar — enquanto Zelo protege os portões, organiza a feira e anima a praça.
+            </p>
+
+            <div class="chronicle-pillars">
+              <div class="pillar-row">
+                <img src="/assets/temas/guardiao.jpg" alt="Escudo da Vila" />
+                <div>
+                  <strong>🛡️ Portões Seguros 24h</strong>
+                  <p>Anti-Raid com tranca de emergência, Anti-Link, Anti-Flood, filtro de palavras e auditoria completa.</p>
+                </div>
+              </div>
+
+              <div class="pillar-row">
+                <img src="/assets/temas/loja.jpg" alt="Feira e Tesouro da Vila" />
+                <div>
+                  <strong>⛺ Economia Unificada</strong>
+                  <p>As moedas de <code>/diario</code>, <code>/missoes</code> e <code>/bau</code> valem tanto na Feira do Monstrinho quanto em cargos do servidor.</p>
+                </div>
+              </div>
+
+              <div class="pillar-row">
+                <img src="/assets/temas/festeiro.jpg" alt="Vida Própria e Hibernação" />
+                <div>
+                  <strong>🐻❄️ Monstrinhos que Nunca Morrem</strong>
+                  <p>Clima real, diário do que aprontam sozinhos e hibernação automática em toca de inverno se ficarem em estado crítico.</p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <aside class="parchment-panel">
+            <h3>🏆 Mural de Moradores Reais</h3>
+            <p style="color:var(--parchment-muted);font-size:0.86rem;">
+              Monstrinhos ativos registrados agora no banco SQLite da Vila do Zelo.
+            </p>
+            <div id="residents-list" class="residents-list">
+              <div class="resident-row">
+                <span style="color:var(--parchment-muted);">Carregando moradores da Vila...</span>
+              </div>
+            </div>
+            <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+              <a href="/painel" class="btn btn-lantern" style="flex:1;">
+                🛡️ Gerenciar meu Servidor
+              </a>
+              <a href="#comandos" class="btn btn-timber">
+                📜 Ver Comandos
+              </a>
+            </div>
+          </aside>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- CTA Final -->
-    <section class="section">
-      <div class="cta-box">
-        <div>
-          <h2>Pronto para organizar o seu servidor?</h2>
-          <p>Adicione o Zelo em segundos e personalize tudo pelo Painel Web.</p>
+      <!-- SEÇÃO 4: QUADRO DE AVISOS — EXPLORADOR REAL DE COMANDOS -->
+      <section id="comandos" class="village-section reveal-block" data-section="comandos">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Quadro da Praça</span>
+            <h2>Todos os comandos da Vila do Zelo</h2>
+          </div>
+          <p>Filtre por categoria, busque por palavra ou clique em qualquer cartão para copiar o comando.</p>
         </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;">
-          <a id="invite-btn-cta" href="#" target="_blank" rel="noopener" class="btn btn-gold">
-            Adicionar ao Discord
-          </a>
-          <a href="/painel" class="btn btn-secondary">
-            Acessar Painel
-          </a>
+
+        <div class="noticeboard-shell">
+          <div class="cmd-toolbar">
+            <input
+              id="cmd-search"
+              class="cmd-search"
+              type="search"
+              placeholder="Buscar no quadro (ex: monstro, loja, limpar, velha, prefixo)..."
+            />
+            <div id="cmd-pills" class="cmd-pills">
+              <button type="button" class="cmd-pill active" data-cat="todos">Todos</button>
+              <button type="button" class="cmd-pill" data-cat="admin">Admin</button>
+              <button type="button" class="cmd-pill" data-cat="moderacao">Moderação</button>
+              <button type="button" class="cmd-pill" data-cat="comunidade">Comunidade</button>
+              <button type="button" class="cmd-pill" data-cat="economia">Economia</button>
+              <button type="button" class="cmd-pill" data-cat="diversao">Vila &amp; Jogos</button>
+              <button type="button" class="cmd-pill" data-cat="utilidades">Utilidades</button>
+            </div>
+          </div>
+
+          <div id="cmd-grid" class="cmd-grid">
+            <div class="cmd-item">
+              <code>Carregando...</code>
+              <p>Lendo pergaminhos de comandos do servidor.</p>
+            </div>
+          </div>
         </div>
+      </section>
+    </main>
+
+    <footer class="village-footer">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="/assets/vila-do-zelo-icone.jpg" alt="Vila do Zelo" style="width:30px;height:30px;border-radius:8px;border:1px solid var(--lantern);" />
+        <span><strong style="color:var(--parchment);">Vila do Zelo</strong> • Guardião completo para servidores Discord</span>
       </div>
-    </section>
-  </main>
+      <div class="village-footer-links">
+        <a href="/painel">Torre do Guardião</a>
+        <a href="/termos.html">Termos de Uso</a>
+        <a href="/privacidade.html">Privacidade</a>
+      </div>
+    </footer>
+  </div>
 
-  <footer class="footer">
-    <div class="footer-brand">
-      <img src="/assets/zelo-icone-moderno.png" alt="Zelo" />
-      <span>Zelo</span>
-    </div>
-    <p>Feito para manter comunidades organizadas, seguras e divertidas.</p>
-    <div class="footer-links">
-      <a href="/painel">Painel Web</a>
-      <a href="/termos">Termos de Serviço</a>
-      <a href="/privacidade">Política de Privacidade</a>
-    </div>
-  </footer>
-
+  <div id="toast" class="toast"></div>
   <script src="/js/landing.js"></script>
 </body>
 </html>

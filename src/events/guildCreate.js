@@ -41,19 +41,19 @@ module.exports = {
         rodapeExtra: `Prefixo atual: ${prefix} • Tudo configurável sem copiar IDs`,
       })
         .setAuthor({
-          name: `Oba! Cheguei no ${guild.name}!`,
+          name: `🏡 O Zelo chegou em ${guild.name}!`,
           iconURL: client.user.displayAvatarURL({ size: 128 }),
         })
         .setDescription(
           [
-            `${emoji('feliz')} Olá, pessoal! Eu sou o **Zelo**, o novo guardião da casa.`,
-            'Estou pronto para ajudar a organizar, proteger e animar o servidor em poucos cliques!',
+            `${emoji('feliz')} Olá, moradores! Eu sou o **Zelo**, o guardião da **Vila do Zelo**.`,
+            'Estou pronto para proteger, organizar e trazer o universo completo da Vila para a sua comunidade!',
           ].join('\n')
         )
         .addFields(
           {
             name: '1️⃣ Configure em segundos',
-            value: 'Use `/painel` (ou clique abaixo) para ligar proteção, logs, boas-vindas e chamados.',
+            value: 'Use `/painel` (ou clique abaixo) para ligar proteção, registros, boas-vindas e chamados.',
             inline: false,
           },
           {
@@ -62,8 +62,8 @@ module.exports = {
             inline: false,
           },
           {
-            name: '3️⃣ Comece a diversão',
-            value: 'Experimente `/monstro` para criar seu pet animado em Pixel-Art e `/ajuda` para ver os 36 comandos!',
+            name: '3️⃣ Comece na Vila do Zelo',
+            value: `Use \`/monstro\` para adotar seu monstrinho com chalé, termas, praça e feira, e \`/ajuda\` para ver os ${client.commands.size} comandos!`,
             inline: false,
           }
         );

@@ -14,22 +14,22 @@ function buildBankView(client, guildId, user, isSelf) {
 
   const embed = criarCartao(client, {
     cor: 'ouro',
-    rodapeExtra: 'Ganhe moedas com /diario, /missoes, /zelo, /perguntas e /forca',
+    rodapeExtra: 'Vila do Zelo • Ganhe moedas em /diario, /missoes, /monstro e /perguntas',
   })
     .setAuthor({
-      name: `Banco do Zelo • ${user.username}`,
+      name: `Tesouro da Vila • ${user.username}`,
       iconURL: user.displayAvatarURL({ size: 128 }),
     })
     .setThumbnail(user.displayAvatarURL({ size: 256 }))
-    .setDescription(`💰 **Patrimônio Total:** \`${formatarMoedas(total)}\``)
+    .setDescription(`🪙 **Tesouro Total:** \`${formatarMoedas(total)}\``)
     .addFields(
       {
-        name: '💵 Carteira',
+        name: '👝 Bolsa',
         value: `\`${formatarMoedas(acc.wallet)}\``,
         inline: true,
       },
       {
-        name: '🏦 Cofre do Banco',
+        name: '🏛️ Cofre da Vila',
         value: `\`${formatarMoedas(acc.bank)}\``,
         inline: true,
       },
@@ -45,14 +45,14 @@ function buildBankView(client, guildId, user, isSelf) {
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId(`bank_quick:deposit:${user.id}`)
-        .setLabel('Depositar Tudo')
-        .setEmoji('🏦')
+        .setLabel('Guardar no Cofre')
+        .setEmoji('🏛️')
         .setStyle(ButtonStyle.Primary)
         .setDisabled(acc.wallet <= 0),
       new ButtonBuilder()
         .setCustomId(`bank_quick:withdraw:${user.id}`)
-        .setLabel('Sacar Tudo')
-        .setEmoji('💵')
+        .setLabel('Retirar da Bolsa')
+        .setEmoji('👝')
         .setStyle(ButtonStyle.Secondary)
         .setDisabled(acc.bank <= 0)
     );

@@ -14,6 +14,7 @@ const {
   startLiveSync,
   stopLiveSync,
   resolveEconomyGuildId,
+  resolveEquippedLabel,
   buildAdoptPayload,
   buildPetPayload,
   PLAY_ACTIVITIES,
@@ -301,7 +302,7 @@ module.exports = {
     if (action === 'shop') {
       if (pet.stage.key === 'ovo') {
         return interaction.reply({
-          content: '🥚 O Mercado desbloqueia assim que o ovo chocar no **Nível 2**!',
+          content: '🥚 A Feira da Vila desbloqueia assim que o ovo chocar no **Nível 2**!',
           flags: MessageFlags.Ephemeral,
         });
       }
@@ -317,16 +318,19 @@ module.exports = {
       const g = PET_GENDERS[pet.gender] || PET_GENDERS.macho;
       const p = PET_PERSONALITIES[pet.personality] || PET_PERSONALITIES.guardiao;
       const c = PET_COLORS[pet.color] || PET_COLORS.azul;
-      const embed = criarCartao(client, { cor: 'principal' })
-        .setTitle(`📋 Ficha Completa • ${pet.name}`)
+      const embed = criarCartao(client, { cor: 'ouro', rodapeExtra: 'Registro Oficial da Vila do Zelo' })
+        .setTitle(`📜 Pergaminho do Morador • ${pet.name}`)
         .addFields(
           { name: 'Estágio', value: `${pet.stage.title} (\`Nv.${pet.level}\`)`, inline: true },
-          { name: 'Gênero & Cor', value: `${g.emoji} ${g.label} • ${c.emoji} ${c.label}`, inline: true },
+          { name: 'Gênero & Pelagem', value: `${g.emoji} ${g.label} • ${c.emoji} ${c.label}`, inline: true },
           { name: 'Personalidade', value: `${p.emoji} **${p.label}** (*${p.bonus}*)`, inline: false },
-          { name: 'Estatísticas', value: `✨ XP: \`${pet.xp}/${pet.next_level_xp}\` • 💙 Cuidados: \`${pet.total_care}\` • 🏆 Vitórias: \`${pet.wins}\``, inline: false },
+          { name: 'Histórico na Vila', value: `✨ XP: \`${pet.xp}/${pet.next_level_xp}\` • 💙 Cuidados: \`${pet.total_care}\` • 🏆 Duelos vencidos: \`${pet.wins}\``, inline: false },
           {
-            name: 'Equipado no Visual & Quarto',
-            value: `👑 Chapéu: \`${pet.equipped_hat}\` • 👕 Roupa: \`${pet.equipped_outfit}\` • 🕶️ Óculos: \`${pet.equipped_eyewear}\`\n🌌 Cenário: \`${pet.equipped_bg}\` • 🛋️ Decor: \`${pet.equipped_decor || 'none'}\` • 🧸 Brinquedo: \`${pet.equipped_toy || 'none'}\``,
+            name: '🏡 Trajes & Chalé Equipados',
+            value: [
+              `👑 Chapéu: **${resolveEquippedLabel('hat', pet.equipped_hat)}**  •  🧥 Traje: **${resolveEquippedLabel('outfit', pet.equipped_outfit)}**  •  🥽 Óculos: **${resolveEquippedLabel('eyewear', pet.equipped_eyewear)}**`,
+              `🗺️ Lugar: **${resolveEquippedLabel('bg', pet.equipped_bg)}**  •  🪵 Móvel: **${resolveEquippedLabel('decor', pet.equipped_decor)}**  •  🧸 Companheiro: **${resolveEquippedLabel('toy', pet.equipped_toy)}**`,
+            ].join('\n'),
             inline: false,
           }
         );
@@ -394,7 +398,7 @@ module.exports = {
       const updatedPet = petRepo.getPet(ownerId);
       const scenePayload = buildActivityScenePayload(client, updatedPet, {
         action: 'drive_home',
-        caption: `🚗 **${updatedPet.name}** pegou o carrinho e está voltando do Mercado para casa...`,
+        caption: `🪵 **${updatedPet.name}** subiu na charrete da **Vila do Zelo** voltando da feira para o chalé...`,
       });
       await interaction.editReply(scenePayload);
       scheduleReturnToRoom(
@@ -402,7 +406,7 @@ module.exports = {
         client,
         interaction.user,
         ownerId,
-        `🏠 **${updatedPet.name}** chegou em casa das compras!`,
+        `🏡 **${updatedPet.name}** chegou ao chalé trazendo as compras da Feira da Vila!`,
         isDM,
         3500
       );
@@ -492,8 +496,8 @@ module.exports = {
         careInc: true,
       });
       animAction = 'bath';
-      sceneCaption = `🛁 **${res.pet.name}** está tomando um banho cheio de espuma...`;
-      notice = `🛁 **${res.pet.name}** saiu do banho limpinho e cheiroso! \`+14 XP\`${res.evolved ? `\n✨ **EVOLUIU PARA ${res.pet.stage.title}!**` : ''}`;
+      sceneCaption = `♨️ **${res.pet.name}** está relaxando na tina quentinha das Termas da Vila...`;
+      notice = `♨️ **${res.pet.name}** saiu das Termas limpinho e perfumado! \`+14 XP\`${res.evolved ? `\n✨ **EVOLUIU PARA ${res.pet.stage.title}!**` : ''}`;
     } else if (action === 'sleep') {
       const nextSleep = !pet.is_sleeping;
       const res = petRepo.addXpAndStats(ownerId, {
@@ -503,8 +507,8 @@ module.exports = {
       });
       animAction = nextSleep ? 'sleep' : 'idle';
       notice = nextSleep
-        ? `😴 **${res.pet.name}** deitou na cama e está recarregando energia!`
-        : `☀️ **${res.pet.name}** acordou cheio de disposição!`;
+        ? `🌙 **${res.pet.name}** se enrolou na colcha de retalhos do chalé à luz de velas!`
+        : `☀️ **${res.pet.name}** acordou no chalé cheio de disposição!`;
     } else if (action === 'pet') {
       const wasSleeping = Boolean(pet.is_sleeping);
       const xpGain = pet.stage.key === 'ovo' ? 18 : 10;

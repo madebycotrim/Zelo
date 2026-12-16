@@ -58,18 +58,18 @@ module.exports = {
 
     const embed = criarCartao(interaction.client, {
       cor: 'sucesso',
-      rodapeExtra: 'Volte todo dia para aumentar sua sequência!',
+      rodapeExtra: 'Vila do Zelo • Volte todo dia para aumentar sua sequência!',
     })
       .setAuthor({
-        name: `Presente Diário • ${interaction.user.username}`,
+        name: `Colheita Diária da Vila • ${interaction.user.username}`,
         iconURL: interaction.user.displayAvatarURL({ size: 128 }),
       })
       .setDescription(
-        `Oba! Separei **${formatarMoedas(totalReward)}** pra você hoje — já estão brilhando na sua carteira!${bonusLine}`
+        `☀️ Oba! Separei **${formatarMoedas(totalReward)}** da Feira da Vila pra você hoje — já estão brilhando na sua bolsa!${bonusLine}`
       )
       .addFields(
         { name: '🔥 Sequência', value: `\`${result.streak} dia(s)\``, inline: true },
-        { name: '💵 Carteira', value: `\`${formatarMoedas(updatedAcc.wallet)}\``, inline: true }
+        { name: '👝 Bolsa', value: `\`${formatarMoedas(updatedAcc.wallet)}\``, inline: true }
       );
 
     await interaction.reply({ embeds: [embed] });

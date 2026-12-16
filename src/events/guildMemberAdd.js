@@ -107,18 +107,18 @@ module.exports = {
       if (welcomeChannel && welcomeChannel.isTextBased()) {
         const welcomeEmbed = criarCartao(member.client, {
           cor: 'principal',
-          rodapeExtra: `Membro #${member.guild.memberCount}`,
+          rodapeExtra: `Vila do Zelo • Morador #${member.guild.memberCount}`,
         })
           .setAuthor({
-            name: `Bem-vindo(a) ao ${member.guild.name}!`,
+            name: `🏡 Bem-vindo(a) à ${member.guild.name}!`,
             iconURL: member.guild.iconURL({ size: 128 }) || undefined,
           })
           .setDescription(
             [
-              `Oba, chegou gente nova! Salve, ${member}! 💙`,
+              `Oba, chegou um novo morador! Salve, ${member}! 💙`,
               '',
-              'Eu sou o **Zelo**, o monstrinho guardião daqui — puxa uma cadeira e fica super à vontade!',
-              `> Use \`/perfil\` para montar sua ficha ou \`/zelo\` para dar um oi pra mim.`,
+              'Eu sou o **Zelo**, o guardião da **Vila do Zelo** — puxe uma cadeira no chalé e fique à vontade!',
+              `> Use \`/monstro\` para adotar seu monstrinho da Vila ou \`/perfil\` para abrir seu pergaminho.`,
             ].join('\n')
           )
           .setThumbnail(member.user.displayAvatarURL({ size: 256 }));

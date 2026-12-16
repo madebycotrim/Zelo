@@ -17,6 +17,9 @@ const levelRoleRepo = require('../src/database/repositories/levelRoleRepo');
 const scheduledRepo = require('../src/database/repositories/scheduledRepo');
 const mascotRepo = require('../src/database/repositories/mascotRepo');
 const weeklyRepo = require('../src/database/repositories/weeklyRepo');
+const petRepo = require('../src/database/repositories/petRepo');
+const { renderPetGif } = require('../src/utils/petRenderer');
+const { PET_COLORS, PET_SHOP } = require('../src/utils/petCatalog');
 
 const PORT = Number(process.env.WEB_PORT) || 3000;
 const WEB_URL = (process.env.WEB_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
@@ -249,6 +252,92 @@ function loadPublicCommands() {
   return cachedPublicCommands;
 }
 
+// Cache leve de GIFs de prévia do monstrinho no site (evita re-renderizar o mesmo estado)
+const petPreviewCache = new Map();
+const ALLOWED_PREVIEW_ACTIONS = new Set([
+  'idle',
+  'eat',
+  'bath',
+  'sleep',
+  'pet',
+  'wardrobe',
+  'play_menu',
+  'play_futebol',
+  'play_game',
+  'play_pintar',
+  'play_dancar',
+  'market_comida',
+  'market_roupa',
+  'market_quarto',
+  'market_cenario',
+  'market_estilo',
+  'explore_menu',
+  'explore_floresta',
+  'explore_caverna',
+  'explore_ilha',
+  'drive_home',
+  'hibernate',
+]);
+
+app.get('/api/public/pet-preview.gif', (req, res) => {
+  try {
+    const color = PET_COLORS[req.query.color] ? String(req.query.color) : 'azul';
+    const action = ALLOWED_PREVIEW_ACTIONS.has(req.query.action) ? String(req.query.action) : 'idle';
+    const hat = String(req.query.hat || 'none').slice(0, 24);
+    const outfit = String(req.query.outfit || 'lenco').slice(0, 24);
+    const eyewear = String(req.query.eyewear || 'none').slice(0, 24);
+    const bg = String(req.query.bg || 'quarto').slice(0, 24);
+    const decor = String(req.query.decor || 'none').slice(0, 24);
+    const toy = String(req.query.toy || 'none').slice(0, 24);
+    const foodId = String(req.query.foodId || 'food_maca').slice(0, 24);
+    const hourBucket = new Date().getHours();
+    const cacheKey = `${color}|${action}|${hat}|${outfit}|${eyewear}|${bg}|${decor}|${toy}|${foodId}|${hourBucket}`;
+
+    let gifBuf = petPreviewCache.get(cacheKey);
+    if (!gifBuf) {
+      const demoPet = {
+        name: 'Zelinho',
+        gender: 'macho',
+        color,
+        level: 5,
+        stage: { key: 'jovem', title: '⭐ Jovem', scale: 0.96 },
+        mood: action === 'hibernate' ? 'hibernando' : action === 'sleep' ? 'dormindo' : 'feliz',
+        hunger: 85,
+        energy: 90,
+        happiness: 98,
+        hygiene: 92,
+        is_sleeping: action === 'sleep' ? 1 : 0,
+        is_hibernating: action === 'hibernate' ? 1 : 0,
+        equipped_hat: hat,
+        equipped_outfit: outfit,
+        equipped_eyewear: eyewear,
+        equipped_bg: bg,
+        equipped_decor: decor,
+        equipped_toy: toy,
+      };
+      gifBuf = renderPetGif(demoPet, action, { foodId });
+      if (petPreviewCache.size > 90) {
+        petPreviewCache.delete(petPreviewCache.keys().next().value);
+      }
+      petPreviewCache.set(cacheKey, gifBuf);
+    }
+
+    res.setHeader('Content-Type', 'image/gif');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.send(gifBuf);
+  } catch (err) {
+    console.error('[WEB PET PREVIEW]', err.message);
+    return res.status(500).end();
+  }
+});
+
+app.get('/api/public/catalog', (_req, res) => {
+  res.json({
+    colors: PET_COLORS,
+    shop: Object.values(PET_SHOP),
+  });
+});
+
 app.get('/api/public/commands', (req, res) => {
   res.json({ commands: loadPublicCommands() });
 });
@@ -260,6 +349,17 @@ app.get('/api/public/info', (req, res) => {
     db.prepare('SELECT COUNT(DISTINCT user_id) AS c FROM levels').get()?.c || 0;
   const totalCoins =
     db.prepare('SELECT COALESCE(SUM(wallet + bank), 0) AS s FROM economy').get()?.s || 0;
+  const petsCount =
+    db.prepare('SELECT COUNT(*) AS c FROM user_pets').get()?.c || 0;
+  const topPets = petRepo.getTopPets(5).map((p) => ({
+    name: p.name,
+    level: p.level,
+    stage: p.stage.title,
+    color: p.color,
+    wins: p.wins,
+    totalCare: p.total_care,
+    isHibernating: Boolean(p.is_hibernating),
+  }));
 
   const inviteUrl = CLIENT_ID
     ? `https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}&permissions=8&scope=bot%20applications.commands`
@@ -270,10 +370,12 @@ app.get('/api/public/info', (req, res) => {
     inviteUrl,
     stats: {
       guilds: Math.max(1, guildsCount),
-      commands: loadPublicCommands().length || 34,
+      commands: loadPublicCommands().length || 42,
       rankedUsers: usersCount,
       totalCoins,
+      petsCount,
     },
+    topPets,
   });
 });
 

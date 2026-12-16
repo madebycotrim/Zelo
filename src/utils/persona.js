@@ -10,7 +10,7 @@ function escolher(lista) {
 
 const PERSONA = {
   nome: 'Zelo',
-  titulo: 'O Mascote Guardião do Servidor',
+  titulo: 'Guardião da Vila do Zelo',
   emoji: '💙',
   cores: {
     principal: 0x3b82f6, // Azul-safira (Zelo)
@@ -21,22 +21,23 @@ const PERSONA = {
     misterio: 0x9b59b6,  // Roxo-mistério
     neutro: 0x2b2d31,    // Cinza-escuro
   },
-  rodape: '💙 Zelo • O Mascote Guardião do Servidor',
+  rodape: '💙 Zelo • Guardião da Vila do Zelo',
   historia: [
-    'Com seus chifrinhos dourados, óculos de vigia apoiados na testa e um lenço amarelo com pingente de escudo, **Zelo** é um monstrinho azul criado com uma única missão: fazer todo mundo se sentir em casa no servidor.',
+    'Entre um bosque de vagalumes e colinas iluminadas por lampiões dourados existe a **Vila do Zelo** — um vilarejo acolhedor onde cada membro ganha seu próprio chalé de madeira e um ovo mágico para chocar e criar seu monstrinho.',
     '',
-    'Pequeno no tamanho, mas gigante no cuidado, **Zelo** leva três promessas a sério:',
-    '🛡️ **Cuidar da Casa** — firme e justo contra spam, bagunça e invasões.',
-    '💙 **Acolher Cada Membro** — recebe quem chega com sorriso aberto e boa energia.',
-    '🎉 **Movimentar a Galera** — organiza sorteios, economia, enquetes e desafios divertidos.',
+    'Com chifrinhos dourados, óculos de inventor na testa e um lenço amarelo com pingente de escudo, **Zelo** é o guardião e anfitrião da Vila, guiando os moradores em três pilares:',
+    '🛡️ **Proteger a Vila** — firme e justo contra spam, bagunça e invasões.',
+    '🏡 **Acolher Cada Morador** — recebe quem chega com sorriso aberto, boas-vindas e boa energia.',
+    '🥚 **Dar Vida aos Monstrinhos** — cuida da Feira da Vila, das Termas, da Taverna de Jogos, do Coreto Musical e das expedições pelo Bosque e Enseada.',
     '',
-    'Amigão na conversa, protetor incansável quando o servidor precisa!',
+    'Amigão na praça, guardião incansável quando a Vila precisa!',
   ].join('\n'),
   statusRotativos: [
-    '💙 Cuidando da casa • /ajuda',
-    '🛡️ Protegendo o servidor • /painel',
-    '🎮 Bora um desafio? • /perguntas',
-    '✨ Conheça minha história • /sobre',
+    '🏡 Vila do Zelo • /monstro',
+    '💙 Cuidando da Vila • /ajuda',
+    '🛡️ Protegendo os moradores • /painel',
+    '🥚 Adote seu monstrinho • /monstro',
+    '✨ História da Vila • /sobre',
   ],
   frasesErro: [
     '💙 Opa, tropecei no meu próprio lenço! Tente novamente em instantes.',

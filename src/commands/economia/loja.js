@@ -24,17 +24,17 @@ function buildShopView(client, guild, user, activeTab = 'zelo') {
   const navRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`zelo_shop_tab:zelo:${user.id}`)
-      .setLabel('Loja do Zelo')
-      .setEmoji('✨')
+      .setLabel('Feira da Vila')
+      .setEmoji('⛺')
       .setStyle(activeTab === 'zelo' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`zelo_shop_tab:servidor:${user.id}`)
-      .setLabel('Cargos do Servidor')
+      .setLabel('Títulos & Cargos')
       .setEmoji('🎭')
       .setStyle(activeTab === 'servidor' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`zelo_shop_tab:mochila:${user.id}`)
-      .setLabel('Minha Mochila')
+      .setLabel('Minha Bolsa')
       .setEmoji('🎒')
       .setStyle(activeTab === 'mochila' ? ButtonStyle.Success : ButtonStyle.Secondary)
   );
@@ -45,25 +45,25 @@ function buildShopView(client, guild, user, activeTab = 'zelo') {
 
     const embed = criarCartao(client, {
       cor: 'principal',
-      rodapeExtra: 'Escolha um item no menu abaixo para comprar na hora!',
+      rodapeExtra: 'Vila do Zelo • Escolha um item abaixo para comprar na hora!',
     })
       .setAuthor({
-        name: `Vitrine Exclusiva do Zelo • ${guild.name}`,
+        name: `Feira Especial da Vila • ${guild.name}`,
         iconURL: client.user.displayAvatarURL({ size: 128 }),
       })
       .setDescription(
-        `💵 **Sua carteira:** \`${formatarMoedas(acc.wallet)}\`\nCompre cores, títulos para o seu \`/perfil\` ou poderes que turbinam você e até o servidor inteiro!`
+        `👝 **Sua bolsa:** \`${formatarMoedas(acc.wallet)}\`\nAdquira cores, títulos de morador para o seu \`/perfil\` ou poções e festivais que animam a vila inteira!`
       )
       .addFields(
         {
-          name: '🎨 Cores & Títulos Permanentes',
+          name: '🎨 Tinturas & Títulos Permanentes',
           value: cosmetics
             .map((i) => `> ${i.emoji} **${i.name}** — \`${formatarMoedas(i.price)}\``)
             .join('\n'),
           inline: false,
         },
         {
-          name: '⚡ Poderes & Consumíveis Especiais',
+          name: '🧪 Poções & Festivais da Vila',
           value: powers
             .map(
               (i) =>
@@ -77,7 +77,7 @@ function buildShopView(client, guild, user, activeTab = 'zelo') {
     const buyMenu = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId(`zelo_shop_buy:${user.id}`)
-        .setPlaceholder('🛒 Selecionar item do Zelo para comprar...')
+        .setPlaceholder('⛺ Escolher item na Feira da Vila...')
         .addOptions(
           zeloShopRepo.ZELO_CATALOG.map((item) => ({
             label: `${item.name} (${item.price.toLocaleString('pt-BR')} moedas)`.slice(0, 100),

@@ -13,11 +13,11 @@ function clamp(v, min = 0, max = 100) {
 function rollAbsenceDiary(row, elapsedMin) {
   if (row.level < 2 || elapsedMin < 45) return null;
   const events = [
-    { text: `🦋 Enquanto você esteve fora, **${row.name}** perseguiu uma borboleta pelo quarto!`, coins: 0 },
-    { text: `🪙 Enquanto você esteve fora, **${row.name}** achou **+12 moedas** escondidas debaixo do tapete!`, coins: 12 },
-    { text: `🎵 Enquanto você esteve fora, **${row.name}** ficou cantarolando sozinho esperando você voltar!`, coins: 0 },
-    { text: `🧸 Enquanto você esteve fora, **${row.name}** bagunçou o quarto brincando sozinho!`, coins: 0 },
-    { text: `✨ Enquanto você esteve fora, **${row.name}** olhou pela janela e contou as nuvens!`, coins: 0 },
+    { text: `🦋 Enquanto você esteve fora, **${row.name}** perseguiu uma borboleta pelo jardim da **Vila do Zelo**!`, coins: 0 },
+    { text: `🪙 Enquanto você esteve fora, **${row.name}** passeou pela praça da **Vila do Zelo** e achou **+12 moedas**!`, coins: 12 },
+    { text: `🎵 Enquanto você esteve fora, **${row.name}** ficou cantarolando na varanda do chalé esperando você voltar!`, coins: 0 },
+    { text: `🏡 Enquanto você esteve fora, **${row.name}** acenou para os vizinhos da **Vila do Zelo** pela janela!`, coins: 0 },
+    { text: `✨ Enquanto você esteve fora, **${row.name}** contou as luzinhas das casas da **Vila do Zelo**!`, coins: 0 },
   ];
   const pick = events[Math.floor(Math.random() * events.length)];
   if (pick.coins > 0) {

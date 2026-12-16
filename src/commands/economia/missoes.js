@@ -27,31 +27,31 @@ module.exports = {
 
     const embed = criarCartao(client, {
       cor: allDone ? 'sucesso' : 'principal',
-      rodapeExtra: 'Reinicia à meia-noite (Brasília)',
+      rodapeExtra: 'Vila do Zelo • Reinicia à meia-noite (Brasília)',
     })
       .setAuthor({
-        name: `Missões Diárias • ${interaction.user.username}`,
+        name: `Quadro de Missões da Vila • ${interaction.user.username}`,
         iconURL: interaction.user.displayAvatarURL({ size: 128 }),
       })
       .setDescription(
         [
-          `📊 **Progresso de hoje:** ${barraProgresso(doneCount, 3, 9)} (\`${doneCount}/3\`)`,
+          `📜 **Progresso de hoje:** ${barraProgresso(doneCount, 3, 9)} (\`${doneCount}/3\`)`,
           '',
-          `${m1 ? '✅' : '⏳'} **Bater papo no chat**`,
+          `${m1 ? '✅' : '⏳'} **Conversar na praça da Vila**`,
           `> ${barraProgresso(prog.messages_count, 10, 10, false)} \`${prog.messages_count}/10 mensagens\``,
           '',
-          `${m2 ? '✅' : '⏳'} **Movimentar a economia**`,
+          `${m2 ? '✅' : '⏳'} **Movimentar o Tesouro da Vila**`,
           `> Use \`/diario\` ou \`/apostar\` — ${m2 ? '`Concluída`' : '`Pendente`'}`,
           '',
-          `${m3 ? '✅' : '⏳'} **Espalhar carinho**`,
+          `${m3 ? '✅' : '⏳'} **Cuidar da Vila e dos moradores**`,
           `> Interaja no \`/zelo\` ou dê reputação no \`/perfil\` — ${m3 ? '`Concluída`' : '`Pendente`'}`,
         ].join('\n')
       )
       .addFields({
-        name: '🎁 Recompensa Final',
+        name: '🎁 Recompensa da Vila',
         value: prog.claimed
-          ? '🎉 **Resgatada hoje!** Volte amanhã para novas missões.'
-          : 'Complete todas para ganhar **`+400 moedas`** direto na carteira!',
+          ? '🎉 **Resgatada hoje!** Volte amanhã para novas tarefas na Vila.'
+          : 'Complete todas para ganhar **`+400 moedas`** direto na sua bolsa!',
       });
 
     const row = new ActionRowBuilder().addComponents(

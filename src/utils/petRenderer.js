@@ -351,56 +351,74 @@ function renderPixelBg(bgKey, f) {
   }
 
   if (bgKey === 'espaco') {
+    // 🔭 Observatório Estelar da Vila do Zelo (cúpula aberta + luneta de latão + cosmos!)
     return [
-      px(0, 0, 120, 46, '#090d1f'),
-      px(0, 18, 120, 18, '#1e1b4b', 0.65),
-      // Planeta com anel
-      px(14, 12, 12, 12, '#a855f7'),
-      px(16, 14, 6, 4, '#c084fc'),
-      px(8, 17, 24, 2, '#facc15'),
-      // Estrelas piscando
-      px(48, 8, 2, 2, t ? '#ffffff' : '#93c5fd'),
-      px(84, 12, 2, 2, t ? '#fde047' : '#ffffff'),
-      px(102, 22, 2, 2, '#38bdf8'),
-      px(36, 28, 2, 2, '#f472b6'),
-      // Plataforma espacial
-      px(0, 46, 120, 19, '#1e293b'),
-      px(0, 46, 120, 2, '#38bdf8'),
-      px(10, 50, 100, 2, '#334155'),
+      px(0, 0, 120, 45, '#090d1f'),
+      px(0, 14, 120, 20, '#1e1b4b', 0.65),
+      // Planeta com anel e estrelas lá fora
+      px(18, 10, 12, 12, '#a855f7'),
+      px(20, 12, 6, 4, '#c084fc'),
+      px(12, 15, 24, 2, '#facc15'),
+      px(50, 7, 2, 2, t ? '#ffffff' : '#93c5fd'),
+      px(78, 11, 2, 2, t ? '#fde047' : '#ffffff'),
+      px(98, 16, 2, 2, '#38bdf8'),
+      px(38, 24, 2, 2, '#f472b6'),
+      // Pilares de pedra do Observatório + Luneta dourada à direita
+      px(0, 0, 8, 45, '#334155'),
+      px(112, 0, 8, 45, '#334155'),
+      px(94, 34, 4, 11, '#78350f'),
+      px(86, 25, 16, 5, '#f59e0b'),
+      px(84, 24, 3, 7, '#fde047'),
+      // Piso de madeira do observatório
+      px(0, 45, 120, 20, '#3b1d0a'),
+      px(0, 45, 120, 2, '#92400e'),
+      px(24, 49, 72, 8, '#312e81'),
+      px(26, 50, 68, 6, '#4f46e5', 0.5),
     ].join('');
   }
 
   if (bgKey === 'gamer') {
-    const led = t ? '#22d3ee' : '#ec4899';
+    // ⚙️ Oficina do Inventor da Vila (madeira, engrenagens de latão, pergaminhos e cristais!)
+    const crystal = t ? '#38bdf8' : '#facc15';
     return [
-      px(0, 0, 120, 46, '#0f1022'),
-      // Fita LED no topo
-      px(0, 4, 120, 2, led),
-      // Monitor esquerdo
-      px(8, 18, 24, 16, '#1e1b4b'),
-      px(8, 18, 24, 1, '#a855f7'),
-      px(8, 33, 24, 1, '#a855f7'),
-      px(11, 22, 14, 2, '#38bdf8'),
-      px(11, 26, 10, 2, '#ec4899'),
-      // Monitor direito
-      px(88, 18, 24, 16, '#0f172a'),
-      px(88, 18, 24, 1, '#22d3ee'),
-      px(88, 33, 24, 1, '#22d3ee'),
-      px(92, 23, 16, 2, '#22d3ee'),
-      px(92, 27, 10, 2, '#a855f7'),
-      // Piso neon
-      px(0, 45, 120, 20, '#18182e'),
-      px(0, 45, 120, 2, '#22d3ee'),
+      px(0, 0, 120, 45, '#2b1b12'),
+      px(0, 0, 120, 4, '#451a03'),
+      // Vigas de madeira + lâmpada de cristal pendurada
+      px(0, 0, 6, 45, '#451a03'),
+      px(114, 0, 6, 45, '#451a03'),
+      px(59, 4, 2, 5, '#b45309'),
+      px(56, 9, 8, 5, crystal),
+      px(52, 7, 16, 10, crystal, 0.14),
+      // Quadro de projetos (pergaminho) + engrenagens à esquerda
+      px(10, 14, 24, 18, '#fef3c7'),
+      px(10, 14, 24, 2, '#92400e'),
+      px(10, 30, 24, 2, '#92400e'),
+      px(13, 18, 12, 2, '#2563eb'),
+      px(13, 22, 16, 2, '#2563eb'),
+      px(13, 26, 8, 2, '#b45309'),
+      // Prateleira de engrenagens e frascos brilhantes à direita
+      px(84, 20, 26, 3, '#78350f'),
+      px(86, 13, 7, 7, '#f59e0b'), px(88, 15, 3, 3, '#451a03'),
+      px(96, 14, 5, 6, '#38bdf8'),
+      px(103, 15, 5, 5, t ? '#facc15' : '#ec4899'),
+      // Bancada de madeira da oficina
+      px(84, 32, 26, 13, '#78350f'),
+      px(84, 30, 26, 3, '#b45309'),
+      // Piso de tábuas da oficina
+      px(0, 45, 120, 20, '#451a03'),
+      px(0, 45, 120, 2, '#92400e'),
+      px(26, 49, 68, 8, '#1e3a8a'),
+      px(28, 50, 64, 6, '#f59e0b', 0.25),
     ].join('');
   }
 
-  // Padrão: Quarto Pixel Aconchegante adaptado ao horário real + clima na janela!
+  // Padrão: 🏡 Chalé de Madeira da Vila do Zelo adaptado ao horário real + clima na janela!
   const atmo = getWorldAtmosphere();
   const isNight = atmo.period === 'noite';
-  const wallBase = isNight ? '#172038' : atmo.period === 'tarde' ? '#2c2238' : '#23304c';
-  const wallStripe = isNight ? '#1b2642' : atmo.period === 'tarde' ? '#332642' : '#293859';
+  const wallBase = isNight ? '#261b29' : atmo.period === 'tarde' ? '#3b2422' : '#3a2820';
+  const wallStripe = isNight ? '#2e2133' : atmo.period === 'tarde' ? '#472c28' : '#463126';
   const star1 = t ? '#fde047' : '#ffffff';
-  const star2 = t ? '#93c5fd' : '#fde047';
+  const star2 = t ? '#fbbf24' : '#fde047';
 
   let windowSky = [
     px(88, 12, 24, 10, atmo.skyTop),
@@ -411,31 +429,35 @@ function renderPixelBg(bgKey, f) {
       px(103, 14, 5, 5, '#fef08a'),
       px(105, 14, 3, 3, atmo.skyTop),
       px(92, 15, 2, 2, star1),
-      px(94, 26, 1, 1, '#93c5fd')
+      px(94, 23, 1, 1, '#93c5fd')
     );
   } else if (!isNight && atmo.weather === 'limpo') {
     windowSky.push(
       px(103, 14, 5, 5, '#fde047'),
-      px(90, 18, 8, 3, '#ffffff', 0.85)
+      px(90, 17, 8, 3, '#ffffff', 0.85)
     );
   } else if (atmo.weather === 'nublado') {
     windowSky.push(
       px(90, 16, 10, 4, '#cbd5e1'),
-      px(98, 22, 11, 4, '#94a3b8')
+      px(98, 20, 11, 4, '#94a3b8')
     );
   }
 
   return [
     px(0, 0, 120, 45, wallBase),
-    // Listras sutis no papel de parede
+    // Tábuas verticais aconchegantes do chalé de madeira
     px(0, 0, 10, 45, wallStripe),
     px(20, 0, 10, 45, wallStripe),
     px(40, 0, 10, 45, wallStripe),
     px(60, 0, 10, 45, wallStripe),
     px(80, 0, 10, 45, wallStripe),
     px(100, 0, 10, 45, wallStripe),
-    // Pisca-pisca no teto (aceso à noite/chuva)
-    px(0, 5, 120, 1, '#334155'),
+    // Vigas de madeira no teto e laterais
+    px(0, 0, 120, 4, '#5c2d16'),
+    px(0, 0, 4, 45, '#5c2d16'),
+    px(116, 0, 4, 45, '#5c2d16'),
+    // Cordão de luzinhas quentes da Vila no teto
+    px(4, 5, 112, 1, '#78350f'),
     ...(isNight || atmo.weather !== 'limpo'
       ? [
           px(14, 6, 2, 2, star1),
@@ -445,29 +467,43 @@ function renderPixelBg(bgKey, f) {
           px(106, 6, 2, 2, star1),
         ]
       : []),
-    // Janela com céu real do horário + clima
+    // Janela de madeira com céu real + telhadinhos iluminados da Vila do Zelo lá fora!
     ...windowSky,
-    px(87, 11, 26, 2, '#475569'),
-    px(87, 31, 26, 2, '#475569'),
-    px(87, 11, 2, 22, '#475569'),
-    px(111, 11, 2, 22, '#475569'),
-    px(99, 12, 2, 20, '#475569'),
-    px(88, 21, 24, 2, '#475569'),
-    // Estante + Abajur (acende sozinho à noite ou em dias nublados/chuvosos!)
-    px(8, 24, 18, 21, '#334155'),
-    px(10, 26, 14, 4, '#1e293b'),
+    px(90, 26, 7, 5, isNight ? '#3b1d0a' : '#92400e'),
+    px(89, 24, 9, 2, '#b45309'),
+    px(92, 27, 2, 2, '#fde047'),
+    px(102, 27, 8, 4, isNight ? '#451a03' : '#78350f'),
+    px(101, 25, 10, 2, '#b45309'),
+    px(105, 28, 2, 2, '#fef08a'),
+    px(87, 11, 26, 2, '#78350f'),
+    px(87, 31, 26, 2, '#78350f'),
+    px(87, 11, 2, 22, '#78350f'),
+    px(111, 11, 2, 22, '#78350f'),
+    px(99, 12, 2, 20, '#78350f'),
+    px(88, 21, 24, 2, '#78350f'),
+    // Estante rústica de madeira + livros mágicos + lampião de latão!
+    px(8, 24, 18, 21, '#78350f'),
+    px(10, 26, 14, 4, '#451a03'),
     px(11, 27, 3, 3, '#ef4444'),
     px(15, 27, 3, 3, '#3b82f6'),
     px(19, 27, 4, 3, '#f59e0b'),
-    px(14, 15, 8, 6, isNight || atmo.weather !== 'limpo' ? '#f59e0b' : '#b45309'),
-    px(15, 14, 6, 1, '#fbbf24'),
-    px(17, 21, 2, 3, '#94a3b8'),
-    ...(isNight || atmo.weather !== 'limpo' ? [px(10, 12, 16, 12, '#fde047', 0.16)] : []),
-    // Piso de madeira + tapete
-    px(0, 45, 120, 20, '#26324d'),
-    px(0, 45, 120, 2, '#3b4b6e'),
-    px(30, 49, 60, 8, '#1e3a8a'),
-    px(32, 50, 56, 6, '#2563eb', 0.45),
+    px(10, 33, 14, 4, '#451a03'),
+    px(12, 34, 4, 3, '#10b981'),
+    px(18, 34, 4, 3, '#a855f7'),
+    // Lampião da Vila em cima da estante
+    px(14, 15, 6, 7, isNight || atmo.weather !== 'limpo' ? '#fde047' : '#d97706'),
+    px(13, 14, 8, 2, '#92400e'),
+    px(13, 22, 8, 2, '#92400e'),
+    ...(isNight || atmo.weather !== 'limpo' ? [px(9, 12, 16, 12, '#fde047', 0.18)] : []),
+    // Piso de tábuas de carvalho + tapete tecido da Vila
+    px(0, 45, 120, 20, '#4a2511'),
+    px(0, 45, 120, 2, '#78350f'),
+    px(0, 52, 120, 1, '#3b1d0a', 0.5),
+    px(0, 59, 120, 1, '#3b1d0a', 0.5),
+    px(28, 49, 64, 9, '#1d4ed8'),
+    px(30, 50, 60, 7, '#2563eb', 0.6),
+    px(28, 49, 64, 1, '#f59e0b', 0.8),
+    px(28, 57, 64, 1, '#f59e0b', 0.8),
     renderWeatherOverlay(atmo, f, true),
   ].join('');
 }
@@ -953,14 +989,15 @@ function renderRoomDecor(decor, f) {
     ].join('');
   }
   if (decor === 'arcade') {
-    const scr = t ? '#22d3ee' : '#ec4899';
+    // 🎲 Mesa de Tabuleiro Mágico da Vila (madeira entalhada + cristal brilhante!)
+    const scr = t ? '#38bdf8' : '#facc15';
     return [
-      px(25, 29, 12, 18, '#312e81'),
-      px(26, 30, 10, 2, '#facc15'),
-      px(27, 33, 8, 6, '#0f172a'),
-      px(28, 34, 6, 4, scr),
-      px(27, 40, 2, 2, '#ef4444'),
-      px(31, 40, 2, 2, '#22c55e'),
+      px(24, 36, 16, 4, '#92400e'),
+      px(26, 40, 3, 7, '#78350f'),
+      px(35, 40, 3, 7, '#78350f'),
+      px(26, 35, 12, 2, '#fef3c7'),
+      px(28, 33, 3, 2, '#ef4444'),
+      px(33, 33, 3, 2, scr),
     ].join('');
   }
   if (decor === 'cama') {
@@ -1025,11 +1062,14 @@ function renderRoomToy(toy, f) {
     ].join('');
   }
   if (toy === 'drone') {
+    // ✨ Vagalume Mecânico da Oficina do Inventor!
     const dy = 26 + (f % 3 === 0 ? -1 : f % 3 === 1 ? 0 : 1);
+    const wing = f % 2 === 0 ? -2 : 0;
     return [
-      px(80, dy - 1, 10, 1, '#94a3b8'),
-      px(82, dy, 6, 4, '#1e293b'),
-      px(83, dy + 1, 4, 2, f % 2 === 0 ? '#22d3ee' : '#38bdf8'),
+      px(81, dy + wing, 3, 2, '#e0f2fe', 0.8),
+      px(86, dy + wing, 3, 2, '#e0f2fe', 0.8),
+      px(83, dy, 4, 4, '#b45309'),
+      px(84, dy + 1, 2, 2, f % 2 === 0 ? '#fde047' : '#f59e0b'),
     ].join('');
   }
   if (toy === 'gatinho') {
@@ -1244,13 +1284,14 @@ function renderPixelEffects(action, f, opts = {}) {
   }
   if (action === 'play_game') {
     return [
-      // Controle de videogame na frente + brilhos de pontuação
-      px(48, 43 + (t % 2), 14, 6, '#1e293b'),
-      px(50, 45 + (t % 2), 3, 2, '#38bdf8'),
-      px(57, 44 + (t % 2), 2, 2, '#ec4899'),
-      px(60, 46 + (t % 2), 2, 2, '#22c55e'),
-      renderPixelStar(36, 22 - t * 2, '#22d3ee'),
-      renderPixelStar(80, 24 - ((t + 2) % 6) * 2, '#f472b6'),
+      // Tabuleiro mágico + dadinhos quicando na taverna!
+      px(46, 45, 28, 4, '#92400e'),
+      px(49, 44, 22, 2, '#fef3c7'),
+      px(52, 40 - (t % 2) * 2, 4, 4, '#ffffff'),
+      px(53, 41 - (t % 2) * 2, 1, 1, '#0f172a'),
+      px(64, 41 - ((t + 1) % 2) * 2, 4, 4, '#fde047'),
+      renderPixelStar(36, 22 - t * 2, '#facc15'),
+      renderPixelStar(80, 24 - ((t + 2) % 6) * 2, '#38bdf8'),
     ].join('');
   }
   if (action === 'play_pintar') {
@@ -1328,21 +1369,31 @@ function renderActionRoomBack(action, f) {
           ? [px(96, 6, 8, 8, '#fef08a'), px(98, 6, 6, 6, atmo.skyTop), px(28, 8, 2, 2, '#fff')]
           : [px(96, 6, 10, 10, '#fde047')]
         : []),
-      // Predinhos / árvores passando rápido ao fundo
-      px(tree1, 24, 12, 16, isNight ? '#1e293b' : '#15803d'),
-      px(tree1 + 2, 20, 8, 5, isNight ? '#334155' : '#22c55e'),
-      px(tree2, 22, 14, 18, isNight ? '#0f172a' : '#166534'),
-      px(tree2 + 3, 25, 2, 2, '#fde047'),
-      px(tree2 + 8, 29, 2, 2, '#fde047'),
-      // Calçada + Estrada asfaltada com faixas amarelas correndo!
+      // Casinhas acolhedoras da Vila do Zelo + árvores e postes passando rápido!
+      px(tree1, 25, 16, 15, '#d97706'),
+      px(tree1 - 2, 22, 20, 4, '#78350f'),
+      px(tree1 + 1, 20, 14, 2, '#92400e'),
+      px(tree1 + 3, 28, 4, 4, '#fef08a'),
+      px(tree1 + 9, 28, 4, 4, '#fde047'),
+      px(tree1 + 6, 34, 4, 6, '#451a03'),
+      // Segunda casinha + árvore da vila
+      px(tree2, 27, 14, 13, '#b45309'),
+      px(tree2 - 1, 24, 16, 4, '#7c2d12'),
+      px(tree2 + 3, 30, 3, 3, '#fde047'),
+      px(tree2 + 8, 30, 3, 3, '#fef08a'),
+      px((tree2 + 22) % 120, 30, 3, 10, '#78350f'),
+      px((tree2 + 19) % 120, 22, 9, 9, isNight ? '#15803d' : '#22c55e'),
+      // Calçada verde + Estrada de paralelepípedos da Vila do Zelo rolando!
       px(0, 39, 120, 5, isNight ? '#14532d' : '#22c55e'),
-      px(0, 44, 120, 21, '#1e293b'),
-      px(0, 44, 120, 1, '#475569'),
-      px(line1 - 80, 53, 14, 2, '#facc15'),
-      px(line1 - 40, 53, 14, 2, '#facc15'),
-      px(line1, 53, 14, 2, '#facc15'),
-      // Parte de trás do carro conversível
-      px(38, 38, 44, 10, '#dc2626'),
+      px(0, 44, 120, 21, '#78716c'),
+      px(0, 44, 120, 2, '#a8a29e'),
+      px(line1 - 80, 48, 12, 3, '#57534e'),
+      px(line1 - 40, 54, 14, 3, '#57534e'),
+      px(line1, 49, 12, 3, '#57534e'),
+      px((line1 + 20) % 120, 56, 10, 3, '#a8a29e', 0.6),
+      // Parte de trás da Charrete de madeira da Vila!
+      px(38, 36, 44, 12, '#78350f'),
+      px(40, 38, 40, 8, '#92400e'),
       renderWeatherOverlay(atmo, f, false),
     ].join('');
   }
@@ -1406,25 +1457,27 @@ function renderActionRoomBack(action, f) {
   }
 
   if (action === 'market_quarto') {
+    // 🛋️ Marcenaria da Vila (madeira artesanal, aquário, plantinha e baú)
     return [
-      px(0, 0, 120, 45, '#1e293b'),
-      px(0, 0, 120, 8, '#0f172a'),
-      // Plaquinha iluminada de móveis
-      px(44, 2, 32, 4, '#22c55e', 0.8),
-      // Vitrine esquerda (aquário + plantinha)
-      px(8, 30, 30, 15, '#334155'),
-      px(11, 20, 14, 10, '#0284c7'),
-      px(14 + t * 2, 24, 3, 2, '#f97316'),
-      px(28, 24, 7, 6, '#b45309'),
-      px(29, 19, 5, 5, '#22c55e'),
-      // Vitrine direita (fliperama + pelúcia)
-      px(82, 30, 30, 15, '#334155'),
-      px(85, 16, 12, 14, '#312e81'),
-      px(87, 19, 8, 5, t ? '#22d3ee' : '#ec4899'),
-      px(101, 22, 8, 8, '#d97706'),
-      // Piso showroom madeira
+      px(0, 0, 120, 45, '#2b1b12'),
+      px(0, 0, 120, 6, '#451a03'),
+      px(44, 1, 32, 4, '#f59e0b', 0.85),
+      // Bancada esquerda (aquário vivo + planta mágica)
+      px(8, 30, 30, 15, '#78350f'),
+      px(8, 29, 30, 2, '#b45309'),
+      px(11, 19, 14, 10, '#0284c7'),
+      px(14 + t * 2, 23, 3, 2, '#f97316'),
+      px(28, 23, 7, 6, '#b45309'),
+      px(29, 18, 5, 5, '#22c55e'),
+      // Bancada direita (mesa mágica + ursinho + lampião)
+      px(82, 30, 30, 15, '#78350f'),
+      px(82, 29, 30, 2, '#b45309'),
+      px(86, 21, 10, 8, '#92400e'),
+      px(88, 19, 6, 2, t ? '#fde047' : '#38bdf8'),
+      px(101, 21, 8, 8, '#d97706'),
+      // Piso de madeira da marcenaria
       px(0, 45, 120, 20, '#451a03'),
-      px(0, 45, 120, 2, '#78350f'),
+      px(0, 45, 120, 2, '#92400e'),
     ].join('');
   }
 
@@ -1446,23 +1499,26 @@ function renderActionRoomBack(action, f) {
   }
 
   if (action === 'market_estilo') {
-    const neon = t ? '#ec4899' : '#22d3ee';
+    // 🕶️ Tinturaria & Ótica da Vila (frascos alquímicos de cores + óculos artesanais!)
+    const lantern = t ? '#fde047' : '#f59e0b';
     return [
-      px(0, 0, 120, 45, '#171430'),
-      px(0, 4, 120, 2, neon),
-      // Prateleira de tintas arco-íris à esquerda
-      px(8, 22, 30, 3, '#334155'),
-      px(10, 15, 4, 7, '#3b82f6'), px(16, 15, 4, 7, '#ec4899'),
-      px(22, 15, 4, 7, '#f59e0b'), px(28, 15, 4, 7, '#10b981'),
-      px(34, 15, 4, 7, '#a855f7'),
-      // Vitrine de óculos estilosos à direita
-      px(82, 16, 30, 18, '#0f172a'),
-      px(82, 16, 30, 1, neon),
+      px(0, 0, 120, 45, '#2b1e36'),
+      px(0, 0, 120, 4, '#5c2d16'),
+      px(24, 4, 4, 4, lantern), px(92, 4, 4, 4, lantern),
+      // Prateleira de madeira com frascos de tintura mágica à esquerda
+      px(8, 23, 30, 3, '#78350f'),
+      px(10, 16, 4, 7, '#3b82f6'), px(16, 16, 4, 7, '#ec4899'),
+      px(22, 16, 4, 7, '#f59e0b'), px(28, 16, 4, 7, '#10b981'),
+      px(34, 16, 4, 7, '#a855f7'),
+      // Mostruário de madeira com óculos dourados da Vila à direita
+      px(82, 16, 30, 18, '#451a03'),
+      px(82, 16, 30, 2, '#f59e0b'),
       px(86, 20, 9, 4, '#fbbf24'), px(98, 20, 9, 4, '#fbbf24'),
       px(86, 27, 9, 4, '#38bdf8'), px(98, 27, 9, 4, '#38bdf8'),
-      // Piso estúdio neon
-      px(0, 45, 120, 20, '#0f1022'),
-      px(0, 45, 120, 2, neon),
+      // Piso de madeira + tapete roxo real
+      px(0, 45, 120, 20, '#451a03'),
+      px(0, 45, 120, 2, '#92400e'),
+      px(26, 49, 68, 8, '#581c87'),
     ].join('');
   }
 
@@ -1524,107 +1580,128 @@ function renderActionRoomBack(action, f) {
     ].join('');
   }
 
-  // 🛁 Banheiro pixelado com azulejos, espelho e chuveiro pingando!
+  // ♨️ Termas & Tina de Madeira da Vila (banho quentinho com bica de bambu e lampião!)
   if (action === 'bath') {
     const dropY = 14 + (f * 4) % 16;
     return [
-      px(0, 0, 120, 45, '#bae6fd'),
-      // Azulejos quadriculados
-      px(0, 10, 120, 1, '#7dd3fc'),
-      px(0, 20, 120, 1, '#7dd3fc'),
-      px(0, 30, 120, 1, '#7dd3fc'),
-      px(0, 40, 120, 1, '#7dd3fc'),
-      px(20, 0, 1, 45, '#7dd3fc'),
-      px(40, 0, 1, 45, '#7dd3fc'),
-      px(60, 0, 1, 45, '#7dd3fc'),
-      px(80, 0, 1, 45, '#7dd3fc'),
-      px(100, 0, 1, 45, '#7dd3fc'),
-      // Espelho à esquerda
-      px(10, 12, 22, 18, '#e0f2fe'),
-      px(9, 11, 24, 1, '#64748b'),
-      px(9, 30, 24, 1, '#64748b'),
-      px(9, 11, 1, 20, '#64748b'),
-      px(32, 11, 1, 20, '#64748b'),
-      px(13, 15, 4, 2, '#ffffff'),
-      // Toalha pendurada à direita
-      px(92, 16, 14, 2, '#64748b'),
-      px(94, 18, 10, 16, '#f472b6'),
-      px(94, 30, 10, 2, '#fbcfe8'),
-      // Chuveiro no topo + água caindo
-      px(58, 0, 4, 6, '#94a3b8'),
-      px(52, 6, 16, 4, '#cbd5e1'),
-      px(55, dropY, 1, 3, '#0ea5e9'),
-      px(60, dropY + 3, 1, 3, '#38bdf8'),
-      px(65, dropY + 1, 1, 3, '#0ea5e9'),
-      // Piso do banheiro
-      px(0, 45, 120, 20, '#0284c7'),
-      px(0, 45, 120, 2, '#38bdf8'),
-      // Parte traseira da banheira
-      px(36, 38, 48, 16, '#e2e8f0'),
+      // Parede rústica de pedra e madeira das Termas da Vila
+      px(0, 0, 120, 45, '#334155'),
+      px(0, 0, 120, 5, '#5c2d16'),
+      px(0, 16, 120, 1, '#1e293b'),
+      px(0, 30, 120, 1, '#1e293b'),
+      px(24, 5, 1, 40, '#1e293b'),
+      px(96, 5, 1, 40, '#1e293b'),
+      // Lampião quentinho à esquerda + vapor subindo
+      px(12, 12, 8, 9, t ? '#fde047' : '#f59e0b'),
+      px(11, 10, 10, 2, '#78350f'),
+      px(11, 21, 10, 2, '#78350f'),
+      px(8, 8, 16, 16, '#fde047', 0.16),
+      // Toalha de linho pendurada em suporte de madeira à direita
+      px(92, 16, 14, 2, '#78350f'),
+      px(94, 18, 10, 16, '#fef3c7'),
+      px(94, 30, 10, 2, '#f59e0b'),
+      // Bica de bambu no topo derramando água morna!
+      px(56, 4, 8, 4, '#65a30d'),
+      px(52, 8, 16, 3, '#84cc16'),
+      px(55, dropY, 1, 3, '#38bdf8'),
+      px(60, dropY + 3, 1, 3, '#7dd3fc'),
+      px(65, dropY + 1, 1, 3, '#38bdf8'),
+      // Piso de pedra lisa das termas
+      px(0, 45, 120, 20, '#475569'),
+      px(0, 45, 120, 2, '#94a3b8'),
+      // Parte traseira da tina de madeira artesanal
+      px(36, 38, 48, 16, '#78350f'),
       px(38, 40, 44, 12, '#38bdf8'),
     ].join('');
   }
 
-  // 🍖 Cozinha pixelada aconchegante (armários, geladeira, janela e fogão)
+  // 🔥 Cozinha de Fogão a Lenha do Chalé (forno de tijolos, caldeirão e potes de mel!)
   if (action === 'eat' || action === 'kitchen_wait') {
+    const ember = t ? '#f97316' : '#facc15';
     return [
-      px(0, 0, 120, 45, '#fef3c7'),
-      // Azulejos de cozinha
-      px(0, 22, 120, 1, '#fde68a'),
-      px(0, 32, 120, 1, '#fde68a'),
-      // Armários superiores
-      px(8, 6, 32, 14, '#b45309'),
-      px(10, 8, 13, 10, '#d97706'),
-      px(25, 8, 13, 10, '#d97706'),
-      px(20, 12, 1, 3, '#fef08a'),
-      px(27, 12, 1, 3, '#fef08a'),
-      // Geladeira retrô à direita
-      px(88, 10, 22, 35, '#e2e8f0'),
-      px(89, 11, 20, 12, '#f8fafc'),
-      px(89, 24, 20, 20, '#f1f5f9'),
-      px(91, 16, 1, 5, '#64748b'),
-      px(91, 28, 1, 7, '#64748b'),
-      // Balcão + panelinha fumegando à esquerda
-      px(6, 32, 34, 13, '#92400e'),
-      px(5, 30, 36, 3, '#cbd5e1'),
-      px(14, 25, 12, 5, '#ef4444'),
-      px(17, 21 - t, 1, 3, '#ffffff', 0.7),
-      px(22, 20 + t, 1, 3, '#ffffff', 0.7),
-      // Piso quadriculado da cozinha
-      px(0, 45, 120, 20, '#78350f'),
-      px(0, 45, 120, 2, '#92400e'),
-      px(12, 48, 16, 8, '#92400e'),
-      px(44, 48, 16, 8, '#92400e'),
-      px(76, 48, 16, 8, '#92400e'),
+      px(0, 0, 120, 45, '#3b2419'),
+      px(0, 0, 120, 5, '#5c2d16'),
+      // Prateleiras de madeira com potes de mel, geleia e ervas à esquerda
+      px(8, 14, 32, 3, '#78350f'),
+      px(11, 9, 5, 5, '#facc15'), px(19, 9, 5, 5, '#ef4444'), px(27, 9, 5, 5, '#22c55e'),
+      // Forno a lenha de tijolos + brasa acesa à direita!
+      px(84, 10, 28, 35, '#9a3412'),
+      px(86, 12, 24, 33, '#b45309'),
+      px(90, 20, 16, 12, '#1c1917'),
+      px(92, 27, 12, 5, '#ef4444'),
+      px(94, 25, 8, 4, ember),
+      px(94, 4, 8, 8, '#7c2d12'),
+      // Balcão de madeira + caldeirão fumegando à esquerda
+      px(6, 32, 34, 13, '#78350f'),
+      px(5, 30, 36, 3, '#b45309'),
+      px(14, 24, 12, 6, '#334155'),
+      px(16, 25, 8, 2, '#f59e0b'),
+      px(17, 20 - t, 1, 3, '#ffffff', 0.7),
+      px(22, 19 + t, 1, 3, '#ffffff', 0.7),
+      // Piso de madeira do chalé
+      px(0, 45, 120, 20, '#4a2511'),
+      px(0, 45, 120, 2, '#78350f'),
+      px(12, 48, 16, 8, '#5c2d16'),
+      px(44, 48, 16, 8, '#5c2d16'),
+      px(76, 48, 16, 8, '#5c2d16'),
     ].join('');
   }
 
-  // 😴 Quarto Noturno com Cama fofa e abajur suave
+  // 🌙 Chalé Noturno da Vila com cama de madeira, vela/lampião e telhadinhos lá fora!
   if (action === 'sleep' || action === 'sleep_pet') {
+    const flame = t ? '#fde047' : '#f59e0b';
     return [
-      px(0, 0, 120, 45, '#0b1224'),
-      // Janela com lua e estrelinhas
-      px(84, 8, 24, 20, '#020617'),
-      px(83, 7, 26, 2, '#334155'),
-      px(83, 27, 26, 2, '#334155'),
-      px(83, 7, 2, 22, '#334155'),
-      px(107, 7, 2, 22, '#334155'),
-      px(98, 11, 6, 6, '#fef08a'),
-      px(100, 11, 4, 4, '#020617'),
-      px(88, 13, 2, 2, t ? '#ffffff' : '#93c5fd'),
-      // Criado-mudo com luminária fraca à esquerda
-      px(10, 32, 16, 13, '#1e293b'),
-      px(15, 24, 6, 6, '#f59e0b', 0.8),
-      px(17, 30, 2, 2, '#64748b'),
-      px(10, 20, 16, 12, '#fde047', 0.1),
-      // Piso
-      px(0, 45, 120, 20, '#131c33'),
-      px(0, 45, 120, 2, '#1e293b'),
-      // Cabeceira da cama + travesseiro atrás do monstrinho
+      // Paredes de tábuas de madeira escuras + vigas do chalé
+      px(0, 0, 120, 45, '#1e141b'),
+      px(0, 0, 10, 45, '#261922'),
+      px(20, 0, 10, 45, '#261922'),
+      px(40, 0, 10, 45, '#261922'),
+      px(60, 0, 10, 45, '#261922'),
+      px(80, 0, 10, 45, '#261922'),
+      px(100, 0, 10, 45, '#261922'),
+      px(0, 0, 120, 4, '#451a03'),
+      px(0, 0, 4, 45, '#451a03'),
+      px(116, 0, 4, 45, '#451a03'),
+      // Cordão suave de luzinhas quentes no teto do chalé
+      px(4, 5, 112, 1, '#5c2d16'),
+      px(18, 6, 2, 2, '#fde047', 0.55),
+      px(48, 6, 2, 2, '#f59e0b', 0.5),
+      px(78, 6, 2, 2, '#fde047', 0.55),
+      // Janela de madeira com lua, estrelas e telhadinhos iluminados da Vila do Zelo!
+      px(84, 8, 24, 20, '#090d1f'),
+      px(98, 10, 6, 6, '#fef08a'),
+      px(100, 10, 4, 4, '#090d1f'),
+      px(88, 12, 2, 2, t ? '#ffffff' : '#fde047'),
+      px(86, 22, 8, 5, '#3b1d0a'),
+      px(85, 20, 10, 2, '#92400e'),
+      px(89, 23, 2, 2, '#fde047'),
+      px(97, 23, 9, 4, '#451a03'),
+      px(96, 21, 11, 2, '#78350f'),
+      px(100, 24, 2, 2, '#fef08a'),
+      px(83, 7, 26, 2, '#78350f'),
+      px(83, 27, 26, 2, '#78350f'),
+      px(83, 7, 2, 22, '#78350f'),
+      px(107, 7, 2, 22, '#78350f'),
+      px(95, 8, 2, 20, '#78350f'),
+      px(84, 17, 24, 2, '#78350f'),
+      // Mesinha de madeira rústica + vela/lampião aceso à esquerda!
+      px(10, 32, 16, 13, '#5c2d16'),
+      px(10, 31, 16, 2, '#92400e'),
+      px(16, 36, 4, 1, '#f59e0b'),
+      px(16, 26, 4, 5, '#fef3c7'),
+      px(17, 23, 2, 3, flame),
+      px(10, 19, 16, 14, '#fde047', 0.14),
+      // Piso de tábuas de carvalho do chalé
+      px(0, 45, 120, 20, '#3b1d0a'),
+      px(0, 45, 120, 2, '#78350f'),
+      px(0, 53, 120, 1, '#261206', 0.6),
+      // Cabeceira entalhada da cama de madeira + travesseiro quentinho atrás do monstrinho
+      px(35, 24, 4, 26, '#5c2d16'),
+      px(81, 24, 4, 26, '#5c2d16'),
       px(36, 26, 48, 24, '#78350f'),
       px(38, 28, 44, 18, '#92400e'),
-      px(42, 30, 36, 10, '#f8fafc'),
-      px(44, 32, 32, 6, '#e2e8f0'),
+      px(42, 30, 36, 10, '#fef3c7'),
+      px(44, 32, 32, 6, '#fde68a'),
     ].join('');
   }
 
@@ -1644,6 +1721,13 @@ function renderActionRoomBack(action, f) {
       // Nuvem passando
       px(14 + t * 2, 10, 16, 5, isNight ? '#334155' : '#ffffff'),
       px(18 + t * 2, 7, 8, 3, isNight ? '#475569' : '#ffffff'),
+      // Casinhas da Vila do Zelo ao fundo da praça + postes de luz quente
+      px(4, 24, 16, 12, isNight ? '#451a03' : '#b45309'),
+      px(2, 21, 20, 4, '#78350f'),
+      px(8, 27, 3, 3, '#fde047'), px(14, 27, 3, 3, '#fef08a'),
+      px(100, 25, 16, 11, isNight ? '#3b1d0a' : '#92400e'),
+      px(98, 22, 20, 4, '#78350f'),
+      px(104, 28, 3, 3, '#fef08a'), px(110, 28, 3, 3, '#fde047'),
       // Trave de futebol à direita no modo futebol ou cerquinha no parque
       ...(action === 'play_futebol'
         ? [
@@ -1676,31 +1760,26 @@ function renderActionRoomBack(action, f) {
     ].join('');
   }
 
-  // 🎮 Sala Gamer / Fliperama Neon!
+  // 🎲 Taverna de Jogos da Vila (salão de madeira acolhedor com estandartes, lampiões e tabuleiro!)
   if (action === 'play_game') {
-    const led = t ? '#22d3ee' : '#ec4899';
-    const screen = f % 3 === 0 ? '#3b82f6' : f % 3 === 1 ? '#a855f7' : '#10b981';
+    const glow = t ? '#fde047' : '#f59e0b';
     return [
-      px(0, 0, 120, 45, '#0f1026'),
-      px(0, 4, 120, 2, led),
-      // TV / Monitor Gamer gigante no fundo
-      px(26, 10, 68, 28, '#1e293b'),
-      px(29, 13, 62, 22, '#020617'),
-      px(31, 15, 58, 18, screen, 0.35),
-      // Pixel game acontecendo na tela!
-      px(36 + (f % 4) * 8, 22, 6, 6, '#facc15'),
-      px(72, 18 + (t * 4), 6, 8, '#f43f5e'),
-      px(48, 28, 20, 2, '#22d3ee'),
-      // Caixas de som RGB nas laterais
-      px(8, 22, 12, 23, '#1e293b'),
-      px(11, 26, 6, 6, led),
-      px(11, 35, 6, 6, '#a855f7'),
-      px(100, 22, 12, 23, '#1e293b'),
-      px(103, 26, 6, 6, led),
-      px(103, 35, 6, 6, '#a855f7'),
-      // Piso neon
-      px(0, 45, 120, 20, '#09091a'),
-      px(0, 45, 120, 2, led),
+      px(0, 0, 120, 45, '#2b1b12'),
+      px(0, 0, 120, 5, '#451a03'),
+      // Estandartes festivos da Vila do Zelo nas paredes
+      px(12, 8, 12, 20, '#1d4ed8'), px(16, 13, 4, 6, '#facc15'),
+      px(96, 8, 12, 20, '#b91c1c'), px(100, 13, 4, 6, '#facc15'),
+      // Lampiões pendurados iluminando o salão
+      px(36, 5, 2, 5, '#78350f'), px(34, 10, 6, 6, glow), px(31, 8, 12, 10, glow, 0.16),
+      px(82, 5, 2, 5, '#78350f'), px(80, 10, 6, 6, glow), px(77, 8, 12, 10, glow, 0.16),
+      // Janela redonda com céu noturno no centro
+      px(50, 10, 20, 16, '#1e293b'),
+      px(49, 9, 22, 2, '#78350f'), px(49, 26, 22, 2, '#78350f'),
+      px(56, 14, 2, 2, '#fef08a'), px(64, 18, 2, 2, '#ffffff'),
+      // Piso de tábuas da taverna
+      px(0, 45, 120, 20, '#4a2511'),
+      px(0, 45, 120, 2, '#92400e'),
+      px(24, 49, 72, 9, '#7c2d12'),
     ].join('');
   }
 
@@ -1732,28 +1811,33 @@ function renderActionRoomBack(action, f) {
     ].join('');
   }
 
-  // 🎵 Palco de Dança / Balada Disco com holofotes coloridos!
+  // 🎵 Coreto Musical da Vila sob as estrelas com cordão de luzinhas quentes!
   if (action === 'play_dancar') {
-    const beam1 = t ? '#ec4899' : '#22d3ee';
-    const beam2 = t ? '#facc15' : '#a855f7';
+    const l1 = t ? '#fde047' : '#f59e0b';
+    const l2 = t ? '#f59e0b' : '#fde047';
     return [
-      px(0, 0, 120, 45, '#130b29'),
-      // Globo espelhado girando no topo
-      px(59, 0, 2, 5, '#94a3b8'),
-      px(55, 5, 10, 10, '#cbd5e1'),
-      px(57 + t * 2, 7, 2, 2, '#ffffff'),
-      px(60 - t * 2, 11, 2, 2, '#fde047'),
-      // Holofotes coloridos pulsando
-      px(14, 0, 24, 45, beam1, 0.18),
-      px(82, 0, 24, 45, beam2, 0.18),
-      px(46, 15, 28, 30, '#ffffff', 0.08),
-      // Pista de dança quadriculada luminosa
-      px(0, 45, 120, 20, '#1e1b4b'),
-      px(0, 45, 120, 2, beam1),
-      px(10, 48, 16, 7, t ? '#ec4899' : '#3b82f6', 0.7),
-      px(34, 48, 16, 7, t ? '#facc15' : '#a855f7', 0.7),
-      px(58, 48, 16, 7, t ? '#22d3ee' : '#ec4899', 0.7),
-      px(82, 48, 16, 7, t ? '#a855f7' : '#22c55e', 0.7),
+      px(0, 0, 120, 45, '#17153b'),
+      px(0, 0, 120, 18, '#0f0c29'),
+      // Lua e estrelas da noite na Vila
+      px(98, 5, 7, 7, '#fef08a'), px(100, 5, 5, 5, '#0f0c29'),
+      px(22, 6, 2, 2, '#ffffff'), px(68, 8, 2, 2, '#fde047'),
+      // Telhado + pilares de madeira do Coreto da Praça!
+      px(18, 10, 84, 4, '#78350f'),
+      px(24, 6, 72, 4, '#92400e'),
+      px(22, 14, 5, 31, '#78350f'),
+      px(93, 14, 5, 31, '#78350f'),
+      // Cordão de luzinhas festivas no coreto
+      px(28, 15, 3, 3, l1), px(42, 16, 3, 3, l2), px(58, 16, 3, 3, l1),
+      px(74, 16, 3, 3, l2), px(88, 15, 3, 3, l1),
+      px(26, 14, 68, 28, '#fde047', 0.1),
+      // Casinhas iluminadas da vila ao fundo
+      px(2, 28, 14, 17, '#451a03'), px(5, 32, 3, 3, '#fde047'),
+      px(104, 28, 14, 17, '#451a03'), px(108, 32, 3, 3, '#fef08a'),
+      // Tablado de madeira iluminado do coreto
+      px(0, 45, 120, 20, '#3b1d0a'),
+      px(0, 45, 120, 2, '#b45309'),
+      px(18, 45, 84, 14, '#78350f'),
+      px(20, 47, 80, 10, '#92400e'),
     ].join('');
   }
 
@@ -1904,33 +1988,35 @@ function renderActionRoomBack(action, f) {
 function renderActionRoomFront(action, f) {
   const t = f % 2;
 
-  // 🚗 Carro conversível pixelado na frente do monstrinho (rodas girando + farol + fumacinha!)
+  // 🪵 Charrete / Carroça artesanal da Vila do Zelo (rodas de madeira com aros + lampião aceso!)
   if (action === 'drive_home') {
     const bump = f % 2 === 0 ? 0 : -1;
     const atmo = getWorldAtmosphere();
-    const headlight = atmo.period === 'noite' || atmo.weather !== 'limpo'
-      ? px(88, 42 + bump, 24, 6, '#fef08a', 0.28)
+    const lanternGlow = atmo.period === 'noite' || atmo.weather !== 'limpo'
+      ? px(88, 38 + bump, 22, 8, '#fef08a', 0.28)
       : '';
     return [
-      headlight,
-      // Lataria vermelha esportiva + para-brisa azul
-      px(36, 41 + bump, 52, 10, '#ef4444'),
-      px(36, 41 + bump, 52, 2, '#f87171'),
-      px(72, 34 + bump, 4, 8, '#7dd3fc'),
-      px(75, 34 + bump, 2, 8, '#cbd5e1'),
-      // Farol dianteiro + lanterna traseira
-      px(86, 43 + bump, 3, 3, '#fde047'),
-      px(35, 43 + bump, 2, 3, '#fca5a5'),
-      // Rodas girando
-      px(43, 48, 9, 9, '#0f172a'),
-      px(45, 50, 5, 5, '#94a3b8'),
-      px(47 + (f % 2), 52, 2, 2, '#ffffff'),
-      px(70, 48, 9, 9, '#0f172a'),
-      px(72, 50, 5, 5, '#94a3b8'),
-      px(74 + (f % 2), 52, 2, 2, '#ffffff'),
-      // Fumacinha fofa saindo do escapamento!
-      px(29 - (f % 3) * 3, 47 - (f % 2), 4, 3, '#e2e8f0', 0.75),
-      px(22 - (f % 3) * 2, 44 - (f % 2), 3, 2, '#cbd5e1', 0.55),
+      lanternGlow,
+      // Laterais de madeira da charrete com faixas de ferro e detalhe dourado
+      px(35, 40 + bump, 52, 11, '#92400e'),
+      px(35, 40 + bump, 52, 2, '#b45309'),
+      px(35, 45 + bump, 52, 1, '#78350f'),
+      px(48, 40 + bump, 2, 11, '#451a03'),
+      px(72, 40 + bump, 2, 11, '#451a03'),
+      // Lampião dourado na frente da charrete!
+      px(85, 36 + bump, 4, 5, '#fde047'),
+      px(84, 35 + bump, 6, 1, '#78350f'),
+      px(84, 41 + bump, 6, 1, '#78350f'),
+      // Rodas de madeira com raios girando
+      px(41, 47, 10, 10, '#451a03'),
+      px(43, 49, 6, 6, '#92400e'),
+      px(45 + (f % 2), 51, 2, 2, '#f59e0b'),
+      px(69, 47, 10, 10, '#451a03'),
+      px(71, 49, 6, 6, '#92400e'),
+      px(73 + (f % 2), 51, 2, 2, '#f59e0b'),
+      // Poeirinha mágica atrás das rodas
+      px(29 - (f % 3) * 3, 52 - (f % 2), 3, 2, '#d6d3d1', 0.7),
+      px(23 - (f % 3) * 2, 50 - (f % 2), 2, 2, '#fef08a', 0.65),
     ].join('');
   }
 
@@ -1946,21 +2032,23 @@ function renderActionRoomFront(action, f) {
     ].join('');
   }
 
-  // 🛁 Borda frontal da banheira + espuma fofa cobrindo a barriguinha!
+  // ♨️ Borda frontal da Tina de Madeira das Termas + espuma fofa!
   if (action === 'bath') {
     return [
-      // Espuma na superfície da água
+      // Espuma quentinha na superfície da água
       px(38, 41 + t, 8, 4, '#ffffff'),
       px(46, 40, 10, 5, '#f0f9ff'),
       px(56, 41 - t, 10, 4, '#ffffff'),
       px(66, 40, 10, 5, '#f0f9ff'),
       px(74, 41 + t, 8, 4, '#ffffff'),
-      // Corpo frontal da banheira branca com pezinhos
-      px(34, 43, 52, 3, '#ffffff'),
-      px(36, 46, 48, 11, '#f1f5f9'),
-      px(36, 55, 48, 2, '#cbd5e1'),
-      px(40, 57, 4, 3, '#94a3b8'),
-      px(76, 57, 4, 3, '#94a3b8'),
+      // Tina artesanal de madeira com aros de ferro!
+      px(34, 43, 52, 3, '#b45309'),
+      px(36, 46, 48, 12, '#92400e'),
+      px(36, 49, 48, 2, '#475569'),
+      px(36, 55, 48, 2, '#475569'),
+      px(46, 46, 1, 12, '#78350f'),
+      px(59, 46, 1, 12, '#78350f'),
+      px(72, 46, 1, 12, '#78350f'),
     ].join('');
   }
 
@@ -1977,16 +2065,22 @@ function renderActionRoomFront(action, f) {
     ].join('');
   }
 
-  // 😴 Cobertor fofinho cobrindo o monstrinho na cama!
+  // 🌙 Colcha de retalhos quentinha da Vila cobrindo o monstrinho na cama de madeira!
   if (action === 'sleep' || action === 'sleep_pet') {
     const breath = t ? 0 : -1;
     return [
-      px(36, 42 + breath, 48, 3, '#c4b5fd'),
-      px(36, 45 + breath, 48, 12, '#6366f1'),
-      px(42, 48 + breath, 6, 2, '#a5b4fc'),
-      px(68, 50 + breath, 6, 2, '#a5b4fc'),
-      // Rodapé da cama
-      px(34, 55, 52, 4, '#78350f'),
+      // Borda dobrada creme da colcha
+      px(36, 42 + breath, 48, 3, '#fef3c7'),
+      // Colcha artesanal de retalhos da Vila (bordô, azul-safira e costura dourada!)
+      px(36, 45 + breath, 16, 11, '#991b1b'),
+      px(52, 45 + breath, 16, 11, '#1e3a8a'),
+      px(68, 45 + breath, 16, 11, '#991b1b'),
+      px(36, 50 + breath, 48, 1, '#f59e0b', 0.75),
+      px(52, 45 + breath, 1, 11, '#f59e0b', 0.75),
+      px(68, 45 + breath, 1, 11, '#f59e0b', 0.75),
+      // Peseira de madeira entalhada da cama
+      px(34, 55, 52, 4, '#5c2d16'),
+      px(34, 55, 52, 1, '#92400e'),
     ].join('');
   }
 
@@ -1994,13 +2088,19 @@ function renderActionRoomFront(action, f) {
 }
 
 function renderFrameSvg(pet, action, f, opts = {}) {
+  const isHibernating = action === 'hibernate' || Boolean(pet.is_hibernating);
   const isSleeping =
     action === 'sleep' ||
     action === 'sleep_pet' ||
-    action === 'hibernate' ||
-    Boolean(pet.is_sleeping) ||
-    Boolean(pet.is_hibernating);
-  const effAction = action === 'sleep_pet' ? 'sleep_pet' : isSleeping ? 'sleep' : action;
+    isHibernating ||
+    Boolean(pet.is_sleeping);
+  const effAction = isHibernating
+    ? 'hibernate'
+    : action === 'sleep_pet'
+    ? 'sleep_pet'
+    : isSleeping
+    ? 'sleep'
+    : action;
   const actionBg = pet.stage?.key !== 'ovo' ? renderActionRoomBack(effAction, f) : null;
   const actionFront = pet.stage?.key !== 'ovo' ? renderActionRoomFront(effAction, f) : '';
 
