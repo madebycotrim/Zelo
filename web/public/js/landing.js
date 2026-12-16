@@ -1,15 +1,13 @@
 /* ==========================================================================
-   VILA DO ZELO — Motor Contínuo de Scroll-Parallax, Céu Vivo & Mapa da Vila
+   ZELO BOT — Motor Contínuo de Scroll-Parallax na Vila + Demos das 6 Áreas
    ========================================================================== */
 
 let allCommands = [];
 let activeCategory = 'todos';
-let shopCatalog = [];
-let activePlace = 'chale';
-let activeStall = 'comida';
+let activeModule = 'protecao';
 let activeAtmo = 'noite';
 
-// Estado contínuo suavizado do scroll (lerp para movimento cinematográfico sem trancos)
+// Estado suavizado de scroll para parallax contínuo sem cortes
 const scrollState = {
   targetY: 0,
   smoothY: 0,
@@ -17,86 +15,20 @@ const scrollState = {
   progress: 0,
 };
 
-// Estado vivo do Monstrinho jogável no site
+// Estado leve para a aba demonstrativa de /monstro (1 dos 6 módulos do bot)
 const demoPet = {
   color: 'azul',
   hat: 'none',
   outfit: 'lenco',
-  eyewear: 'none',
   bg: 'quarto',
   action: 'idle',
-  foodId: 'food_maca',
-  hunger: 76,
-  energy: 82,
-  happiness: 94,
-  hygiene: 88,
-};
-
-const COLOR_SWATCHES = [
-  { key: 'azul', label: 'Azul Safira', hex: '#3b82f6' },
-  { key: 'rosa', label: 'Rosa Chiclete', hex: '#ec4899' },
-  { key: 'verde', label: 'Verde Menta', hex: '#10b981' },
-  { key: 'roxo', label: 'Roxo Galáxia', hex: '#8b5cf6' },
-  { key: 'laranja', label: 'Laranja Solar', hex: '#f97316' },
-  { key: 'dourado', label: 'Dourado Real', hex: '#f59e0b' },
-];
-
-const HAT_CHOICES = [
-  { key: 'none', label: 'Sem Chapéu' },
-  { key: 'coroa', label: '👑 Coroa' },
-  { key: 'mago', label: '🧙 Mago' },
-  { key: 'sapo', label: '🐸 Sapinho' },
-  { key: 'pirata', label: '🏴‍☠️ Pirata' },
-];
-
-const OUTFIT_CHOICES = [
-  { key: 'lenco', label: '🧣 Lenço' },
-  { key: 'capa', label: '🦸 Capa' },
-  { key: 'moletom', label: '🧥 Casaco' },
-  { key: 'armadura', label: '🛡️ Armadura' },
-  { key: 'asas', label: '🦋 Asas' },
-];
-
-const BG_CHOICES = [
-  { key: 'quarto', label: '🏡 Chalé' },
-  { key: 'floresta', label: '🌲 Bosque' },
-  { key: 'neve', label: '❄️ Neve' },
-  { key: 'gamer', label: '⚙️ Oficina' },
-  { key: 'espaco', label: '🔭 Estrelas' },
-];
-
-const HERO_SCENES = {
-  idle: {
-    tag: '🏡 Chalé da Vila',
-    line: '"Este é o chalé de madeira de cada morador — a janela muda sozinha com o horário e o clima real!"',
-  },
-  eat: {
-    tag: '🔥 Fogão a Lenha',
-    line: '"Na cozinha do chalé você serve maçãs, pizza no forno a lenha, bolo dourado ou poções estreladas."',
-  },
-  bath: {
-    tag: '♨️ Termas da Vila',
-    line: '"Se o monstrinho se sujar brincando na lama, um banho quentinho na tina de madeira resolve na hora!"',
-  },
-  drive_home: {
-    tag: '🪵 Charrete da Vila',
-    line: '"Ao sair da Feira da Vila, ele volta de charrete pelas ruazinhas iluminadas até o chalé."',
-  },
-};
-
-const STALL_META = {
-  comida: { label: '🍎 Quitanda', action: 'market_comida', cats: ['comida'] },
-  roupa: { label: '👑 Alfaiate', action: 'market_roupa', cats: ['chapeu', 'roupa'] },
-  quarto: { label: '🪵 Marcenaria', action: 'market_quarto', cats: ['decor', 'brinquedo'] },
-  cenario: { label: '🗺️ Cartógrafo', action: 'market_cenario', cats: ['cenario'] },
-  estilo: { label: '🧪 Tinturaria', action: 'market_estilo', cats: ['oculos', 'cor'] },
 };
 
 const ATMO_LABELS = {
-  manha: 'Manhã dourada na Vila do Zelo • Pássaros acordando',
-  tarde: 'Pôr do sol sobre a Vila do Zelo • Brisa calma',
-  noite: 'Noite calma na Vila do Zelo • Vagalumes acesos',
-  chuva: 'Chuva mansa na Vila do Zelo • Lampiões quentes',
+  manha: 'Zelo online • Manhã tranquila na Vila',
+  tarde: 'Zelo online • Fim de tarde na Vila',
+  noite: 'Zelo online • Substitui 6 bots no seu servidor',
+  chuva: 'Zelo online • Protegendo sua comunidade 24h',
 };
 
 function escapeHtml(str) {
@@ -107,17 +39,13 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function clamp(v, min = 0, max = 100) {
-  return Math.max(min, Math.min(max, Math.round(v)));
-}
-
 function showToast(msg) {
   const el = document.getElementById('toast');
   if (!el) return;
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2500);
 }
 
 function buildPreviewUrl(overrides = {}) {
@@ -126,10 +54,9 @@ function buildPreviewUrl(overrides = {}) {
     color: s.color,
     hat: s.hat,
     outfit: s.outfit,
-    eyewear: s.eyewear,
     bg: s.bg,
     action: s.action,
-    foodId: s.foodId || 'food_maca',
+    foodId: 'food_pizza',
   });
   return `/api/public/pet-preview.gif?${params.toString()}`;
 }
@@ -158,7 +85,7 @@ function setViewportGif(imgEl, containerEl, url, useLoadedClass = false) {
 }
 
 /* ==========================================================================
-   1. MOTOR CONTÍNUO DE SCROLL-PARALLAX + CÉU VIVO (60FPS SEM CORTES!)
+   1. MOTOR CONTÍNUO DE SCROLL-PARALLAX NA VILA (60FPS SEM CORTES)
    ========================================================================== */
 
 function initContinuousVillageWorld() {
@@ -215,14 +142,12 @@ function initContinuousVillageWorld() {
     { passive: true }
   );
 
-  // Detecta o horário real do visitante no primeiro carregamento
   const hr = new Date().getHours();
   if (hr >= 6 && hr < 12) setAtmosphere('manha');
   else if (hr >= 12 && hr < 18) setAtmosphere('tarde');
   else setAtmosphere('noite');
 
   function frame(ts) {
-    // Interpolação suave do scroll (movimento orgânico contínuo!)
     const prevY = scrollState.smoothY;
     scrollState.smoothY += (scrollState.targetY - scrollState.smoothY) * 0.095;
     scrollState.velocity = scrollState.smoothY - prevY;
@@ -232,37 +157,24 @@ function initContinuousVillageWorld() {
     scrollState.progress = p;
     rootStyle.setProperty('--scroll-p', p.toFixed(4));
 
-    // Parallax contínuo de aproximação para dentro da Vila (câmera caminhando pela rua!)
     if (layerFar) {
-      const farScale = 1 + p * 0.07;
-      const farY = p * 28;
-      const farX = -p * 18;
-      layerFar.style.transform = `translate3d(calc(-50% + ${farX.toFixed(1)}px), ${farY.toFixed(1)}px, 0) scale(${farScale.toFixed(4)})`;
+      layerFar.style.transform = `translate3d(calc(-50% + ${(-p * 18).toFixed(1)}px), ${(p * 28).toFixed(1)}px, 0) scale(${(1 + p * 0.07).toFixed(4)})`;
     }
     if (layerMid) {
-      const midScale = 1 + p * 0.16;
-      const midY = p * 56;
-      const midX = p * 26;
-      layerMid.style.transform = `translate3d(calc(-50% + ${midX.toFixed(1)}px), ${midY.toFixed(1)}px, 0) scale(${midScale.toFixed(4)})`;
+      layerMid.style.transform = `translate3d(calc(-50% + ${(p * 26).toFixed(1)}px), ${(p * 56).toFixed(1)}px, 0) scale(${(1 + p * 0.16).toFixed(4)})`;
     }
     if (layerFront) {
-      const frontScale = 1 + p * 0.24;
-      const frontY = p * 88;
-      const frontX = -p * 34;
-      layerFront.style.transform = `translate3d(calc(-50% + ${frontX.toFixed(1)}px), ${frontY.toFixed(1)}px, 0) scale(${frontScale.toFixed(4)})`;
+      layerFront.style.transform = `translate3d(calc(-50% + ${(-p * 34).toFixed(1)}px), ${(p * 88).toFixed(1)}px, 0) scale(${(1 + p * 0.24).toFixed(4)})`;
     }
 
-    // Hero desliza com leve profundidade diferencial ao sair do Portão
     if (heroCopy && heroFrame && window.innerWidth > 1024) {
       const heroShift = Math.min(1, scrollState.smoothY / Math.max(420, window.innerHeight * 0.85));
       heroCopy.style.transform = `translate3d(0, ${(heroShift * -24).toFixed(1)}px, 0)`;
       heroFrame.style.transform = `translate3d(0, ${(heroShift * -10).toFixed(1)}px, 0)`;
     }
 
-    // Desenho do céu vivo reagindo ao scroll!
     ctx.clearRect(0, 0, w, h);
 
-    // Lua crescente (ou Sol suave) navegando no céu conforme você caminha na vila
     if (activeAtmo !== 'chuva') {
       const moonX = w * (0.82 - p * 0.14);
       const moonY = h * (0.16 + p * 0.08);
@@ -293,7 +205,6 @@ function initContinuousVillageWorld() {
       }
     }
 
-    // Estrelas com parallax vertical sutil
     if (activeAtmo === 'noite' || activeAtmo === 'tarde') {
       const alphaScale = activeAtmo === 'noite' ? 0.85 : 0.32;
       for (const s of stars) {
@@ -306,7 +217,6 @@ function initContinuousVillageWorld() {
       }
     }
 
-    // Vagalumes dourados que reagem à velocidade do scroll como se você passasse por eles!
     if (activeAtmo !== 'chuva') {
       const ffAlpha = activeAtmo === 'noite' ? 0.9 : activeAtmo === 'tarde' ? 0.6 : 0.32;
       const scrollImpulse = Math.max(-0.015, Math.min(0.015, -scrollState.velocity * 0.00055));
@@ -327,7 +237,6 @@ function initContinuousVillageWorld() {
       }
     }
 
-    // Chuva mansa quando ativada
     if (activeAtmo === 'chuva') {
       ctx.strokeStyle = 'rgba(173, 212, 245, 0.34)';
       ctx.lineWidth = 1.2;
@@ -361,29 +270,20 @@ function setAtmosphere(mode) {
   if (label) label.textContent = ATMO_LABELS[mode] || ATMO_LABELS.noite;
 }
 
-/* ==========================================================================
-   2. REVEAL SUAVE NO SCROLL + TRILHA DE WAYPOINTS LATERAL
-   ========================================================================== */
-
 function initScrollChoreography() {
   const revealObserver = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-        }
+        if (entry.isIntersecting) entry.target.classList.add('is-visible');
       }
     },
     { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
   );
-
   document.querySelectorAll('.reveal-block').forEach((el) => revealObserver.observe(el));
 
-  // Waypoints ativos conforme a seção visível
   const sections = Array.from(document.querySelectorAll('[data-section]'));
   const dots = Array.from(document.querySelectorAll('.journey-dot'));
-
-  const waypointObserver = new IntersectionObserver(
+  const wpObs = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         if (entry.isIntersecting) {
@@ -394,320 +294,196 @@ function initScrollChoreography() {
     },
     { threshold: 0.35 }
   );
-
-  sections.forEach((sec) => waypointObserver.observe(sec));
+  sections.forEach((sec) => wpObs.observe(sec));
 }
 
 /* ==========================================================================
-   3. HERO QUICK-PREVIEW INTERATIVO
+   2. HERO INTERATIVO — SIMULADOR REAL DO ZELO NO DISCORD
    ========================================================================== */
 
-function initHeroWindow() {
-  const gif = document.getElementById('hero-live-gif');
-  const stage = document.getElementById('hero-stage');
-  const tag = document.getElementById('hero-scene-tag');
-  const line = document.getElementById('hero-zelo-line');
+const HERO_DEMOS = {
+  mod: {
+    channel: '# registros-seguranca',
+    command: 'AutoMod • Escudo Ativo',
+    color: 'red',
+    title: '🛡️ Invasão e spam barrados automaticamente',
+    body: 'O Zelo removeu convites suspeitos de <code>@spammer_99</code> em <strong>11ms</strong> e manteve o chat limpo sem incomodar nenhum membro.',
+    fields: [
+      ['Ação Aplicada', 'Mensagem removida + Castigo 5m'],
+      ['Escudo Anti-Raid', '🟢 Monitorando 24h'],
+    ],
+    buttons: [
+      { label: '🔒 Trancar Canais', cls: 'danger' },
+      { label: '📜 Ver Histórico (/mod)', cls: '' },
+    ],
+    note: '"Proteção ativa o tempo todo: Anti-Raid, Anti-Link, Anti-Flood, filtro de palavras e /limpar até 500 msgs."',
+  },
+  tickets: {
+    channel: '# atendimento-suporte',
+    command: '/chamado abrir',
+    color: 'primary',
+    title: '🎫 Chamado #042 aberto com a Equipe',
+    body: 'Canal privado criado automaticamente para <strong>@membro</strong>. Ao encerrar, o Zelo gera e salva a transcrição completa em <code>.txt</code>.',
+    fields: [
+      ['Atendente', 'Aguardando equipe'],
+      ['Voz Temporária', '🎙️ Salas criadas sob demanda'],
+    ],
+    buttons: [
+      { label: '✋ Assumir Chamado', cls: 'primary' },
+      { label: '🔒 Fechar & Salvar .txt', cls: 'danger' },
+    ],
+    note: '"Suporte organizado sem bagunça: tickets com botões, transcrição automática e salas de voz temporárias."',
+  },
+  econ: {
+    channel: '# feira-e-economia',
+    command: '/loja • /missoes',
+    color: 'gold',
+    title: '⛺ Feira Especial da Vila • Sua Bolsa: 2.450 moedas',
+    body: 'Membros ganham moedas com <code>/diario</code>, <code>/missoes</code> e <code>/bau</code> para comprar cargos do servidor, títulos de perfil e Festival 2x XP.',
+    fields: [
+      ['🎭 Cargo VIP', '2.500 moedas (entrega auto)'],
+      ['🏮 Festival 2x XP', 'Ativa bônus pro servidor inteiro'],
+    ],
+    buttons: [
+      { label: '⛺ Feira da Vila', cls: 'primary' },
+      { label: '🎭 Cargos do Servidor', cls: '' },
+      { label: '🎒 Minha Bolsa', cls: 'success' },
+    ],
+    note: '"Economia real ligada ao servidor: bolsa, cofre, missões diárias, baús relâmpago e loja configurável."',
+  },
+};
 
-  // Carrega a cena inicial com shimmer suave (nunca exibe ícone quebrado!)
-  setViewportGif(gif, stage, buildPreviewUrl({ action: 'idle' }), true);
+function renderHeroDemo(key) {
+  const body = document.getElementById('hero-sim-body');
+  if (!body) return;
 
-  document.querySelectorAll('[data-hero-scene]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const action = btn.dataset.heroScene;
-      const meta = HERO_SCENES[action] || HERO_SCENES.idle;
-      document.querySelectorAll('[data-hero-scene]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      if (tag) tag.textContent = meta.tag;
-      if (line) line.textContent = meta.line;
-      setViewportGif(gif, stage, buildPreviewUrl({ action, foodId: 'food_pizza' }), true);
-    });
+  document.querySelectorAll('[data-hero-demo]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.heroDemo === key);
   });
+
+  if (key === 'pet') {
+    body.innerHTML = `
+      <div class="hero-art-stage" id="hero-stage">
+        <img id="hero-live-gif" alt="" />
+        <div class="stage-ribbon">
+          <span class="stage-badge">🥚 /monstro • Exclusivo do Zelo</span>
+          <span class="stage-badge live">● Pixel-Art ao vivo</span>
+        </div>
+      </div>
+      <div class="hero-dialogue">
+        <img class="hero-dialogue-avatar" src="/assets/vila-do-zelo-icone.jpg" alt="Zelo" />
+        <div class="hero-dialogue-body">
+          <strong>Zelo • Além de moderar, anima o chat</strong>
+          <p>"Cada membro pode adotar seu próprio monstrinho com chalé, clima real, termas, feira e hibernação!"</p>
+        </div>
+      </div>
+    `;
+    setViewportGif(
+      document.getElementById('hero-live-gif'),
+      document.getElementById('hero-stage'),
+      buildPreviewUrl({ action: 'idle' }),
+      true
+    );
+    return;
+  }
+
+  const d = HERO_DEMOS[key] || HERO_DEMOS.mod;
+  body.innerHTML = `
+    <div class="dc-preview-stage">
+      <div>
+        <div class="dc-preview-channel">
+          <span>${d.channel}</span>
+          <code>${d.command}</code>
+        </div>
+        <div class="sim-msg" style="margin-top:12px;">
+          <img class="sim-avatar" src="/assets/vila-do-zelo-icone.jpg" alt="Zelo" />
+          <div style="flex:1;min-width:0;">
+            <div class="sim-author">
+              <strong>Zelo</strong>
+              <span class="dc-app-tag">APP</span>
+              <span style="font-size:0.72rem;color:var(--parchment-dim);">Agora mesmo</span>
+            </div>
+            <div class="dc-preview-embed ${d.color}">
+              <strong class="e-title">${d.title}</strong>
+              <div>${d.body}</div>
+              <div class="dc-preview-fields">
+                ${d.fields.map(([k, v]) => `<div class="dc-preview-field"><span>${k}</span><strong>${v}</strong></div>`).join('')}
+              </div>
+            </div>
+            <div class="dc-preview-buttons">
+              ${d.buttons.map((b) => `<span class="dc-fake-btn ${b.cls}">${b.label}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-dialogue">
+      <img class="hero-dialogue-avatar" src="/assets/vila-do-zelo-icone.jpg" alt="Zelo" />
+      <div class="hero-dialogue-body">
+        <strong>Zelo • Guardião Completo</strong>
+        <p>${d.note}</p>
+      </div>
+    </div>
+  `;
 }
 
 /* ==========================================================================
-   4. MAPA INTERATIVO DA VILA (5 LUGARES JOGÁVEIS)
+   3. CENTRAL INTERATIVA DOS 6 PILARES DO ZELO (#funcoes)
    ========================================================================== */
 
-function renderPlace(place) {
-  activePlace = place;
-  document.querySelectorAll('.landmark-card').forEach((card) => {
-    const isAct = card.dataset.place === place;
-    card.classList.toggle('active', isAct);
-    card.setAttribute('aria-selected', isAct ? 'true' : 'false');
-  });
-
-  const titleEl = document.getElementById('place-title');
-  const descEl = document.getElementById('place-desc');
-  const cmdEl = document.getElementById('place-cmd');
-  const actionsEl = document.getElementById('place-actions');
-  const controlsEl = document.getElementById('place-controls');
-  const noteEl = document.getElementById('place-note');
-  const gifEl = document.getElementById('place-gif');
-  const vpEl = document.getElementById('place-viewport');
-
-  if (place === 'chale') {
-    titleEl.textContent = '🏡 Chalé do Monstrinho';
-    descEl.textContent = 'Interaja de verdade: troque cor, chapéu, traje e cenário ou cuide dele ao vivo.';
-    cmdEl.textContent = '/monstro';
-
-    actionsEl.innerHTML = `
-      <button type="button" class="btn btn-moss" data-pet-act="eat" style="padding:8px 13px;font-size:0.83rem;">🍲 Comer</button>
-      <button type="button" class="btn btn-sapphire" data-pet-act="bath" style="padding:8px 13px;font-size:0.83rem;">♨️ Termas</button>
-      <button type="button" class="btn btn-timber" data-pet-act="sleep" style="padding:8px 13px;font-size:0.83rem;">🌙 Dormir</button>
-      <button type="button" class="btn btn-lantern" data-pet-act="pet" style="padding:8px 13px;font-size:0.83rem;">💙 Carinho</button>
-      <button type="button" class="btn btn-timber" data-pet-act="hibernate" style="padding:8px 13px;font-size:0.83rem;">🐻 Hibernar</button>
-      <button type="button" class="btn btn-ghost" data-pet-act="idle" style="padding:8px 13px;font-size:0.83rem;">🏡 Chalé</button>
-    `;
-
-    controlsEl.innerHTML = `
-      <div class="pet-stat-bars">
-        <div class="pet-stat">
-          <div class="pet-stat-head"><span>🍲 Fome</span><span id="bar-txt-hunger">${demoPet.hunger}%</span></div>
-          <div class="pet-bar-track"><div id="bar-fill-hunger" class="pet-bar-fill fome" style="width:${demoPet.hunger}%"></div></div>
+function buildDiscordPreviewHtml({ channel, command, color, title, body, fields = [], buttons = [] }) {
+  return `
+    <div class="dc-preview-stage">
+      <div>
+        <div class="dc-preview-channel">
+          <span>${channel}</span>
+          <code>${command}</code>
         </div>
-        <div class="pet-stat">
-          <div class="pet-stat-head"><span>⚡ Energia</span><span id="bar-txt-energy">${demoPet.energy}%</span></div>
-          <div class="pet-bar-track"><div id="bar-fill-energy" class="pet-bar-fill energia" style="width:${demoPet.energy}%"></div></div>
-        </div>
-        <div class="pet-stat">
-          <div class="pet-stat-head"><span>💖 Humor</span><span id="bar-txt-happiness">${demoPet.happiness}%</span></div>
-          <div class="pet-bar-track"><div id="bar-fill-happiness" class="pet-bar-fill humor" style="width:${demoPet.happiness}%"></div></div>
-        </div>
-        <div class="pet-stat">
-          <div class="pet-stat-head"><span>🫧 Higiene</span><span id="bar-txt-hygiene">${demoPet.hygiene}%</span></div>
-          <div class="pet-bar-track"><div id="bar-fill-hygiene" class="pet-bar-fill higiene" style="width:${demoPet.hygiene}%"></div></div>
+        <div class="sim-msg" style="margin-top:12px;">
+          <img class="sim-avatar" src="/assets/vila-do-zelo-icone.jpg" alt="Zelo" />
+          <div style="flex:1;min-width:0;">
+            <div class="sim-author">
+              <strong>Zelo</strong>
+              <span class="dc-app-tag">APP</span>
+              <span style="font-size:0.72rem;color:var(--parchment-dim);">Prévia interativa</span>
+            </div>
+            <div class="dc-preview-embed ${color || ''}">
+              <strong class="e-title">${title}</strong>
+              <div>${body}</div>
+              ${
+                fields.length
+                  ? `<div class="dc-preview-fields">${fields
+                      .map(([k, v]) => `<div class="dc-preview-field"><span>${k}</span><strong>${v}</strong></div>`)
+                      .join('')}</div>`
+                  : ''
+              }
+            </div>
+            ${
+              buttons.length
+                ? `<div class="dc-preview-buttons">${buttons
+                    .map((b) => `<span class="dc-fake-btn ${b.cls || ''}">${b.label}</span>`)
+                    .join('')}</div>`
+                : ''
+            }
+          </div>
         </div>
       </div>
-
-      <div class="customizer-row">
-        <span class="customizer-label">Pelagem</span>
-        <div class="swatch-row">
-          ${COLOR_SWATCHES.map(
-            (c) => `<button type="button" class="swatch-btn ${demoPet.color === c.key ? 'active' : ''}" data-pick-color="${c.key}" style="background:${c.hex}" title="${c.label}"></button>`
-          ).join('')}
-        </div>
-      </div>
-
-      <div class="customizer-row">
-        <span class="customizer-label">Chapéu</span>
-        <div class="pill-choice-row">
-          ${HAT_CHOICES.map(
-            (h) => `<button type="button" class="pill-choice ${demoPet.hat === h.key ? 'active' : ''}" data-pick-hat="${h.key}">${h.label}</button>`
-          ).join('')}
-        </div>
-      </div>
-
-      <div class="customizer-row">
-        <span class="customizer-label">Traje</span>
-        <div class="pill-choice-row">
-          ${OUTFIT_CHOICES.map(
-            (o) => `<button type="button" class="pill-choice ${demoPet.outfit === o.key ? 'active' : ''}" data-pick-outfit="${o.key}">${o.label}</button>`
-          ).join('')}
-        </div>
-      </div>
-
-      <div class="customizer-row">
-        <span class="customizer-label">Lugar do Chalé</span>
-        <div class="pill-choice-row">
-          ${BG_CHOICES.map(
-            (b) => `<button type="button" class="pill-choice ${demoPet.bg === b.key ? 'active' : ''}" data-pick-bg="${b.key}">${b.label}</button>`
-          ).join('')}
-        </div>
-      </div>
-    `;
-
-    bindChaleControls(gifEl, vpEl, noteEl);
-    setViewportGif(gifEl, vpEl, buildPreviewUrl());
-    noteEl.innerHTML = '🏡 Personalize o monstrinho ao lado ou clique nos botões de cuidado abaixo da cena!';
-    return;
-  }
-
-  if (place === 'feira') {
-    titleEl.textContent = '⛺ Feira da Vila';
-    descEl.textContent = 'Cada barraca tem seu próprio cenário animado em Pixel-Art e itens permanentes.';
-    cmdEl.textContent = '/monstro → ⛺ Feira';
-
-    actionsEl.innerHTML = `
-      ${Object.entries(STALL_META)
-        .map(
-          ([k, s]) =>
-            `<button type="button" class="btn ${activeStall === k ? 'btn-lantern' : 'btn-timber'}" data-stall="${k}" style="padding:8px 12px;font-size:0.82rem;">${s.label}</button>`
-        )
-        .join('')}
-      <button type="button" class="btn btn-moss" data-wagon="1" style="padding:8px 12px;font-size:0.82rem;">🪵 Voltar de Charrete</button>
-    `;
-
-    renderStallItems(controlsEl, activeStall);
-    setViewportGif(gifEl, vpEl, buildPreviewUrl({ action: STALL_META[activeStall].action }));
-    noteEl.innerHTML = '⛺ Troque de barraca para ver cada cenário artesanal da Feira ou teste a volta de <strong>🪵 Charrete</strong>!';
-
-    actionsEl.querySelectorAll('[data-stall]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeStall = btn.dataset.stall;
-        renderPlace('feira');
-      });
-    });
-
-    actionsEl.querySelector('[data-wagon]')?.addEventListener('click', () => {
-      setViewportGif(gifEl, vpEl, buildPreviewUrl({ action: 'drive_home' }));
-      noteEl.innerHTML = '🪵 O monstrinho subiu na <strong>Charrete da Vila</strong> voltando pelas ruazinhas iluminadas até o chalé!';
-    });
-    return;
-  }
-
-  if (place === 'praca') {
-    titleEl.textContent = '🎪 Praça & Taverna da Vila';
-    descEl.textContent = '4 brincadeiras com cenários exclusivos e bônus diferentes de humor, XP e moedas.';
-    cmdEl.textContent = '/monstro → 🎪 Praça';
-
-    const games = [
-      { key: 'play_futebol', label: '⚽ Campinho', desc: '+22 Humor • +16 XP • +18 moedas', note: '⚽ Golaço no Campinho da Praça com as casinhas da Vila ao fundo!' },
-      { key: 'play_game', label: '🎲 Taverna', desc: '+20 Humor • +14 XP • +24 moedas', note: '🎲 Partida de tabuleiro mágico na Taverna de madeira — quase não suja!' },
-      { key: 'play_pintar', label: '🎨 Ateliê', desc: '+16 Humor • +22 XP • Pouca energia', note: '🎨 Obra-prima pintada ao vivo no cavalete do Ateliê da Praça!' },
-      { key: 'play_dancar', label: '🎵 Coreto', desc: '+28 Humor • +16 XP • +15 moedas', note: '🎵 Música sob as estrelas no Coreto da Vila com luzinhas festivas!' },
-    ];
-
-    actionsEl.innerHTML = games
-      .map(
-        (g, idx) =>
-          `<button type="button" class="btn ${idx === 0 ? 'btn-lantern' : 'btn-timber'}" data-play-scene="${g.key}" style="padding:8px 13px;font-size:0.83rem;">${g.label}</button>`
-      )
-      .join('');
-
-    controlsEl.innerHTML = `
-      <span class="customizer-label">Atividades da Praça</span>
-      <div style="display:grid;gap:8px;">
-        ${games
-          .map(
-            (g) => `
-          <div class="stall-item" style="cursor:pointer;" data-play-card="${g.key}">
-            <strong>${g.label}</strong>
-            <span class="stall-price">${g.desc}</span>
-          </div>`
-          )
-          .join('')}
-      </div>
-    `;
-
-    const pickGame = (key) => {
-      const g = games.find((x) => x.key === key) || games[0];
-      actionsEl.querySelectorAll('[data-play-scene]').forEach((b) => {
-        b.className = `btn ${b.dataset.playScene === key ? 'btn-lantern' : 'btn-timber'}`;
-        b.style.cssText = 'padding:8px 13px;font-size:0.83rem;';
-      });
-      setViewportGif(gifEl, vpEl, buildPreviewUrl({ action: key }));
-      noteEl.innerHTML = g.note;
-    };
-
-    actionsEl.querySelectorAll('[data-play-scene]').forEach((b) => b.addEventListener('click', () => pickGame(b.dataset.playScene)));
-    controlsEl.querySelectorAll('[data-play-card]').forEach((c) => c.addEventListener('click', () => pickGame(c.dataset.playCard)));
-    pickGame('play_futebol');
-    return;
-  }
-
-  if (place === 'porto') {
-    titleEl.textContent = '🧭 Porto de Expedições';
-    descEl.textContent = 'Parta do píer da Vila para desbravar 3 regiões cheias de moedas e comidas raras.';
-    cmdEl.textContent = '/monstro → 🧭 Expedição';
-
-    const dests = [
-      { key: 'explore_menu', label: '⚓ Porto da Vila', loot: 'Escolha o destino', note: '⚓ O barco aguarda no píer de madeira da Vila do Zelo!' },
-      { key: 'explore_floresta', label: '🌲 Bosque da Vila', loot: '20–45 moedas • 🍎 Comidas', note: '🌲 Vagalumes guiam o monstrinho pelo Bosque — encontrou +38 moedas e 1 Maçã Crocante!' },
-      { key: 'explore_caverna', label: '💎 Mina de Cristal', loot: '45–85 moedas • 🧪 Poção', note: '💎 Cristais pulsantes iluminam o baú — encontrou +74 moedas e +28 XP!' },
-      { key: 'explore_ilha', label: '🏝️ Enseada do Tesouro', loot: '70–130 moedas • 🎂 Raro', note: '🏝️ Cavou o X na areia da Enseada — encontrou +118 moedas e 1 Bolo Dourado!' },
-    ];
-
-    actionsEl.innerHTML = dests
-      .map(
-        (d, idx) =>
-          `<button type="button" class="btn ${idx === 1 ? 'btn-lantern' : 'btn-timber'}" data-exp-scene="${d.key}" style="padding:8px 12px;font-size:0.82rem;">${d.label}</button>`
-      )
-      .join('');
-
-    controlsEl.innerHTML = `
-      <span class="customizer-label">Destinos de Aventura</span>
-      <div style="display:grid;gap:8px;">
-        ${dests
-          .slice(1)
-          .map(
-            (d) => `
-          <div class="stall-item" style="cursor:pointer;" data-exp-card="${d.key}">
-            <strong>${d.label}</strong>
-            <span class="stall-price">${d.loot}</span>
-          </div>`
-          )
-          .join('')}
-      </div>
-    `;
-
-    const pickExp = (key) => {
-      const d = dests.find((x) => x.key === key) || dests[1];
-      actionsEl.querySelectorAll('[data-exp-scene]').forEach((b) => {
-        b.className = `btn ${b.dataset.expScene === key ? 'btn-lantern' : 'btn-timber'}`;
-        b.style.cssText = 'padding:8px 12px;font-size:0.82rem;';
-      });
-      setViewportGif(gifEl, vpEl, buildPreviewUrl({ action: key }));
-      noteEl.innerHTML = d.note;
-    };
-
-    actionsEl.querySelectorAll('[data-exp-scene]').forEach((b) => b.addEventListener('click', () => pickExp(b.dataset.expScene)));
-    controlsEl.querySelectorAll('[data-exp-card]').forEach((c) => c.addEventListener('click', () => pickExp(c.dataset.expCard)));
-    pickExp('explore_floresta');
-    return;
-  }
-
-  if (place === 'torre') {
-    titleEl.textContent = '🛡️ Torre do Guardião';
-    descEl.textContent = 'Proteção real do servidor: Anti-Raid, AutoMod, Chamados, Voz Temporária e Painel Web.';
-    cmdEl.textContent = '/painel & /mod';
-
-    actionsEl.innerHTML = `
-      <button type="button" class="btn btn-danger" data-shield="raid" style="padding:8px 13px;font-size:0.83rem;">⚔️ Simular Raid</button>
-      <button type="button" class="btn btn-sapphire" data-shield="link" style="padding:8px 13px;font-size:0.83rem;">🔗 Bloquear Link</button>
-      <button type="button" class="btn btn-timber" data-shield="flood" style="padding:8px 13px;font-size:0.83rem;">💬 Barrar Flood</button>
-      <a href="/painel" class="btn btn-lantern" style="padding:8px 13px;font-size:0.83rem;">⚙️ Abrir Painel Real</a>
-    `;
-
-    controlsEl.innerHTML = `
-      <span class="customizer-label">Registro ao Vivo da Torre</span>
-      <div id="tower-log" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="stall-item"><strong>🛡️ Escudo Anti-Raid</strong><span class="stall-price" style="color:#8bf0b8;">ATIVO</span></div>
-        <div class="stall-item"><strong>🔗 Filtro Anti-Link</strong><span class="stall-price" style="color:#8bf0b8;">ATIVO</span></div>
-        <div class="stall-item"><strong>🎫 Chamados + Transcrição</strong><span class="stall-price" style="color:#8bf0b8;">PRONTO</span></div>
-        <div class="stall-item"><strong>🎙️ Salas de Voz Temporárias</strong><span class="stall-price" style="color:#8bf0b8;">PRONTO</span></div>
-      </div>
-    `;
-
-    setViewportGif(gifEl, vpEl, buildPreviewUrl({ action: 'idle', bg: 'castelo', outfit: 'armadura', hat: 'coroa' }));
-    noteEl.innerHTML = '🛡️ Clique em um teste acima para ver como o Zelo defende os portões da sua comunidade em milissegundos.';
-
-    const tests = {
-      raid: '🚨 <strong>Anti-Raid disparado (11ms):</strong> 7 contas suspeitas entraram juntas — alerta enviado à equipe com botão de tranca geral!',
-      link: '🔗 <strong>Convite bloqueado (9ms):</strong> Link externo de <code>@invasor</code> removido silenciosamente e registrado no canal de auditoria.',
-      flood: '🔇 <strong>Anti-Flood acionado:</strong> 6 mensagens repetidas bloqueadas — membro silenciado por 5 minutos automaticamente.',
-    };
-
-    actionsEl.querySelectorAll('[data-shield]').forEach((b) => {
-      b.addEventListener('click', () => {
-        noteEl.innerHTML = tests[b.dataset.shield];
-        showToast('🛡️ Ação registrada nos logs da Torre!');
-      });
-    });
-  }
+    </div>
+  `;
 }
 
-function renderStallItems(container, stallKey) {
-  const meta = STALL_META[stallKey] || STALL_META.comida;
-  const filtered = shopCatalog.filter((it) => meta.cats.includes(it.category));
-  container.innerHTML = `
-    <span class="customizer-label">Itens reais desta barraca (${filtered.length})</span>
-    <div class="stall-items-list">
-      ${filtered
+function renderChecklistHtml(title, items) {
+  return `
+    <span class="customizer-label">${title}</span>
+    <div class="feature-checklist">
+      ${items
         .map(
-          (it) => `
-        <div class="stall-item">
-          <strong>${it.emoji} ${escapeHtml(it.name)}</strong>
-          <span class="stall-price">${Number(it.price).toLocaleString('pt-BR')} 🪙</span>
+          ([t, d]) => `
+        <div class="feature-check-item">
+          <div>
+            <strong>${t}</strong>
+            <span>${d}</span>
+          </div>
         </div>`
         )
         .join('')}
@@ -715,82 +491,258 @@ function renderStallItems(container, stallKey) {
   `;
 }
 
-function bindChaleControls(gifEl, vpEl, noteEl) {
-  const updateBars = () => {
-    for (const k of ['hunger', 'energy', 'happiness', 'hygiene']) {
-      const txt = document.getElementById(`bar-txt-${k}`);
-      const fill = document.getElementById(`bar-fill-${k}`);
-      if (txt) txt.textContent = `${demoPet[k]}%`;
-      if (fill) fill.style.width = `${demoPet[k]}%`;
-    }
-  };
-
-  document.querySelectorAll('[data-pick-color]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      demoPet.color = btn.dataset.pickColor;
-      document.querySelectorAll('[data-pick-color]').forEach((b) => b.classList.toggle('active', b === btn));
-      setViewportGif(gifEl, vpEl, buildPreviewUrl());
-    });
+function renderModule(modKey) {
+  activeModule = modKey;
+  document.querySelectorAll('.landmark-card').forEach((card) => {
+    const isAct = card.dataset.module === modKey;
+    card.classList.toggle('active', isAct);
+    card.setAttribute('aria-selected', isAct ? 'true' : 'false');
   });
 
-  document.querySelectorAll('[data-pick-hat]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      demoPet.hat = btn.dataset.pickHat;
-      document.querySelectorAll('[data-pick-hat]').forEach((b) => b.classList.toggle('active', b === btn));
-      setViewportGif(gifEl, vpEl, buildPreviewUrl());
-    });
-  });
+  const titleEl = document.getElementById('mod-title');
+  const descEl = document.getElementById('mod-desc');
+  const cmdEl = document.getElementById('mod-cmd');
+  const visualEl = document.getElementById('mod-visual');
+  const actionsEl = document.getElementById('mod-actions');
+  const detailsEl = document.getElementById('mod-details');
+  const noteEl = document.getElementById('mod-note');
 
-  document.querySelectorAll('[data-pick-outfit]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      demoPet.outfit = btn.dataset.pickOutfit;
-      document.querySelectorAll('[data-pick-outfit]').forEach((b) => b.classList.toggle('active', b === btn));
-      setViewportGif(gifEl, vpEl, buildPreviewUrl());
-    });
-  });
+  if (modKey === 'protecao') {
+    titleEl.textContent = '🛡️ Proteção & Moderação';
+    descEl.textContent = 'Defesa automática contra raids, spam e links + ficha interativa de punições e limpeza avançada.';
+    cmdEl.textContent = '/mod • /limpar • /painel';
 
-  document.querySelectorAll('[data-pick-bg]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      demoPet.bg = btn.dataset.pickBg;
-      demoPet.action = 'idle';
-      document.querySelectorAll('[data-pick-bg]').forEach((b) => b.classList.toggle('active', b === btn));
-      setViewportGif(gifEl, vpEl, buildPreviewUrl());
-      noteEl.innerHTML = '🗺️ Cenário do chalé atualizado ao vivo!';
-    });
-  });
+    const scenarios = {
+      raid: {
+        channel: '# alertas-staff',
+        command: 'Anti-Raid Ativo',
+        color: 'red',
+        title: '🚨 Alerta Anti-Raid — 7 entradas em 12 segundos',
+        body: 'Detectei uma onda suspeita de contas entrando juntas. Clique abaixo para trancar os canais de texto na hora.',
+        fields: [['Contas suspeitas', '7 detectadas'], ['Tempo de resposta', '11ms']],
+        buttons: [{ label: '🔒 Trancar Servidor', cls: 'danger' }, { label: '🔓 Liberar Canais', cls: 'success' }],
+        note: '🛡️ O Anti-Raid protege sem bloquear membros reais à toa — você decide o lockdown com 1 clique.',
+      },
+      mod: {
+        channel: '# moderacao',
+        command: '/mod @usuario',
+        color: 'gold',
+        title: '⚖️ Ficha de Moderação • @usuario',
+        body: 'Veja todo o histórico de advertências e aplique castigo, expulsão ou banimento direto por botões.',
+        fields: [['Infrações', '2 avisos ativos'], ['Conta criada', 'há 14 dias']],
+        buttons: [{ label: '⚠️ Advertir', cls: 'primary' }, { label: '🔇 Castigo 10m', cls: '' }, { label: '🔨 Banir', cls: 'danger' }],
+        note: '⚖️ Tudo fica salvo automaticamente no SQLite e no canal de auditoria do servidor.',
+      },
+      limpar: {
+        channel: '# chat-geral',
+        command: '/limpar quantidade:150',
+        color: 'green',
+        title: '🧹 Limpeza Inteligente Concluída',
+        body: 'Removi <strong>150 mensagens</strong> preservando mensagens fixadas e salvei o registro <code>.txt</code> nos logs.',
+        fields: [['Filtros', 'Só bots / links / usuário'], ['Limite', 'Até 500 mensagens']],
+        buttons: [{ label: '🧹 10 msgs', cls: '' }, { label: '🤖 Só bots', cls: 'primary' }, { label: '🔗 Só links', cls: '' }],
+        note: '🧹 Digitar só /limpar ou !limpar sem número já abre o menu rápido com botões!',
+      },
+    };
 
-  document.querySelectorAll('[data-pet-act]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const act = btn.dataset.petAct;
-      demoPet.action = act;
-      if (act === 'eat') {
-        demoPet.foodId = ['food_maca', 'food_pizza', 'food_bolo', 'food_pocao'][Math.floor(Math.random() * 4)];
-        demoPet.hunger = clamp(demoPet.hunger + 18);
-        demoPet.happiness = clamp(demoPet.happiness + 6);
-        noteEl.innerHTML = '🔥 Servindo no <strong>Fogão a Lenha do Chalé</strong>! Fome subiu na hora.';
-      } else if (act === 'bath') {
-        demoPet.hygiene = 100;
-        demoPet.happiness = clamp(demoPet.happiness + 8);
-        noteEl.innerHTML = '♨️ Banho quentinho na <strong>Tina de Madeira das Termas</strong>! Higiene em 100%.';
-      } else if (act === 'sleep') {
-        demoPet.energy = 100;
-        noteEl.innerHTML = '🌙 Enroladinho na <strong>colcha de retalhos à luz de velas</strong> recarregando energia!';
-      } else if (act === 'pet') {
-        demoPet.happiness = 100;
-        noteEl.innerHTML = '💙 Carinho recebido! Olha o sorriso e os corações flutuando!';
-      } else if (act === 'hibernate') {
-        noteEl.innerHTML = '🐻❄️ <strong>Modo Hibernação:</strong> se os status ficarem críticos, ele se abriga na toca de inverno e nunca morre!';
-      } else {
-        noteEl.innerHTML = '🏡 De volta ao <strong>Chalé da Vila</strong> observando os telhados pela janela.';
-      }
-      updateBars();
-      setViewportGif(gifEl, vpEl, buildPreviewUrl());
+    const show = (k) => {
+      visualEl.innerHTML = buildDiscordPreviewHtml(scenarios[k]);
+      noteEl.innerHTML = scenarios[k].note;
+    };
+
+    actionsEl.innerHTML = `
+      <button type="button" class="btn btn-danger" data-sub="raid" style="padding:8px 13px;font-size:0.82rem;">🚨 Simular Anti-Raid</button>
+      <button type="button" class="btn btn-lantern" data-sub="mod" style="padding:8px 13px;font-size:0.82rem;">⚖️ Ver /mod</button>
+      <button type="button" class="btn btn-moss" data-sub="limpar" style="padding:8px 13px;font-size:0.82rem;">🧹 Ver /limpar</button>
+    `;
+    actionsEl.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click', () => show(b.dataset.sub)));
+
+    detailsEl.innerHTML = renderChecklistHtml('Incluído no Módulo de Segurança', [
+      ['🛡️ Escudo Anti-Raid', 'Detecta entradas em massa e envia botão de tranca geral imediata.'],
+      ['🔗 Anti-Link, Anti-Flood e Palavras', 'Bloqueia convites externos, spam e termos proibidos configuráveis.'],
+      ['⚖️ Ficha /mod com Histórico', 'Advertir, castigar, expulsar e banir com registro completo em SQLite.'],
+      ['🧹 /limpar até 500 mensagens', 'Filtros combináveis, proteção a fixadas e transcrição em .txt.'],
+    ]);
+    show('raid');
+    return;
+  }
+
+  if (modKey === 'suporte') {
+    titleEl.textContent = '🎫 Chamados & Salas de Voz Temporárias';
+    descEl.textContent = 'Atendimento privado para membros e canais de voz que se criam e se limpam sozinhos.';
+    cmdEl.textContent = '/chamado • /painel';
+
+    const scenarios = {
+      ticket: {
+        channel: '# suporte',
+        command: 'Painel de Chamados',
+        color: 'primary',
+        title: '🎫 Central de Atendimento',
+        body: 'Precisa falar com a equipe? Clique no botão abaixo para abrir um canal privado só entre você e os moderadores.',
+        fields: [['Transcrição', 'Salva tudo em .txt'], ['Cargo Staff', 'Notificado na hora']],
+        buttons: [{ label: '🎫 Abrir Chamado', cls: 'primary' }],
+        note: '🎫 Ao fechar o ticket, o Zelo envia o arquivo .txt com toda a conversa no canal de registros.',
+      },
+      voz: {
+        channel: '🔊 + Criar Sala',
+        command: 'Voz Temporária',
+        color: 'green',
+        title: '🎙️ Sala de @Mateus criada automaticamente!',
+        body: 'Assim que alguém entra no canal gatilho, o Zelo cria uma sala exclusiva com permissões pro criador — e apaga quando ficar vazia.',
+        fields: [['Controle', 'Renomear e limitar vagas'], ['Limpeza', 'Automática ao sair']],
+        buttons: [{ label: '🔒 Trancar Sala', cls: '' }, { label: '👥 Limite de Vagas', cls: 'primary' }],
+        note: '🎙️ Acaba com servidores lotados de 20 canais de voz vazios!',
+      },
+    };
+
+    const show = (k) => {
+      visualEl.innerHTML = buildDiscordPreviewHtml(scenarios[k]);
+      noteEl.innerHTML = scenarios[k].note;
+    };
+
+    actionsEl.innerHTML = `
+      <button type="button" class="btn btn-sapphire" data-sub="ticket" style="padding:8px 13px;font-size:0.82rem;">🎫 Ver Chamados</button>
+      <button type="button" class="btn btn-moss" data-sub="voz" style="padding:8px 13px;font-size:0.82rem;">🎙️ Ver Voz Temporária</button>
+    `;
+    actionsEl.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click', () => show(b.dataset.sub)));
+
+    detailsEl.innerHTML = renderChecklistHtml('Incluído em Atendimento & Voz', [
+      ['🎫 Tickets com 1 Clique', 'Botão de abrir, assumir atendimento e encerrar sem digitar comando.'],
+      ['📄 Transcrição Automática (.txt)', 'Gera arquivo completo do atendimento e arquiva nos logs.'],
+      ['🎙️ Salas de Voz Dinâmicas', 'Cria sala ao entrar no canal gatilho e exclui assim que esvazia.'],
+      ['⭐ Mural de Estrelas', 'Mensagens com 3+ ⭐ vão direto para o canal de destaques.'],
+    ]);
+    show('ticket');
+    return;
+  }
+
+  if (modKey === 'automacao') {
+    titleEl.textContent = '⚙️ Automação & Painel Web';
+    descEl.textContent = 'Personalize prefixo, respostas automáticas, boas-vindas, anúncios em Embed e agendamentos.';
+    cmdEl.textContent = '/painel • /prefixo • /anunciar';
+
+    visualEl.innerHTML = buildDiscordPreviewHtml({
+      channel: '# boas-vindas',
+      command: 'Automação Ativa',
+      color: 'gold',
+      title: '🏡 Boas-vindas + Prefixo Próprio + Painel Web',
+      body: 'Novos membros recebem cartão personalizado + AutoRole automático. Administradores configuram tudo pelo navegador com backup <code>.json</code>.',
+      fields: [['Prefixo', 'Personalizável (ex: !, z!, ?)'], ['Anúncios', 'Editor visual com prévia']],
+      buttons: [{ label: '⚙️ Abrir Painel Web', cls: 'primary' }, { label: '⬇️ Backup .json', cls: '' }],
+    });
+
+    actionsEl.innerHTML = `
+      <a href="/painel" class="btn btn-lantern" style="padding:8px 14px;font-size:0.83rem;">⚙️ Abrir Painel Web agora</a>
+    `;
+
+    detailsEl.innerHTML = renderChecklistHtml('Tudo Configurável pelo Site ou Discord', [
+      ['✏️ Prefixo por Servidor (/prefixo)', 'Funciona com comandos / e também com prefixo personalizado (!limpar, !ajuda...).'],
+      ['🤖 Respostas Automáticas & Agenda', 'Responde gatilhos (ex: ip, regras) e envia avisos recorrentes no horário.'],
+      ['📣 Construtor de Anúncios', 'Monte Embeds com cor, imagem e prévia real antes de publicar no canal.'],
+      ['🎂 Aniversários & Resumo Semanal', 'Parabeniza membros automaticamente e resume os destaques da semana.'],
+    ]);
+    noteEl.innerHTML = '⚙️ Tudo que você salva no Painel Web aplica instantaneamente no bot sem reiniciar nada.';
+    return;
+  }
+
+  if (modKey === 'economia') {
+    titleEl.textContent = '🪙 Economia, Loja & Missões';
+    descEl.textContent = 'Sistema econômico completo ligado a cargos do servidor, missões diárias e eventos relâmpago.';
+    cmdEl.textContent = '/diario • /banco • /loja • /missoes';
+
+    visualEl.innerHTML = buildDiscordPreviewHtml({
+      channel: '# economia',
+      command: '/missoes',
+      color: 'gold',
+      title: '📜 Quadro de Missões Diárias • +400 moedas',
+      body: '✅ Conversar no chat (10/10)<br/>✅ Movimentar o Tesouro (/diario ou /apostar)<br/>✅ Interagir com a comunidade',
+      fields: [['Tesouro (/banco)', 'Bolsa + Cofre seguro'], ['Baús (/bau)', 'Corrida de moedas no chat']],
+      buttons: [{ label: '🎁 Resgatar +400 Moedas', cls: 'success' }, { label: '⛺ Abrir /loja', cls: 'primary' }],
+    });
+
+    actionsEl.innerHTML = `
+      <a href="/painel" class="btn btn-lantern" style="padding:8px 14px;font-size:0.83rem;">⛺ Criar Itens da Loja no Painel</a>
+    `;
+
+    detailsEl.innerHTML = renderChecklistHtml('Economia Viva no Servidor', [
+      ['☀️ /diario com Sequência', 'Recompensa diária crescente com bônus de evolução coletiva.'],
+      ['🏛️ /banco e /pagar', 'Guarde moedas no cofre, transfira para amigos ou aposte em /apostar.'],
+      ['⛺ /loja de Cargos & Poderes', 'Admins cadastram cargos compráveis + itens nativos (2x XP, títulos, Festival Global).'],
+      ['🎁 /bau e Eventos Relâmpago', 'Baús de moedas aparecem em chats movimentados premiando quem está online.'],
+    ]);
+    noteEl.innerHTML = '🪙 As mesmas moedas da economia servem tanto na loja de cargos quanto na Feira dos Monstrinhos!';
+    return;
+  }
+
+  if (modKey === 'comunidade') {
+    titleEl.textContent = '🎉 Comunidade, Níveis & Minigames';
+    descEl.textContent = 'Mantenha o chat ativo com XP por cargo, sorteios, enquetes, jogos clicáveis e comandos sociais.';
+    cmdEl.textContent = '/perfil • /sorteio • /velha • /casar';
+
+    visualEl.innerHTML = buildDiscordPreviewHtml({
+      channel: '# diversao',
+      command: '/velha • /ship • /sorteio',
+      color: 'green',
+      title: '🎮 Minigames Clicáveis + Reações Inteligentes',
+      body: 'Jogue <strong>Jogo da Velha (3×3 contra amigo ou IA)</strong>, <strong>Jokenpô</strong>, <strong>Trivia (/perguntas)</strong> e <strong>Forca</strong> direto por botões — além de <code>/casar</code>, <code>/ship</code> visual, <code>/afk</code> e <code>/lembrar</code>.',
+      fields: [['Níveis & XP', 'Cargos automáticos por nível'], ['Reações', '🔖 Salva na DM • 👏 +5 XP']],
+      buttons: [{ label: '❌ Jogo da Velha', cls: 'primary' }, { label: '🎉 Participar do Sorteio', cls: 'success' }],
+    });
+
+    actionsEl.innerHTML = `
+      <a href="#comandos" class="btn btn-sapphire" style="padding:8px 14px;font-size:0.83rem;">📜 Ver todos os 42 comandos</a>
+    `;
+
+    detailsEl.innerHTML = renderChecklistHtml('Tudo para Engajar Membros', [
+      ['📈 Níveis, Ranking & /perfil', 'Cartão personalizado com cores, títulos, reputação e cargos por nível.'],
+      ['🎁 /sorteio e /enquete', 'Sorteios persistentes (sobrevivem a reinícios) e votações com botões.'],
+      ['🎮 Minigames no Chat', '/velha (vs amigo/IA), /jokenpo, /perguntas, /forca, /casar e /ship PNG.'],
+      ['✨ Reações Inteligentes', '🔖 envia cópia da mensagem na DM; 👏 dá +5 XP bônus para quem mandou bem.'],
+    ]);
+    noteEl.innerHTML = '🎉 Todo comando principal também abre um menu interativo se digitado sem argumentos!';
+    return;
+  }
+
+  // 6. Bônus exclusivo: /monstro (com motor Pixel-Art real!)
+  titleEl.textContent = '🥚 Monstrinhos Vivos (/monstro)';
+  descEl.textContent = 'Diferencial exclusivo do Zelo: cada membro cria e cuida do seu monstrinho em Pixel-Art com nome e foto próprios.';
+  cmdEl.textContent = '/monstro';
+
+  visualEl.innerHTML = `
+    <div class="pixel-viewport" id="mod-pet-vp">
+      <img id="mod-pet-gif" alt="" />
+      <div class="vp-loader">Renderizando Pixel-Art...</div>
+    </div>
+  `;
+
+  actionsEl.innerHTML = `
+    <button type="button" class="btn btn-lantern" data-mact="idle" style="padding:8px 12px;font-size:0.82rem;">🏡 Chalé</button>
+    <button type="button" class="btn btn-moss" data-mact="eat" style="padding:8px 12px;font-size:0.82rem;">🍲 Fogão</button>
+    <button type="button" class="btn btn-sapphire" data-mact="bath" style="padding:8px 12px;font-size:0.82rem;">♨️ Termas</button>
+    <button type="button" class="btn btn-timber" data-mact="sleep" style="padding:8px 12px;font-size:0.82rem;">🌙 Dormir</button>
+    <button type="button" class="btn btn-timber" data-mact="drive_home" style="padding:8px 12px;font-size:0.82rem;">🪵 Charrete</button>
+  `;
+
+  detailsEl.innerHTML = renderChecklistHtml('Exclusivo no Zelo', [
+    ['🎭 Perfil Próprio no Chat', 'Depois de adotar, aparece no servidor com o nome e a foto do próprio monstrinho.'],
+    ['🌦️ Clima & Horário Real', 'Amanhecer, dia, tarde, noite e chuva mudam os cenários em tempo real.'],
+    ['⛺ Feira, Praça e Expedições', '5 barracas de itens, 4 brincadeiras e 3 expedições com cenários próprios.'],
+    ['🐻❄️ Vida Própria & Hibernação', 'Nunca morre: se ficar em estado crítico, hiberna na toca de inverno até acordar.'],
+  ]);
+
+  const gif = document.getElementById('mod-pet-gif');
+  const vp = document.getElementById('mod-pet-vp');
+  setViewportGif(gif, vp, buildPreviewUrl({ action: 'idle' }));
+  actionsEl.querySelectorAll('[data-mact]').forEach((b) => {
+    b.addEventListener('click', () => {
+      setViewportGif(gif, vp, buildPreviewUrl({ action: b.dataset.mact }));
     });
   });
+  noteEl.innerHTML = '🥚 Funciona tanto nos canais do servidor quanto no Privado (DM) e sincroniza os status ao vivo!';
 }
 
 /* ==========================================================================
-   5. DADOS REAIS DA API (ESTATÍSTICAS, MORADORES, CATÁLOGO E COMANDOS)
+   4. DADOS REAIS DA API (/api/public/info & /api/public/commands)
    ========================================================================== */
 
 function renderCommands() {
@@ -835,10 +787,9 @@ function renderCommands() {
 
 async function loadPublicData() {
   try {
-    const [infoRes, cmdRes, catRes] = await Promise.all([
+    const [infoRes, cmdRes] = await Promise.all([
       fetch('/api/public/info'),
       fetch('/api/public/commands'),
-      fetch('/api/public/catalog'),
     ]);
 
     if (infoRes.ok) {
@@ -850,42 +801,12 @@ async function loadPublicData() {
       setTxt('stat-guilds', data.stats?.guilds);
       setTxt('stat-commands', data.stats?.commands);
       setTxt('stat-pets', data.stats?.petsCount);
-      setTxt('stat-coins', data.stats?.totalCoins);
 
       const invite = data.inviteUrl || '#';
-      for (const id of ['invite-btn-nav', 'invite-btn-hero']) {
+      for (const id of ['invite-btn-nav', 'invite-btn-hero', 'invite-btn-card']) {
         const btn = document.getElementById(id);
         if (btn && invite !== '#configurar-client-id') btn.href = invite;
       }
-
-      const listEl = document.getElementById('residents-list');
-      const pets = data.topPets || [];
-      if (listEl) {
-        listEl.innerHTML =
-          pets.length > 0
-            ? pets
-                .map(
-                  (p, idx) => `
-                <div class="resident-row">
-                  <div class="resident-left">
-                    <span class="resident-rank">${idx + 1}</span>
-                    <div class="resident-name">
-                      <strong>${escapeHtml(p.name)} ${p.isHibernating ? '🐻❄️' : ''}</strong>
-                      <span>${escapeHtml(p.stage)} • 💙 ${p.totalCare} cuidados</span>
-                    </div>
-                  </div>
-                  <span class="resident-lvl">Nv.${p.level}</span>
-                </div>`
-                )
-                .join('')
-            : `<div class="resident-row"><span style="color:var(--parchment-muted);">Use <code>/monstro</code> no Discord para ser o primeiro morador da Vila!</span></div>`;
-      }
-    }
-
-    if (catRes.ok) {
-      const catData = await catRes.json();
-      shopCatalog = catData.shop || [];
-      if (activePlace === 'feira') renderPlace('feira');
     }
 
     if (cmdRes.ok) {
@@ -901,14 +822,19 @@ async function loadPublicData() {
 document.addEventListener('DOMContentLoaded', () => {
   initContinuousVillageWorld();
   initScrollChoreography();
-  initHeroWindow();
+  renderHeroDemo('mod');
+  renderModule('protecao');
 
   document.querySelectorAll('.atmo-btn').forEach((btn) => {
     btn.addEventListener('click', () => setAtmosphere(btn.dataset.atmo));
   });
 
+  document.querySelectorAll('[data-hero-demo]').forEach((btn) => {
+    btn.addEventListener('click', () => renderHeroDemo(btn.dataset.heroDemo));
+  });
+
   document.querySelectorAll('.landmark-card').forEach((card) => {
-    card.addEventListener('click', () => renderPlace(card.dataset.place));
+    card.addEventListener('click', () => renderModule(card.dataset.module));
   });
 
   document.getElementById('cmd-search')?.addEventListener('input', renderCommands);
@@ -921,6 +847,5 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  renderPlace('chale');
   loadPublicData();
 });
