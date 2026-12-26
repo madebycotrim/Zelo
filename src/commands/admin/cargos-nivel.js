@@ -1,10 +1,10 @@
 const {
   SlashCommandBuilder,
   PermissionFlagsBits,
-  EmbedBuilder,
   MessageFlags,
 } = require('discord.js');
 const levelRoleRepo = require('../../database/repositories/levelRoleRepo');
+const { criarCartao, criarSucesso, criarAviso, criarErro } = require('../../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -58,7 +58,14 @@ module.exports = {
 
       if (role.managed || role.id === interaction.guildId) {
         return interaction.reply({
-          content: '❌ Esse cargo não pode ser usado como recompensa de nível.',
+          embeds: [
+            criarErro(
+              interaction.client,
+              'Cargo indisponível',
+              `O cargo ${role} é gerenciado pelo Discord ou é \`@everyone\` e não pode ser entregue automaticamente.`,
+              { dica: 'Crie ou escolha um cargo comum do servidor.' }
+            ),
+          ],
           flags: MessageFlags.Ephemeral,
         });
       }
@@ -66,14 +73,28 @@ module.exports = {
       const botMember = interaction.guild.members.me;
       if (botMember && role.position >= botMember.roles.highest.position) {
         return interaction.reply({
-          content: '❌ O cargo escolhido está acima ou na mesma posição do meu cargo mais alto.',
+          embeds: [
+            criarErro(
+              interaction.client,
+              'Ajuste a hierarquia de cargos',
+              `O cargo ${role} está acima ou no mesmo nível do cargo do **Zelo**.`,
+              { dica: 'Vá em Configurações do Servidor → Cargos e arraste o cargo do Zelo para cima desse cargo.' }
+            ),
+          ],
           flags: MessageFlags.Ephemeral,
         });
       }
 
       levelRoleRepo.setLevelRole(interaction.guildId, level, role.id);
       return interaction.reply({
-        content: `✅ Recompensa configurada: ao atingir o **Nível ${level}**, membros ganharão o cargo ${role}!`,
+        embeds: [
+          criarSucesso(
+            interaction.client,
+            'Recompensa de Nível Salva',
+            `Ao alcançar o **Nível ${level}**, os membros receberão automaticamente o cargo ${role}!`,
+            { dica: 'Use /cargos-nivel listar para conferir toda a trilha de evolução.' }
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
     }
@@ -82,9 +103,11 @@ module.exports = {
       const level = interaction.options.getInteger('nivel', true);
       const removed = levelRoleRepo.removeLevelRole(interaction.guildId, level);
       return interaction.reply({
-        content: removed
-          ? `✅ Recompensa do **Nível ${level}** removida.`
-          : `❌ Não havia nenhum cargo configurado para o **Nível ${level}**.`,
+        embeds: [
+          removed
+            ? criarSucesso(interaction.client, 'Recompensa Removida', `O cargo do **Nível ${level}** foi removido da trilha de níveis.`)
+            : criarAviso(interaction.client, 'Nível não encontrado', `Não havia nenhum cargo configurado para o **Nível ${level}**.`),
+        ],
         flags: MessageFlags.Ephemeral,
       });
     }
@@ -92,18 +115,30 @@ module.exports = {
     const list = levelRoleRepo.getLevelRoles(interaction.guildId);
     if (list.length === 0) {
       return interaction.reply({
-        content: '📋 Nenhum cargo por nível configurado ainda. Use `/cargos-nivel adicionar`.',
+        embeds: [
+          criarAviso(
+            interaction.client,
+            'Nenhum cargo por nível configurado',
+            'Você ainda não definiu recompensas automáticas por XP.',
+            { dica: 'Use /cargos-nivel adicionar nivel:5 cargo:@Cargo ou configure no Painel Web!' }
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
     }
 
-    const embed = new EmbedBuilder()
-      .setColor(0x5865f2)
-      .setTitle('⭐ Cargos por Nível')
+    const embed = criarCartao(interaction.client, {
+      cor: 'ouro',
+      rodapeExtra: `${list.length} recompensa(s) ativa(s) • Entregues automaticamente ao subir de nível`,
+    })
+      .setTitle('⭐ Trilha de Cargos por Nível')
       .setDescription(
-        list.map((r) => `• **Nível ${r.level}** → <@&${r.role_id}>`).join('\n')
-      )
-      .setTimestamp();
+        [
+          'Os membros ganham estes cargos automaticamente conforme conversam e sobem de XP:',
+          '',
+          ...list.map((r) => `> 🏆 **Nível ${r.level}** → <@&${r.role_id}>`),
+        ].join('\n')
+      );
 
     await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   },

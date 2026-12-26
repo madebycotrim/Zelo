@@ -6,25 +6,38 @@ const {
   StringSelectMenuBuilder,
   AttachmentBuilder,
 } = require('discord.js');
-const { criarCartao, barraProgresso, formatarMoedas } = require('./ui');
+const { criarCartao, formatarMoedas } = require('./ui');
 const { emoji } = require('./emojis');
 const {
   PET_COLORS,
   PET_GENDERS,
   PET_PERSONALITIES,
+  PET_CLASSES,
+  PET_MATERIALS,
+  PET_FORGE_RECIPES,
   PET_SHOP,
+  getAtmosphereBonus,
 } = require('./petCatalog');
-const { renderPetGif, renderPetAvatarPng, getWorldAtmosphere } = require('./petRenderer');
+const {
+  PLAY_MINIGAMES,
+  EXPEDITION_DESTINATIONS,
+  rollCosmicRiddle,
+  evaluatePlayConditions,
+  evaluateExpeditionConditions,
+} = require('./petEngine');
+const {
+  getDailyTasks,
+  formatDailyLine,
+  getUnlockedAchievements,
+} = require('./petProgression');
+const { renderPetGif, getWorldAtmosphere } = require('./petRenderer');
 const petRepo = require('../database/repositories/petRepo');
 const economyRepo = require('../database/repositories/economyRepo');
 const { editPetWebhookMessage } = require('./petWebhook');
 
-// Rascunhos em memória durante o assistente de adoção (userId -> { gender, color, personality })
 const adoptDrafts = new Map();
-// Timers de retorno automático ao quarto após atividade (userId -> Timeout)
-const activityTimers = new Map();
-// Atualização ao vivo periódica (30s) do painel do monstrinho (userId -> { timer, lastSig })
 const liveSyncTimers = new Map();
+const MAX_LIVE_SYNC = 25;
 
 function stopLiveSync(userId) {
   const entry = liveSyncTimers.get(userId);
@@ -35,24 +48,28 @@ function stopLiveSync(userId) {
 }
 
 /**
- * Mantém o painel do monstrinho atualizado em tempo real a cada 10s (por até 14 min),
- * mostrando energia subindo ao vivo (+2%/10s) enquanto dorme e acordando sozinho em 100%!
+ * Atualização ao vivo leve e segura para escala (a cada 45s, limite de 25 sessões ativas).
  */
 function startLiveSync(message, client, ownerUser, ownerId, isDM = false) {
   stopLiveSync(ownerId);
   if (!message || typeof message.edit !== 'function') return;
 
+  // Garante limite de sessões concorrentes para não estourar rate-limit do Discord
+  if (liveSyncTimers.size >= MAX_LIVE_SYNC) {
+    const oldestKey = liveSyncTimers.keys().next().value;
+    if (oldestKey) stopLiveSync(oldestKey);
+  }
+
   const initial = petRepo.getPet(ownerId);
   if (!initial) return;
 
   const sigOf = (p) =>
-    `${p.hunger}|${p.energy}|${p.happiness}|${p.hygiene}|${p.is_sleeping}|${p.is_hibernating || 0}|${p.mood}|${p.level}|${p.xp}`;
+    `${p.hunger}|${p.energy}|${p.happiness}|${p.hygiene}|${p.is_sleeping}|${p.mood}|${p.level}|${p.xp}`;
 
   let lastSig = sigOf(initial);
   let lastSleeping = Boolean(initial.is_sleeping);
-  let lastHibernating = Boolean(initial.is_hibernating);
   let lastMood = initial.mood;
-  const expiresAt = Date.now() + 20 * 60_000;
+  const expiresAt = Date.now() + 12 * 60_000;
   const channelId = message.channelId;
   const messageId = message.id;
   const isWebhookMsg = Boolean(message.webhookId);
@@ -82,7 +99,6 @@ function startLiveSync(message, client, ownerUser, ownerId, isDM = false) {
       stopLiveSync(ownerId);
       return;
     }
-    if (activityTimers.has(ownerId)) return; // Não interrompe cena de atividade
 
     try {
       const pet = petRepo.getPet(ownerId);
@@ -95,16 +111,12 @@ function startLiveSync(message, client, ownerUser, ownerId, isDM = false) {
       if (nextSig === lastSig) return;
 
       const wokeUp = lastSleeping && !pet.is_sleeping;
-      const enteredHibernation = !lastHibernating && Boolean(pet.is_hibernating);
-      const visualChanged = wokeUp || enteredHibernation || lastMood !== pet.mood;
+      const visualChanged = wokeUp || lastMood !== pet.mood;
       lastSig = nextSig;
       lastSleeping = Boolean(pet.is_sleeping);
-      lastHibernating = Boolean(pet.is_hibernating);
       lastMood = pet.mood;
 
-      const notice = enteredHibernation
-        ? `🐻❄️ **${pet.name}** atingiu níveis críticos e entrou em **Hibernação** na toca para sobreviver!`
-        : wokeUp
+      const notice = wokeUp
         ? `☀️ **${pet.name}** atingiu **100% de energia** e acordou sozinho cheio de disposição!`
         : pet.is_sleeping
         ? `💤 **${pet.name}** está descansando... Energia subindo ao vivo (**${pet.energy}%**) ⚡`
@@ -112,7 +124,7 @@ function startLiveSync(message, client, ownerUser, ownerId, isDM = false) {
 
       const payload = buildPetPayload(client, ownerUser, pet, {
         viewerId: ownerId,
-        action: pet.is_hibernating ? 'hibernate' : pet.is_sleeping ? 'sleep' : 'idle',
+        action: pet.is_sleeping ? 'sleep' : 'idle',
         notice,
         isDM,
       });
@@ -128,89 +140,15 @@ function startLiveSync(message, client, ownerUser, ownerId, isDM = false) {
     } catch {
       stopLiveSync(ownerId);
     }
-  }, 10_000);
+  }, 45_000);
 
   liveSyncTimers.set(ownerId, { timer });
-}
-
-function cancelActivityTimer(userId) {
-  const prev = activityTimers.get(userId);
-  if (prev) {
-    clearTimeout(prev);
-    activityTimers.delete(userId);
-  }
-}
-
-/**
- * Cena cinematográfica limpa durante uma atividade (Banho, Comer, Brincar, Explorar, Carinho).
- * Remove excesso de textos, barras e botões; após alguns segundos volta automaticamente ao quarto.
- */
-function buildActivityScenePayload(client, pet, { action, caption, foodId = null }) {
-  const c = PET_COLORS[pet.color] || PET_COLORS.azul;
-  const gifBuf = renderPetGif(pet, action, { foodId });
-  const file = new AttachmentBuilder(gifBuf, { name: 'zelinho.gif' });
-
-  const sceneEmbed = new EmbedBuilder()
-    .setColor(colorToInt(c.body))
-    .setDescription(caption)
-    .setImage('attachment://zelinho.gif');
-
-  return {
-    embeds: [sceneEmbed],
-    components: [],
-    files: [file],
-    attachments: [],
-  };
-}
-
-/**
- * Agenda o retorno ao menu da Cozinha após comer (quando a fome ainda está < 100%).
- */
-function scheduleReturnToKitchen(interaction, client, ownerUser, ownerId, notice, delayMs = 2800) {
-  cancelActivityTimer(ownerId);
-  const timer = setTimeout(async () => {
-    activityTimers.delete(ownerId);
-    try {
-      const freshPet = petRepo.getPet(ownerId);
-      if (!freshPet) return;
-      const kitchenPayload = buildFeedPayload(client, ownerUser, freshPet, { notice });
-      await interaction.editReply(kitchenPayload);
-    } catch {
-      // Mensagem pode ter sido deletada ou expirada
-    }
-  }, delayMs);
-  activityTimers.set(ownerId, timer);
-}
-
-/**
- * Agenda o retorno automático do monstrinho ao quarto personalizado após a animação da atividade.
- */
-function scheduleReturnToRoom(interaction, client, ownerUser, ownerId, notice, isDM, delayMs = 4500) {
-  cancelActivityTimer(ownerId);
-  const timer = setTimeout(async () => {
-    activityTimers.delete(ownerId);
-    try {
-      const freshPet = petRepo.getPet(ownerId);
-      if (!freshPet) return;
-      const roomPayload = buildPetPayload(client, ownerUser, freshPet, {
-        viewerId: ownerId,
-        action: freshPet.is_sleeping ? 'sleep' : 'idle',
-        notice,
-        isDM,
-      });
-      const updatedMsg = await interaction.editReply(roomPayload);
-      startLiveSync(updatedMsg, client, ownerUser, ownerId, isDM);
-    } catch {
-      // Mensagem pode ter sido deletada ou expirada
-    }
-  }, delayMs);
-  activityTimers.set(ownerId, timer);
 }
 
 function getDraft(userId) {
   if (!adoptDrafts.has(userId)) {
     adoptDrafts.set(userId, {
-      gender: 'macho',
+      gender: 'neutro',
       color: 'azul',
       personality: 'guardiao',
     });
@@ -218,59 +156,48 @@ function getDraft(userId) {
   return adoptDrafts.get(userId);
 }
 
-function getMoodText(mood) {
-  const map = {
-    feliz: '😄 Radiante',
-    dormindo: '😴 Dormindo',
-    fome: '🍽️ Com Fome',
-    sono: '🥱 Com Sono',
-    sujo: '🫧 Precisando de Banho',
-    triste: '🥺 Querendo Atenção',
-  };
-  return map[mood] || '😄 Bem';
-}
-
 function resolveEconomyGuildId(guildId, pet) {
   return guildId || pet?.last_guild_id || 'global';
 }
 
-function statDot(val) {
-  if (val >= 70) return '🟢';
-  if (val >= 35) return '🟡';
-  return '🔴';
-}
-
 function getSmartBubble(pet) {
-  if (pet.is_hibernating) {
-    return `🐻❄️ *"Zzz... ${pet.name} entrou em hibernação na toca para sobreviver até você voltar! Acorde-o com carinho."*`;
+  if (pet.is_sleeping) {
+    const rate = pet.personality === 'dorminhoco' ? '+60%/h' : '+45%/h';
+    return `💤 *"Zzz... ${pet.name} está descansando na Cabine Estelar (recuperando ${rate} ⚡ e protegendo a fome!)."*`;
   }
-  if (pet.is_sleeping) return `💤 *"Zzz... ${pet.name} está sonhando com petiscos dourados."*`;
-  if (pet.hunger <= 30) return `🍲 *"A barriguinha de ${pet.name} está roncando! Que tal ir ao fogão a lenha?"*`;
-  if (pet.energy <= 25) return `🕯️ *"${pet.name} está bocejando... clique em 🌙 Dormir para descansar no chalé!"*`;
-  if (pet.hygiene <= 30) return `🫧 *"${pet.name} se sujou brincando na vila! Um mergulho nas ♨️ Termas resolve na hora."*`;
-  if (pet.happiness <= 35) return `🥺 *"${pet.name} quer passear na 🎪 Praça ou ganhar um 💙 Carinho!"*`;
-  if (pet.stage.key === 'ovo') return `🥚 *"O ovo está se mexendo no ninho! Cuide dele até o Nível 2 para chocar na Vila!"*`;
+  if (pet.hunger <= 30) return `🍲 *"A barriguinha de ${pet.name} está roncando! Que tal passar na Cozinha Estelar?"*`;
+  if (pet.energy <= 25) return `🕯️ *"${pet.name} está bocejando... clique em 🌙 Dormir para descansar na Cabine Estelar!"*`;
+  if (pet.hygiene <= 30) return `🫧 *"${pet.name} se sujou explorando! Um banho na 🫧 Fonte Estelar deixa 100% limpo na hora."*`;
+  if (pet.happiness <= 35) return `🥺 *"${pet.name} quer jogar um minijogo na 🎪 Cúpula ou ganhar um 💙 Carinho!"*`;
+  if (pet.stage.key === 'ovo') {
+    const falta = Math.max(0, pet.next_level_xp - pet.xp);
+    return `🥚 *"O Ovo Estelar está vibrando no ninho! Faltam **${falta} XP** para a grande eclosão — use 🔥 Aquecer ou 🎵 Cantar!"*`;
+  }
+  if (pet.level >= 10 && (!pet.guardian_class || pet.guardian_class === 'none')) {
+    return `🧭 *"${pet.name} alcançou o estágio **🛡️ Guardião**! Clique em **🧭 Escolher Classe** abaixo para definir sua especialização!"*`;
+  }
+
+  // 65% de chance de mostrar fala exclusiva da personalidade (sem repetir o rodapé de clima!)
+  const pers = PET_PERSONALITIES[pet.personality];
+  if (pers?.voiceLines?.length && Math.random() < 0.65) {
+    const line = pers.voiceLines[Math.floor(Math.random() * pers.voiceLines.length)];
+    return `${pers.emoji} *"${line}"*`;
+  }
 
   const atmo = getWorldAtmosphere();
-  if (atmo.weather === 'tempestade') return `⛈️ *"Tempestade na Vila do Zelo! ${pet.name} está bem seguro dentro do chalé."*`;
-  if (atmo.weather === 'chuva') return `🌧️ *"Chovendo lá fora na Vila... ${pet.name} adorou ficar quentinho em casa!"*`;
-  if (atmo.weather === 'nublado') return `⛅ *"Dia nublado na Vila do Zelo — perfeito para um lanche ou passeio na praça!"*`;
-  if (atmo.period === 'tarde') return `🌇 *"Que pôr do sol lindo sobre a Vila do Zelo! ${pet.name} está curtindo o fim de tarde."*`;
-  if (atmo.period === 'noite') return `🌙 *"Boa noite na Vila do Zelo! ${pet.name} está observando as luzinhas das casas pela janela."*`;
-  if (atmo.period === 'manha') return `🌅 *"Bom dia, Vila do Zelo! ${pet.name} acordou animado com o nascer do sol!"*`;
-  return `☀️ *"Dia lindo na Vila do Zelo! ${pet.name} está cheio de energia!"*`;
+  if (atmo.weather === 'meteoros') return `☄️ *"OLHA O CÉU!! Tá caindo Chuva de Meteoros no Observatório — tudo liberado com super bônus!"*`;
+  if (atmo.weather === 'tempestade') return `⛈️ *"Uau, que trovão lá fora! Ainda bem que estamos seguros na Cabine."*`;
+  if (atmo.weather === 'chuva') return `🌧️ *"O barulhinho de chuva na cúpula dá uma paz... o que vamos aprontar agora?"*`;
+  if (atmo.period === 'tarde') return `🌇 *"Olha a cor do céu pela janela! O fim de tarde no Observatório é mágico."*`;
+  if (atmo.period === 'noite') return `🌙 *"As estrelas estão piscando lá fora... boa noite no Observatório!"*`;
+  if (atmo.period === 'manha') return `🌅 *"Bom dia! Já acordei cheio de vontade de explorar com você!"*`;
+  return `☀️ *"Dia lindo no Observatório! ${pet.name} está animado para brincar e explorar!"*`;
 }
 
 function colorToInt(hex) {
   return parseInt(String(hex || '#3b82f6').replace('#', ''), 16);
 }
 
-/**
- * Tela de Criação/Adoção do Monstrinho (antes de adotar — 100% por usuário).
- * Layout em 2 embeds alinhados na mesma largura:
- *  - Embed 1: Palco Visual Widescreen (GIF animado)
- *  - Embed 2: Ficha da Escolha Atual
- */
 function buildAdoptPayload(client, ownerUser) {
   const userId = typeof ownerUser === 'string' ? ownerUser : ownerUser.id;
   const userName = typeof ownerUser === 'string' ? 'Você' : ownerUser.username;
@@ -281,7 +208,6 @@ function buildAdoptPayload(client, ownerUser) {
 
   const draft = getDraft(userId);
   const c = PET_COLORS[draft.color] || PET_COLORS.azul;
-  const g = PET_GENDERS[draft.gender] || PET_GENDERS.macho;
   const p = PET_PERSONALITIES[draft.personality] || PET_PERSONALITIES.guardiao;
 
   const previewPet = {
@@ -302,49 +228,31 @@ function buildAdoptPayload(client, ownerUser) {
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-preview.gif' });
   const accentColor = colorToInt(c.body);
 
-  // Embed 1: Palco Visual Widescreen (mesma largura do Embed 2)
   const stageEmbed = new EmbedBuilder()
     .setColor(accentColor)
     .setAuthor({
-      name: `🏡 Novo Morador da Vila do Zelo • ${userName}`,
+      name: `🔭 Novo Ovo Estelar no Observatório · ${userName}`,
       iconURL: userAvatar,
     })
     .setImage('attachment://zelinho-preview.gif');
 
-  // Embed 2: Ficha de Personalização
   const infoEmbed = criarCartao(client, {
     cor: 'principal',
-    rodapeExtra: `Vila do Zelo • Monstrinho pessoal de ${userName}`,
+    rodapeExtra: `Observatório do Zelo · Monstrinho pessoal de ${userName}`,
   })
     .setColor(accentColor)
     .setDescription(
-      `${emoji('festa')} Personalize **gênero**, **cor** e **personalidade** abaixo ou clique em **🎲 Sortear Visual**.`
+      `${emoji('festa')} Escolha a **cor** e a **personalidade** abaixo (ou sorteie!) e dê um nome para começar.`
     )
     .addFields(
-      { name: 'Gênero', value: `${g.emoji} **${g.label}**\n*${g.desc}*`, inline: true },
-      { name: 'Cor', value: `${c.emoji} **${c.label}**`, inline: true },
+      { name: 'Pelagem', value: `${c.emoji} **${c.label}**`, inline: true },
       { name: 'Personalidade', value: `${p.emoji} **${p.label}**\n*${p.bonus}*`, inline: true }
     );
-
-  const genderSelect = new ActionRowBuilder().addComponents(
-    new StringSelectMenuBuilder()
-      .setCustomId(`pet_sel:draft_gender:${userId}`)
-      .setPlaceholder('Escolha o gênero...')
-      .addOptions(
-        Object.entries(PET_GENDERS).map(([key, info]) => ({
-          label: info.label,
-          value: key,
-          emoji: info.emoji,
-          description: info.desc,
-          default: draft.gender === key,
-        }))
-      )
-  );
 
   const colorSelect = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId(`pet_sel:draft_color:${userId}`)
-      .setPlaceholder('Escolha a cor...')
+      .setPlaceholder('Escolha a pelagem...')
       .addOptions(
         Object.entries(PET_COLORS)
           .filter(([, info]) => info.starter)
@@ -366,7 +274,7 @@ function buildAdoptPayload(client, ownerUser) {
           label: info.label,
           value: key,
           emoji: info.emoji,
-          description: info.bonus,
+          description: info.bonus.slice(0, 100),
           default: draft.personality === key,
         }))
       )
@@ -387,14 +295,26 @@ function buildAdoptPayload(client, ownerUser) {
 
   return {
     embeds: [stageEmbed, infoEmbed],
-    components: [genderSelect, colorSelect, persSelect, confirmRow],
+    components: [colorSelect, persSelect, confirmRow],
     files: [file],
     attachments: [],
   };
 }
 
+function formatRoomDialogue(text) {
+  const lines = String(text || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (!lines.length) return '';
+  const first = lines[0].startsWith('>') ? lines[0] : `> ${lines[0]}`;
+  if (lines.length === 1) return first;
+  const rest = lines.slice(1).map((l) => (l.startsWith('>') ? l : `> ${l}`));
+  return [first, ...rest].join('\n');
+}
+
 /**
- * Tela Principal Animada do Monstrinho (Dono ou Visitante).
+ * Tela Principal Ultra-Limpa & Intuitiva (2 embeds harmoniosos + no máximo 2 fileiras de botões!).
  */
 function buildPetPayload(client, ownerUser, pet, options = {}) {
   const {
@@ -407,232 +327,197 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
 
   const isOwner = viewerId === ownerUser.id;
   const isEgg = pet.stage.key === 'ovo';
-  const isHibernating = Boolean(pet.is_hibernating);
-  const canDress = !isEgg;
   const canDuel = pet.level >= 5;
+  const needsClass = isOwner && pet.level >= 10 && (!pet.guardian_class || pet.guardian_class === 'none');
   const c = PET_COLORS[pet.color] || PET_COLORS.azul;
-  const g = PET_GENDERS[pet.gender] || PET_GENDERS.macho;
-  const p = PET_PERSONALITIES[pet.personality] || PET_PERSONALITIES.guardiao;
+  const atmo = getWorldAtmosphere();
+  const atmoBonus = getAtmosphereBonus(atmo);
 
-  const effectiveAction = isHibernating ? 'hibernate' : action;
-  const gifBuf = renderPetGif(pet, effectiveAction, { foodId });
+  const gifBuf = renderPetGif(pet, action, { foodId, showHudDock: true });
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho.gif' });
-  const accentColor = isHibernating ? 0x38bdf8 : pet.is_sleeping ? 0x6366f1 : colorToInt(c.body);
+  const accentColor = pet.is_sleeping ? 0x6366f1 : colorToInt(c.body);
 
-  // Embed 1: Palco Visual Widescreen limpo (o nome e foto já aparecem no perfil do monstrinho!)
+  const headerParts = [`${pet.stage.title}`, `Nv. ${pet.level}`];
+  if (pet.bond) headerParts.push(`${pet.bond.emoji} ${pet.bond.title}`);
+  if ((pet.care_streak || 0) >= 2) headerParts.push(`🔥 ${pet.care_streak}d`);
+  if (pet.guardianClass) headerParts.push(`${pet.guardianClass.emoji} ${pet.guardianClass.label}`);
+
+  // Embed 1: Palco Visual + HUD Pixel-Art integrado (barras coloridas de Fome/Energia/Humor/Higiene + XP!)
   const stageEmbed = new EmbedBuilder()
     .setColor(accentColor)
+    .setAuthor({ name: headerParts.join('  ·  ') })
     .setImage('attachment://zelinho.gif');
 
-  // Embed 2: Status & Nível (somente XP + barras 2x2 limpas)
-  const statusEmbed = new EmbedBuilder()
-    .setColor(accentColor)
-    .setDescription(
-      [
-        `${pet.stage.title}  •  **Nível ${pet.level}** ${barraProgresso(pet.xp, pet.next_level_xp, 8, false)} \`${pet.xp}/${pet.next_level_xp} XP\``,
-        ...(isHibernating ? ['🐻❄️ **Em Hibernação** • *Status congelados para proteção*'] : []),
-      ].join('\n')
-    );
+  // Embed 2: Card ultra-limpo — fala/reação no topo + 2 colunas (Desejo | Progresso)
+  const bubbleText = notice || pet.absenceNote || getSmartBubble(pet);
+  const isWarningNotice = typeof notice === 'string' && /^(🥺|🥶|⚠️|🥱|❌|😤|😖)/.test(notice);
 
-  if (isEgg) {
-    statusEmbed.addFields(
-      {
-        name: '🔥 Calor do Ninho',
-        value: barraProgresso(pet.energy, 100, 6),
-        inline: true,
-      },
-      {
-        name: '✨ Eclosão',
-        value: barraProgresso(pet.xp, pet.next_level_xp, 6),
-        inline: true,
-      }
-    );
-  } else {
-    const lowTag = (val) => (val <= 30 ? ' ⚠️' : '');
-    statusEmbed.addFields(
-      {
-        name: `🍖 Fome${lowTag(pet.hunger)}`,
-        value: barraProgresso(pet.hunger, 100, 6),
-        inline: true,
-      },
-      {
-        name: `⚡ Energia${lowTag(pet.energy)}`,
-        value: barraProgresso(pet.energy, 100, 6),
-        inline: true,
-      },
-      { name: '\u200b', value: '\u200b', inline: true },
-      {
-        name: `💖 Humor${lowTag(pet.happiness)}`,
-        value: barraProgresso(pet.happiness, 100, 6),
-        inline: true,
-      },
-      {
-        name: `🫧 Higiene${lowTag(pet.hygiene)}`,
-        value: barraProgresso(pet.hygiene, 100, 6),
-        inline: true,
-      },
-      { name: '\u200b', value: '\u200b', inline: true }
-    );
+  const roomEmbed = new EmbedBuilder()
+    .setColor(notice ? (isWarningNotice ? 0xf59e0b : 0x22c55e) : accentColor)
+    .setDescription(formatRoomDialogue(bubbleText))
+    .setFooter({ text: atmoBonus.label });
+
+  const fields = [];
+  if (!isEgg && isOwner && pet.wish) {
+    fields.push({
+      name: '💭 Desejo',
+      value: `${pet.wish.emoji} ${pet.wish.label}\n*Prêmio: +60 moedas*`,
+      inline: true,
+    });
   }
 
-  // Embed 3: Painel de Ações / Fala Viva (ou Diário de Ausência quando o dono volta!)
-  const bubbleText = notice || (!isHibernating && pet.absenceNote) || getSmartBubble(pet);
-  const actionEmbed = new EmbedBuilder()
-    .setColor(notice ? 0x22c55e : accentColor)
-    .setDescription(`${bubbleText}`);
+  const xpMissing = Math.max(0, (pet.next_level_xp || 100) - (pet.xp || 0));
+  fields.push({
+    name: isEgg ? '🥚 Eclosão' : '✨ Progresso',
+    value: `**${pet.xp}** / ${pet.next_level_xp} XP\n${isEgg ? '*Aquecer ou cantar*' : `*Faltam ${xpMissing} XP p/ Nv. ${pet.level + 1}*`}`,
+    inline: true,
+  });
+
+  if (fields.length) roomEmbed.addFields(fields);
 
   const components = [];
 
   if (isOwner) {
     if (isEgg) {
-      // Botões exclusivos de Ovo
-      const eggRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId(`pet_act:warm:${ownerUser.id}`)
-          .setLabel('Aquecer')
-          .setEmoji('🔥')
-          .setStyle(ButtonStyle.Danger),
-        new ButtonBuilder()
-          .setCustomId(`pet_act:sing:${ownerUser.id}`)
-          .setLabel('Cantar')
-          .setEmoji('🎵')
-          .setStyle(ButtonStyle.Primary),
-        new ButtonBuilder()
-          .setCustomId(`pet_act:pet:${ownerUser.id}`)
-          .setLabel('Carinho')
-          .setEmoji('💙')
-          .setStyle(ButtonStyle.Success)
+      components.push(
+        new ActionRowBuilder().addComponents(
+          new ButtonBuilder()
+            .setCustomId(`pet_act:warm:${ownerUser.id}`)
+            .setLabel('Aquecer')
+            .setEmoji('🔥')
+            .setStyle(ButtonStyle.Danger),
+          new ButtonBuilder()
+            .setCustomId(`pet_act:sing:${ownerUser.id}`)
+            .setLabel('Cantar')
+            .setEmoji('🎵')
+            .setStyle(ButtonStyle.Primary),
+          new ButtonBuilder()
+            .setCustomId(`pet_act:pet:${ownerUser.id}`)
+            .setLabel('Carinho')
+            .setEmoji('💙')
+            .setStyle(ButtonStyle.Secondary)
+        )
       );
-
-      components.push(eggRow);
-    } else if (isHibernating) {
-      // Hibernando: mostra apenas Despertar da Hibernação e Ficha!
-      const hibRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId(`pet_act:wake_hibernate:${ownerUser.id}`)
-          .setLabel('Despertar da Hibernação')
-          .setEmoji('🔥')
-          .setStyle(ButtonStyle.Danger),
-        new ButtonBuilder()
-          .setCustomId(`pet_act:info:${ownerUser.id}`)
-          .setLabel('Pergaminho')
-          .setEmoji('📜')
-          .setStyle(ButtonStyle.Secondary)
-      );
-
-      components.push(hibRow);
     } else if (pet.is_sleeping) {
-      // Dormindo: oculta tudo que não faz sentido e mostra só Acordar, Carinho e Pergaminho
-      const sleepRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId(`pet_act:sleep:${ownerUser.id}`)
-          .setLabel('Acordar')
-          .setEmoji('☀️')
-          .setStyle(ButtonStyle.Primary),
+      components.push(
+        new ActionRowBuilder().addComponents(
+          new ButtonBuilder()
+            .setCustomId(`pet_act:dream_open:${ownerUser.id}`)
+            .setLabel('Sonhar')
+            .setEmoji('✨')
+            .setStyle(ButtonStyle.Success),
+          new ButtonBuilder()
+            .setCustomId(`pet_act:sleep:${ownerUser.id}`)
+            .setLabel('Acordar')
+            .setEmoji('☀️')
+            .setStyle(ButtonStyle.Primary),
+          new ButtonBuilder()
+            .setCustomId(`pet_act:pet:${ownerUser.id}`)
+            .setLabel('Carinho')
+            .setEmoji('💙')
+            .setStyle(ButtonStyle.Secondary)
+        )
+      );
+    } else {
+      // Fileira 1: Cuidados contextuais + Carinho + Brincar (só aparece o que faz sentido!)
+      const hasPlayEnergy = pet.energy >= 6;
+      const careRowButtons = [];
+
+      if (pet.hunger < 85) {
+        const urgent = pet.hunger <= 30;
+        careRowButtons.push(
+          new ButtonBuilder()
+            .setCustomId(`pet_act:feed_menu:${ownerUser.id}`)
+            .setLabel(urgent ? 'Comer (!)' : 'Comer')
+            .setEmoji('🍲')
+            .setStyle(urgent ? ButtonStyle.Danger : ButtonStyle.Secondary)
+        );
+      }
+
+      if (pet.hygiene <= 65) {
+        const urgent = pet.hygiene <= 30;
+        careRowButtons.push(
+          new ButtonBuilder()
+            .setCustomId(`pet_act:bath:${ownerUser.id}`)
+            .setLabel(urgent ? 'Fonte (!)' : 'Fonte')
+            .setEmoji('🫧')
+            .setStyle(urgent ? ButtonStyle.Danger : ButtonStyle.Secondary)
+        );
+      }
+
+      if (pet.energy < 75) {
+        const urgent = pet.energy <= 25;
+        careRowButtons.push(
+          new ButtonBuilder()
+            .setCustomId(`pet_act:sleep:${ownerUser.id}`)
+            .setLabel(urgent ? 'Dormir (!)' : 'Dormir')
+            .setEmoji('🌙')
+            .setStyle(urgent ? ButtonStyle.Danger : ButtonStyle.Secondary)
+        );
+      }
+
+      careRowButtons.push(
         new ButtonBuilder()
           .setCustomId(`pet_act:pet:${ownerUser.id}`)
           .setLabel('Carinho')
           .setEmoji('💙')
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
-          .setCustomId(`pet_act:info:${ownerUser.id}`)
-          .setLabel('Pergaminho')
-          .setEmoji('📜')
-          .setStyle(ButtonStyle.Secondary)
+          .setCustomId(`pet_act:play:${ownerUser.id}`)
+          .setLabel('Brincar')
+          .setEmoji('🎪')
+          .setStyle(hasPlayEnergy && pet.energy > 25 ? ButtonStyle.Primary : ButtonStyle.Secondary)
+          .setDisabled(!hasPlayEnergy)
       );
 
-      components.push(sleepRow);
-    } else {
-      // Acordado: 100% temático da Vila do Zelo (mostra apenas cuidados que fazem sentido!)
-      const careButtons = [];
-
-      if (pet.hunger < 100) {
-        careButtons.push(
-          new ButtonBuilder()
-            .setCustomId(`pet_act:feed_menu:${ownerUser.id}`)
-            .setLabel('Comer')
-            .setEmoji('🍲')
-            .setStyle(ButtonStyle.Success)
-        );
-      }
-
-      if (pet.energy >= 15) {
-        careButtons.push(
-          new ButtonBuilder()
-            .setCustomId(`pet_act:play:${ownerUser.id}`)
-            .setLabel('Praça')
-            .setEmoji('🎪')
-            .setStyle(ButtonStyle.Primary)
-        );
-      }
-
-      if (pet.hygiene < 100) {
-        careButtons.push(
-          new ButtonBuilder()
-            .setCustomId(`pet_act:bath:${ownerUser.id}`)
-            .setLabel('Termas')
-            .setEmoji('♨️')
-            .setStyle(ButtonStyle.Primary)
-        );
-      }
-
-      if (pet.energy < 95) {
-        careButtons.push(
-          new ButtonBuilder()
-            .setCustomId(`pet_act:sleep:${ownerUser.id}`)
-            .setLabel('Dormir')
-            .setEmoji('🌙')
-            .setStyle(pet.energy < 25 ? ButtonStyle.Success : ButtonStyle.Secondary)
-        );
-      }
-
-      careButtons.push(
+      // Fileira 2: Lugares divertidos do Observatório (zero botões chatos!)
+      const hasExploreEnergy = pet.energy >= 12;
+      const worldRowButtons = [
         new ButtonBuilder()
-          .setCustomId(`pet_act:pet:${ownerUser.id}`)
-          .setLabel('Carinho')
-          .setEmoji('💙')
-          .setStyle(ButtonStyle.Secondary)
-      );
+          .setCustomId(`pet_act:explore:${ownerUser.id}`)
+          .setLabel('Expedição')
+          .setEmoji('🧭')
+          .setStyle(hasExploreEnergy && pet.energy > 25 ? ButtonStyle.Success : ButtonStyle.Secondary)
+          .setDisabled(!hasExploreEnergy),
+        new ButtonBuilder()
+          .setCustomId(`pet_act:wardrobe:${ownerUser.id}`)
+          .setLabel('Cabine')
+          .setEmoji('🧥')
+          .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+          .setCustomId(`pet_act:shop:${ownerUser.id}:comida`)
+          .setLabel('Bazar & Forja')
+          .setEmoji('✨')
+          .setStyle(ButtonStyle.Secondary),
+      ];
 
-      const careRow = new ActionRowBuilder().addComponents(careButtons.slice(0, 5));
-
-      const extraButtons = [];
-      if (pet.energy >= 20) {
-        extraButtons.push(
+      if (needsClass && worldRowButtons.length < 5) {
+        worldRowButtons.push(
           new ButtonBuilder()
-            .setCustomId(`pet_act:explore:${ownerUser.id}`)
-            .setLabel('Expedição')
+            .setCustomId(`pet_act:class_menu:${ownerUser.id}`)
+            .setLabel('Classe!')
             .setEmoji('🧭')
             .setStyle(ButtonStyle.Success)
         );
       }
 
-      extraButtons.push(
-        new ButtonBuilder()
-          .setCustomId(`pet_act:wardrobe:${ownerUser.id}`)
-          .setLabel('Baú')
-          .setEmoji('🧥')
-          .setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder()
-          .setCustomId(`pet_act:shop:${ownerUser.id}:comida`)
-          .setLabel('Feira')
-          .setEmoji('⛺')
-          .setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder()
-          .setCustomId(`pet_act:info:${ownerUser.id}`)
-          .setLabel('Pergaminho')
-          .setEmoji('📜')
-          .setStyle(ButtonStyle.Secondary)
+      components.push(
+        new ActionRowBuilder().addComponents(careRowButtons.slice(0, 5)),
+        new ActionRowBuilder().addComponents(worldRowButtons.slice(0, 5))
       );
-
-      const extraRow = new ActionRowBuilder().addComponents(extraButtons);
-      components.push(careRow, extraRow);
     }
   } else {
+    const friendship = petRepo.getFriendship(viewerId, ownerUser.id);
+    if (friendship && friendship.points > 0) {
+      roomEmbed.setFooter({
+        text: `Amizade entre vocês: ${friendship.emoji} ${friendship.title} (${friendship.points} pts) • ${atmoBonus.label}`,
+      });
+    }
+
     const visitRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId(`pet_act:visit_pet:${ownerUser.id}`)
-        .setLabel(isEgg ? 'Aquecer Ovo (+15 moedas)' : 'Fazer Carinho (+15 moedas)')
+        .setLabel(isEgg ? 'Aquecer (+15 🪙)' : 'Carinho (+15 🪙)')
         .setEmoji(isEgg ? '🔥' : '💙')
         .setStyle(ButtonStyle.Success)
     );
@@ -640,8 +525,18 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
     if (!isEgg) {
       visitRow.addComponents(
         new ButtonBuilder()
+          .setCustomId(`pet_act:gift_snack:${ownerUser.id}`)
+          .setLabel('Lanche (+20 🪙)')
+          .setEmoji('🎁')
+          .setStyle(ButtonStyle.Primary),
+        new ButtonBuilder()
+          .setCustomId(`pet_act:coop_explore:${ownerUser.id}`)
+          .setLabel('Explorar Juntos')
+          .setEmoji('🤝')
+          .setStyle(ButtonStyle.Success),
+        new ButtonBuilder()
           .setCustomId(`pet_act:duel:${ownerUser.id}`)
-          .setLabel(canDuel ? 'Desafiar Duelo!' : 'Duelo (Nv.5)')
+          .setLabel(canDuel ? 'Duelo PvP!' : 'Duelo (Nv.5)')
           .setEmoji('⚔️')
           .setStyle(ButtonStyle.Danger)
           .setDisabled(!canDuel)
@@ -650,130 +545,84 @@ function buildPetPayload(client, ownerUser, pet, options = {}) {
     components.push(visitRow);
   }
 
-  return { embeds: [stageEmbed, statusEmbed, actionEmbed], components, files: [file], attachments: [] };
+  return { embeds: [stageEmbed, roomEmbed], components, files: [file], attachments: [] };
 }
 
-const PLAY_ACTIVITIES = {
-  futebol: {
-    key: 'futebol',
-    label: 'Futebol',
-    title: 'Campinho da Vila',
-    emoji: '⚽',
-    action: 'play_futebol',
-    minEnergy: 12,
-    effects: { happiness: 22, energy: -12, hunger: -7, hygiene: -8, xp: 16 },
-    coins: 18,
-    summary: '`+22 Humor` • `+16 XP` • `+18 moedas`',
-    caption: (name) => `⚽ **${name}** está fazendo vários golaços no Campinho da Vila...`,
-    notice: (name) => `⚽ **${name}** marcou um golaço no Campinho da Vila! \`+16 XP\` • \`+18 moedas\``,
-  },
-  game: {
-    key: 'game',
-    label: 'Taverna',
-    title: 'Taverna de Jogos',
-    emoji: '🎲',
-    action: 'play_game',
-    minEnergy: 8,
-    effects: { happiness: 20, energy: -8, hunger: -4, hygiene: -1, xp: 14 },
-    coins: 24,
-    summary: '`+20 Humor` • `+14 XP` • `+24 moedas`',
-    caption: (name) => `🎲 **${name}** sentou na Taverna da Vila jogando tabuleiro mágico...`,
-    notice: (name) => `🎲 **${name}** venceu a partida na Taverna da Vila! \`+14 XP\` • \`+24 moedas\``,
-  },
-  pintar: {
-    key: 'pintar',
-    label: 'Pintar',
-    title: 'Ateliê da Vila',
-    emoji: '🎨',
-    action: 'play_pintar',
-    minEnergy: 6,
-    effects: { happiness: 16, energy: -6, hunger: -3, hygiene: -4, xp: 22 },
-    coins: 12,
-    summary: '`+16 Humor` • `+22 XP` • `Pouca energia`',
-    caption: (name) => `🎨 **${name}** está pintando uma obra-prima no Ateliê da Vila...`,
-    notice: (name) => `🎨 **${name}** terminou um quadro lindo no Ateliê da Vila! \`+22 XP\` • \`+12 moedas\``,
-  },
-  dancar: {
-    key: 'dancar',
-    label: 'Dançar',
-    title: 'Coreto Musical',
-    emoji: '🎵',
-    action: 'play_dancar',
-    minEnergy: 10,
-    effects: { happiness: 28, energy: -10, hunger: -5, hygiene: -5, xp: 16 },
-    coins: 15,
-    summary: '`+28 Humor` • `+16 XP` • `+15 moedas`',
-    caption: (name) => `🎵 **${name}** subiu no Coreto Musical da Vila e está mandando ver...`,
-    notice: (name) => `🎵 **${name}** arrasou no Coreto Musical da Vila! \`+16 XP\` • \`+15 moedas\``,
-  },
-};
-
 /**
- * Menu de Brincadeiras — padronizado em 2 embeds com 4 opções interativas e cenários exclusivos!
+ * Menu de Brincadeiras (Minijogos Interativos + Clima & Ambiente ao vivo!).
  */
-function buildPlayMenuPayload(client, ownerUser, pet) {
+function buildPlayMenuPayload(client, ownerUser, pet, options = {}) {
+  const { notice = null, gifAction = 'play_menu' } = options;
   const c = PET_COLORS[pet.color] || PET_COLORS.azul;
-  const accentColor = colorToInt(c.body);
+  const atmo = getWorldAtmosphere();
+  const isRefusal = gifAction === 'refuse_play';
+  const accentColor = isRefusal ? 0xf59e0b : colorToInt(c.body);
 
-  const gifBuf = renderPetGif(pet, 'play_menu');
+  const gifBuf = renderPetGif(pet, gifAction);
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-parque.gif' });
 
   const stageEmbed = new EmbedBuilder()
     .setColor(accentColor)
     .setAuthor({
-      name: `⚡ Energia ${pet.energy}%  •  💖 Humor ${pet.happiness}%  •  ⭐ Nv.${pet.level}`,
+      name: `${atmo.label}  ·  ${resolveEquippedLabel('bg', pet.equipped_bg)}  ·  ⚡ ${pet.energy}%`,
     })
     .setImage('attachment://zelinho-parque.gif');
 
-  const leftCol = [
-    `${PLAY_ACTIVITIES.futebol.emoji} **${PLAY_ACTIVITIES.futebol.title}**\n${PLAY_ACTIVITIES.futebol.summary}`,
-    `${PLAY_ACTIVITIES.pintar.emoji} **${PLAY_ACTIVITIES.pintar.title}**\n${PLAY_ACTIVITIES.pintar.summary}`,
-  ];
-  const rightCol = [
-    `> ${PLAY_ACTIVITIES.game.emoji} **${PLAY_ACTIVITIES.game.title}**\n> ${PLAY_ACTIVITIES.game.summary}`,
-    `> ${PLAY_ACTIVITIES.dancar.emoji} **${PLAY_ACTIVITIES.dancar.title}**\n> ${PLAY_ACTIVITIES.dancar.summary}`,
-  ];
+  const gameConds = {};
+  const lines = Object.values(PLAY_MINIGAMES).map((g) => {
+    const cond = evaluatePlayConditions(pet, g.key);
+    gameConds[g.key] = cond;
+    if (cond.refused) {
+      return `${g.emoji} **${g.label}** — *${cond.tag} (recusa agora)*`;
+    }
+    if (cond.bonusMult > 1) {
+      return `${g.emoji} **${g.label}** — **${cond.tag}** *(+${Math.round((cond.bonusMult - 1) * 100)}% XP & moedas)*`;
+    }
+    return `${g.emoji} **${g.label}** — *+${g.baseEffects.happiness} humor · +${g.baseEffects.xp} XP*`;
+  });
 
   const menuEmbed = new EmbedBuilder()
     .setColor(accentColor)
-    .setTitle('🎪 Praça da Vila • Escolha uma Brincadeira')
-    .addFields(
-      { name: '\u200b', value: leftCol.join('\n\n'), inline: true },
-      { name: '\u200b', value: rightCol.join('\n\n'), inline: true }
-    );
+    .setTitle('🎪 Cúpula de Jogos · Escolha um Minijogo')
+    .setDescription(
+      [
+        ...(notice ? [formatRoomDialogue(notice), ''] : []),
+        ...lines,
+      ].join('\n')
+    )
+    .setFooter({ text: 'Clima, cenário e roupas equipadas influenciam quais brincadeiras ele aceita!' });
 
   const playRow = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`pet_act:play_go:${ownerUser.id}:futebol`)
-      .setLabel('Futebol')
-      .setEmoji('⚽')
-      .setStyle(ButtonStyle.Success)
-      .setDisabled(pet.energy < PLAY_ACTIVITIES.futebol.minEnergy),
-    new ButtonBuilder()
-      .setCustomId(`pet_act:play_go:${ownerUser.id}:game`)
-      .setLabel('Taverna')
-      .setEmoji('🎲')
-      .setStyle(ButtonStyle.Primary)
-      .setDisabled(pet.energy < PLAY_ACTIVITIES.game.minEnergy),
-    new ButtonBuilder()
-      .setCustomId(`pet_act:play_go:${ownerUser.id}:pintar`)
-      .setLabel('Pintar')
-      .setEmoji('🎨')
-      .setStyle(ButtonStyle.Secondary)
-      .setDisabled(pet.energy < PLAY_ACTIVITIES.pintar.minEnergy),
-    new ButtonBuilder()
-      .setCustomId(`pet_act:play_go:${ownerUser.id}:dancar`)
-      .setLabel('Dançar')
-      .setEmoji('🎵')
-      .setStyle(ButtonStyle.Primary)
-      .setDisabled(pet.energy < PLAY_ACTIVITIES.dancar.minEnergy)
+    Object.values(PLAY_MINIGAMES).map((g) => {
+      const cond = gameConds[g.key];
+      const style = cond.refused
+        ? ButtonStyle.Secondary
+        : cond.bonusMult > 1
+        ? ButtonStyle.Success
+        : ButtonStyle.Primary;
+      return new ButtonBuilder()
+        .setCustomId(`pet_act:play_pick:${ownerUser.id}:${g.key}`)
+        .setLabel(cond.refused ? `${g.label} (${cond.tag.split(' ')[0]})` : g.label)
+        .setEmoji(g.emoji)
+        .setStyle(style)
+        .setDisabled(!cond.refused && pet.energy < g.minEnergy);
+    })
   );
 
   const backRow = new ActionRowBuilder().addComponents(
+    ...(isRefusal
+      ? [
+          new ButtonBuilder()
+            .setCustomId(`pet_act:wardrobe:${ownerUser.id}:visual`)
+            .setLabel('Trocar Roupa / Cenário')
+            .setEmoji('🧥')
+            .setStyle(ButtonStyle.Primary),
+        ]
+      : []),
     new ButtonBuilder()
       .setCustomId(`pet_act:back:${ownerUser.id}`)
-      .setLabel('Voltar ao Chalé')
-      .setEmoji('🏡')
+      .setLabel('Voltar')
+      .setEmoji('⬅️')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -785,115 +634,141 @@ function buildPlayMenuPayload(client, ownerUser, pet) {
   };
 }
 
-const EXPLORE_DESTINATIONS = {
-  floresta: {
-    key: 'floresta',
-    label: 'Bosque',
-    title: 'Bosque da Vila',
-    emoji: '🌲',
-    action: 'explore_floresta',
-    minEnergy: 12,
-    effects: { energy: -12, hunger: -7, hygiene: -8, happiness: 14, xp: 20 },
-    coinRange: [20, 45],
-    foodChance: 0.45,
-    foodPool: ['food_maca', 'food_pizza'],
-    summary: '`-12 Energia` • `20–45 moedas` • `+20 XP` • 🍎 Acha comidas',
-    caption: (name) => `🌲 **${name}** entrou no Bosque da Vila seguindo os vagalumes...`,
-  },
-  caverna: {
-    key: 'caverna',
-    label: 'Mina',
-    title: 'Mina de Cristal',
-    emoji: '💎',
-    action: 'explore_caverna',
-    minEnergy: 18,
-    effects: { energy: -18, hunger: -10, hygiene: -10, happiness: 16, xp: 28 },
-    coinRange: [45, 85],
-    foodChance: 0.25,
-    foodPool: ['food_pizza', 'food_pocao'],
-    summary: '`-18 Energia` • `45–85 moedas` • `+28 XP` • 💎 Baú de cristais',
-    caption: (name) => `💎 **${name}** está explorando a Mina de Cristal nos arredores da Vila...`,
-  },
-  ilha: {
-    key: 'ilha',
-    label: 'Enseada',
-    title: 'Enseada do Tesouro',
-    emoji: '🏝️',
-    action: 'explore_ilha',
-    minEnergy: 24,
-    effects: { energy: -24, hunger: -13, hygiene: -12, happiness: 20, xp: 36 },
-    coinRange: [70, 130],
-    foodChance: 0.35,
-    foodPool: ['food_bolo', 'food_pocao'],
-    summary: '`-24 Energia` • `70–130 moedas` • `+36 XP` • 🎂 Itens raros',
-    caption: (name) => `🏝️ **${name}** navegou do Porto da Vila até a Enseada do Tesouro...`,
-  },
-};
+/**
+ * Tela de 1 clique do Minijogo escolhido (Futebol, Cartas, 3 Baús ou Charada Cósmica!).
+ */
+function buildPlayChoicePayload(client, ownerUser, pet, gameKey) {
+  const game = PLAY_MINIGAMES[gameKey] || PLAY_MINIGAMES.futebol;
+  const c = PET_COLORS[pet.color] || PET_COLORS.azul;
+  const atmo = getWorldAtmosphere();
+  const riddle = game.key === 'charada' ? rollCosmicRiddle() : null;
+  const gifBuf = renderPetGif(pet, game.action);
+  const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-minigame.gif' });
+
+  const embed = new EmbedBuilder()
+    .setColor(colorToInt(c.body))
+    .setTitle(`${game.emoji} ${game.title}`)
+    .setDescription(game.prompt(pet.name, atmo, riddle))
+    .setImage('attachment://zelinho-minigame.gif');
+
+  const choices = riddle
+    ? riddle.options.map((opt, idx) => ({
+        customId: `pet_act:play_resolve:${ownerUser.id}:charada:${riddle.id}:${idx}`,
+        label: opt.label,
+        emoji: opt.emoji,
+      }))
+    : game.choices.map((ch) => ({
+        customId: `pet_act:play_resolve:${ownerUser.id}:${game.key}:${ch.key}`,
+        label: ch.label,
+        emoji: ch.emoji,
+      }));
+
+  const choiceRow = new ActionRowBuilder().addComponents(
+    choices.map((ch, idx) =>
+      new ButtonBuilder()
+        .setCustomId(ch.customId)
+        .setLabel(ch.label)
+        .setEmoji(ch.emoji)
+        .setStyle(idx === 0 ? ButtonStyle.Success : idx === 1 ? ButtonStyle.Primary : ButtonStyle.Danger)
+    )
+  );
+
+  const backRow = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`pet_act:play:${ownerUser.id}`)
+      .setLabel('Trocar Minijogo')
+      .setEmoji('↩️')
+      .setStyle(ButtonStyle.Secondary)
+  );
+
+  return { embeds: [embed], components: [choiceRow, backRow], files: [file], attachments: [] };
+}
 
 /**
- * Menu de Expedições — padronizado em 2 embeds com 3 destinos e cenários exclusivos!
+ * Menu de Expedições (com clima/horário ao vivo, recusas realistas e materiais raros!).
  */
-function buildExploreMenuPayload(client, ownerUser, pet, guildId) {
+function buildExploreMenuPayload(client, ownerUser, pet, guildId, options = {}) {
+  const { notice = null, gifAction = 'explore_menu' } = options;
   const econGuildId = resolveEconomyGuildId(guildId, pet);
   const acc = economyRepo.getAccount(econGuildId, ownerUser.id);
   const c = PET_COLORS[pet.color] || PET_COLORS.azul;
-  const accentColor = colorToInt(c.body);
+  const atmo = getWorldAtmosphere();
+  const atmoBonus = getAtmosphereBonus(atmo);
+  const isRefusal = gifAction === 'refuse_play';
+  const accentColor = isRefusal ? 0xf59e0b : colorToInt(c.body);
 
-  const gifBuf = renderPetGif(pet, 'explore_menu');
+  const gifBuf = renderPetGif(pet, gifAction);
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-expedicao.gif' });
 
   const stageEmbed = new EmbedBuilder()
     .setColor(accentColor)
     .setAuthor({
-      name: `⚡ Energia ${pet.energy}%  •  💰 ${formatarMoedas(acc.wallet)}  •  ⭐ Nv.${pet.level}`,
+      name: `${atmo.label}  ·  ⚡ ${pet.energy}%  ·  💰 ${formatarMoedas(acc.wallet)}`,
     })
     .setImage('attachment://zelinho-expedicao.gif');
 
+  const destConds = {};
+  const lines = Object.values(EXPEDITION_DESTINATIONS).map((d) => {
+    const cond = evaluateExpeditionConditions(pet, d.key);
+    destConds[d.key] = cond;
+    if (cond.refused) {
+      return `${d.emoji} **${d.title}** — *${cond.tag} (recusa agora)*`;
+    }
+    if (cond.tag) {
+      return `${d.emoji} **${d.title}** — **${cond.tag}** · ${d.summary}`;
+    }
+    return `${d.emoji} **${d.title}** — ${d.summary}`;
+  });
+
   const menuEmbed = new EmbedBuilder()
     .setColor(accentColor)
-    .setTitle('🗺️ Porto da Vila • Escolha sua Expedição')
-    .addFields(
-      {
-        name: '\u200b',
-        value: [
-          `${EXPLORE_DESTINATIONS.floresta.emoji} **${EXPLORE_DESTINATIONS.floresta.title}**\n${EXPLORE_DESTINATIONS.floresta.summary}`,
-          `${EXPLORE_DESTINATIONS.ilha.emoji} **${EXPLORE_DESTINATIONS.ilha.title}**\n${EXPLORE_DESTINATIONS.ilha.summary}`,
-        ].join('\n\n'),
-        inline: true,
-      },
-      {
-        name: '\u200b',
-        value: `> ${EXPLORE_DESTINATIONS.caverna.emoji} **${EXPLORE_DESTINATIONS.caverna.title}**\n> ${EXPLORE_DESTINATIONS.caverna.summary}`,
-        inline: true,
-      }
-    );
+    .setTitle('🗺️ Mapa Estelar · Escolha sua Expedição')
+    .setDescription(
+      [
+        ...(notice ? [formatRoomDialogue(notice), ''] : []),
+        ...lines,
+      ].join('\n')
+    )
+    .setFooter({ text: atmoBonus.label });
 
   const destRow = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`pet_act:explore_go:${ownerUser.id}:floresta`)
-      .setLabel('Bosque')
-      .setEmoji('🌲')
-      .setStyle(ButtonStyle.Success)
-      .setDisabled(pet.energy < EXPLORE_DESTINATIONS.floresta.minEnergy),
-    new ButtonBuilder()
-      .setCustomId(`pet_act:explore_go:${ownerUser.id}:caverna`)
-      .setLabel('Mina')
-      .setEmoji('💎')
-      .setStyle(ButtonStyle.Primary)
-      .setDisabled(pet.energy < EXPLORE_DESTINATIONS.caverna.minEnergy),
-    new ButtonBuilder()
-      .setCustomId(`pet_act:explore_go:${ownerUser.id}:ilha`)
-      .setLabel('Enseada')
-      .setEmoji('🏝️')
-      .setStyle(ButtonStyle.Danger)
-      .setDisabled(pet.energy < EXPLORE_DESTINATIONS.ilha.minEnergy)
+    Object.values(EXPEDITION_DESTINATIONS).map((d) => {
+      const cond = destConds[d.key];
+      const style = cond.refused
+        ? ButtonStyle.Secondary
+        : cond.tag
+        ? ButtonStyle.Success
+        : d.key === 'ilha'
+        ? ButtonStyle.Danger
+        : ButtonStyle.Primary;
+      return new ButtonBuilder()
+        .setCustomId(`pet_act:explore_enc:${ownerUser.id}:${d.key}`)
+        .setLabel(cond.refused ? `${d.label} (${cond.tag.split(' ')[0]})` : d.label)
+        .setEmoji(d.emoji)
+        .setStyle(style)
+        .setDisabled(!cond.refused && pet.energy < d.minEnergy);
+    })
   );
 
   const backRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
+      .setCustomId(`pet_act:forge:${ownerUser.id}`)
+      .setLabel('Oficina & Forja')
+      .setEmoji('⚒️')
+      .setStyle(ButtonStyle.Secondary),
+    ...(isRefusal
+      ? [
+          new ButtonBuilder()
+            .setCustomId(`pet_act:wardrobe:${ownerUser.id}:visual`)
+            .setLabel('Equipar Item')
+            .setEmoji('🧥')
+            .setStyle(ButtonStyle.Primary),
+        ]
+      : []),
+    new ButtonBuilder()
       .setCustomId(`pet_act:back:${ownerUser.id}`)
-      .setLabel('Voltar ao Chalé')
-      .setEmoji('🏡')
+      .setLabel('Voltar')
+      .setEmoji('⬅️')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -906,43 +781,228 @@ function buildExploreMenuPayload(client, ownerUser, pet, guildId) {
 }
 
 /**
- * Menu de Alimentação (comidas da mochila + petisco gratuito).
+ * Encontro Interativo de Expedição (escolha com Risco / Seguro / Comida).
  */
+function buildExploreEncounterPayload(client, ownerUser, pet, dest, encounter) {
+  const c = PET_COLORS[pet.color] || PET_COLORS.azul;
+  const gifBuf = renderPetGif(pet, dest.action);
+  const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-encontro.gif' });
+
+  const embed = new EmbedBuilder()
+    .setColor(colorToInt(c.body))
+    .setTitle(`${dest.emoji} ${dest.title} • ${encounter.title}`)
+    .setDescription(
+      [
+        encounter.prompt,
+        '',
+        'Escolha a ação do seu monstrinho:',
+        ...encounter.choices.map((ch) => {
+          const hint =
+            ch.style === 'risk'
+              ? '*Alta recompensa & chance de material raro (risco de cansaço)*'
+              : ch.style === 'safe'
+              ? '*Seguro + bônus de XP / Vínculo*'
+              : '*Garante comida para a mochila!*';
+          return `> ${ch.emoji} **${ch.label}** — ${hint}`;
+        }),
+      ].join('\n')
+    )
+    .setImage('attachment://zelinho-encontro.gif');
+
+  const row = new ActionRowBuilder().addComponents(
+    encounter.choices.map((ch, idx) =>
+      new ButtonBuilder()
+        .setCustomId(`pet_act:explore_resolve:${ownerUser.id}:${dest.key}:${encounter.id}:${idx}`)
+        .setLabel(ch.label)
+        .setEmoji(ch.emoji)
+        .setStyle(ch.style === 'risk' ? ButtonStyle.Danger : ch.style === 'safe' ? ButtonStyle.Primary : ButtonStyle.Success)
+    )
+  );
+
+  return { embeds: [embed], components: [row], files: [file], attachments: [] };
+}
+
+/**
+ * Oficina / Forja Estelar (crafta itens exclusivos com materiais de expedições!).
+ */
+function buildForgePayload(client, ownerUser, pet, notice = null) {
+  const mats = petRepo.getMaterials(ownerUser.id);
+  const ownedIds = new Set(petRepo.getInventory(ownerUser.id).map((r) => r.item_id));
+  const c = PET_COLORS[pet.color] || PET_COLORS.azul;
+  const gifBuf = renderPetGif(pet, 'forge');
+  const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-forja.gif' });
+
+  const matStrip = Object.values(PET_MATERIALS)
+    .map((m) => `${m.emoji} **${m.name}:** \`${mats[m.id] || 0}\``)
+    .join('  •  ');
+
+  const recipes = Object.values(PET_FORGE_RECIPES);
+  const recipeLines = recipes.map((r) => {
+    const ownedTag = r.category !== 'comida' && ownedIds.has(r.id) ? ' ✅ *Já forjado*' : '';
+    const cost = Object.entries(r.ingredients)
+      .map(([id, qty]) => {
+        const have = mats[id] || 0;
+        const m = PET_MATERIALS[id];
+        return `${m?.emoji || ''}\`${have}/${qty}\``;
+      })
+      .join(' + ');
+    return `${r.emoji} **${r.name}**${ownedTag}\n> ${cost} — *${r.desc}*`;
+  });
+
+  const embed = new EmbedBuilder()
+    .setColor(0xf59e0b)
+    .setTitle('⚒️ Oficina & Forja Estelar')
+    .setDescription(
+      [
+        ...(notice ? [notice, ''] : []),
+        `🎒 **Seus Materiais:** ${matStrip}`,
+        '',
+        ...recipeLines,
+      ].join('\n')
+    )
+    .setFooter({ text: 'Materiais raros são encontrados nas 🧭 Expedições Estelares!' })
+    .setImage('attachment://zelinho-forja.gif');
+
+  const selectRow = new ActionRowBuilder().addComponents(
+    new StringSelectMenuBuilder()
+      .setCustomId(`pet_sel:forge:${ownerUser.id}`)
+      .setPlaceholder('Escolha um item exclusivo para forjar...')
+      .addOptions(
+        recipes.map((r) => ({
+          label: `${r.name}${r.category !== 'comida' && ownedIds.has(r.id) ? ' (Já possui)' : ''}`,
+          value: r.id,
+          emoji: r.emoji,
+          description: r.desc.slice(0, 100),
+        }))
+      )
+  );
+
+  const navRow = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`pet_act:shop:${ownerUser.id}:comida`)
+      .setLabel('Ir ao Bazar')
+      .setEmoji('✨')
+      .setStyle(ButtonStyle.Primary),
+    new ButtonBuilder()
+      .setCustomId(`pet_act:explore:${ownerUser.id}`)
+      .setLabel('Buscar Materiais')
+      .setEmoji('🧭')
+      .setStyle(ButtonStyle.Success)
+      .setDisabled(pet.energy < 12),
+    new ButtonBuilder()
+      .setCustomId(`pet_act:back:${ownerUser.id}`)
+      .setLabel('Voltar')
+      .setEmoji('⬅️')
+      .setStyle(ButtonStyle.Secondary)
+  );
+
+  return { embeds: [embed], components: [selectRow, navRow], files: [file], attachments: [] };
+}
+
+/**
+ * Tela Interativa ✨ Sonhar (enquanto dorme: 2 escolhas que acordam com +45% energia & prêmios!).
+ */
+function buildDreamPayload(client, ownerUser, pet, dream) {
+  const gifBuf = renderPetGif(pet, 'sleep_pet');
+  const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-sonho.gif' });
+
+  const embed = new EmbedBuilder()
+    .setColor(0x6366f1)
+    .setTitle(`✨ Sonho Estelar · ${dream.title}`)
+    .setDescription(dream.prompt(pet.name))
+    .setFooter({ text: 'Escolha o rumo do sonho para acordar na hora com +45% de energia e tesouros!' })
+    .setImage('attachment://zelinho-sonho.gif');
+
+  const choiceRow = new ActionRowBuilder().addComponents(
+    dream.choices.map((ch, idx) =>
+      new ButtonBuilder()
+        .setCustomId(`pet_act:dream_pick:${ownerUser.id}:${dream.id}:${idx}`)
+        .setLabel(ch.label)
+        .setEmoji(ch.emoji)
+        .setStyle(idx === 0 ? ButtonStyle.Success : ButtonStyle.Primary)
+    )
+  );
+
+  const backRow = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`pet_act:back:${ownerUser.id}`)
+      .setLabel('Voltar')
+      .setEmoji('⬅️')
+      .setStyle(ButtonStyle.Secondary)
+  );
+
+  return { embeds: [embed], components: [choiceRow, backRow], files: [file], attachments: [] };
+}
+
+/**
+ * Tela de Especialização / Classe de Guardião (Nv. 10+).
+ */
+function buildClassSelectPayload(client, ownerUser, pet) {
+  const current = pet.guardianClass;
+  const embed = criarCartao(client, { cor: 'ouro', rodapeExtra: 'Você pode trocar sua classe quando quiser!' })
+    .setTitle(`🧭 Especialização de Guardião • ${pet.name}`)
+    .setDescription(
+      [
+        current
+          ? `Classe atual: ${current.emoji} **${current.label}** (*${current.desc}*)`
+          : `**${pet.name}** atingiu o **Nível 10+**! Escolha o caminho permanente do seu Guardião:`,
+        '',
+        ...Object.values(PET_CLASSES).map((cl) => `> ${cl.emoji} **${cl.label}** — ${cl.desc}`),
+      ].join('\n')
+    );
+
+  const row = new ActionRowBuilder().addComponents(
+    Object.values(PET_CLASSES).map((cl) =>
+      new ButtonBuilder()
+        .setCustomId(`pet_act:class_pick:${ownerUser.id}:${cl.key}`)
+        .setLabel(cl.label)
+        .setEmoji(cl.emoji)
+        .setStyle(pet.guardian_class === cl.key ? ButtonStyle.Success : ButtonStyle.Primary)
+    )
+  );
+
+  return { embeds: [embed], components: [row] };
+}
+
 function buildFeedPayload(client, ownerUser, pet, options = {}) {
-  const { notice = null } = options;
+  const { notice = null, action = 'kitchen_wait', foodId = null } = options;
   const inv = petRepo.getInventory(ownerUser.id);
   const foods = inv
     .map((r) => ({ item: PET_SHOP[r.item_id], qty: r.quantity }))
     .filter((x) => x.item && x.item.category === 'comida');
 
-  const optionsList = [
-    {
-      label: 'Petisco Básico (Grátis)',
+  const optionsList = [];
+  if (pet.hunger < 50 || foods.length === 0) {
+    optionsList.push({
+      label: 'Cookie Estelar (Emergência até 50%)',
       value: 'free_snack',
       emoji: '🍪',
-      description: '+12 Fome • +4 Felicidade • +5 XP',
-    },
-    ...foods.map(({ item, qty }) => ({
-      label: `${item.name} (x${qty})`,
+      description: 'Grátis quando a fome está abaixo de 50% (+14 Fome · +6 XP)',
+    });
+  }
+  for (const { item, qty } of foods) {
+    optionsList.push({
+      label: `${item.servingName || item.name} (x${qty})`,
       value: item.id,
       emoji: item.emoji,
-      description: item.desc,
-    })),
-  ];
+      description: item.desc.slice(0, 100),
+    });
+  }
 
-  const gifBuf = renderPetGif(pet, 'kitchen_wait');
+  const gifBuf = renderPetGif(pet, action, { foodId });
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-cozinha.gif' });
-
   const totalFoodQty = foods.reduce((sum, f) => sum + f.qty, 0);
 
   const embed = new EmbedBuilder()
     .setColor(0x22c55e)
     .setAuthor({
-      name: `🍖 Fome ${pet.hunger}%  •  ⚡ Energia ${pet.energy}%  •  🎒 ${totalFoodQty} comida(s)`,
+      name: `🍖 Fome ${pet.hunger}%  ·  ⚡ Energia ${pet.energy}%  ·  🎒 ${totalFoodQty} comida(s)`,
     })
     .setDescription(
       notice ||
-        `🍽️ **${pet.name}** já sentou à mesa esperando! Escolha no menu abaixo o que servir.`
+        (foods.length
+          ? `🍽️ **${pet.name}** sentou à mesa esperando! Escolha no menu abaixo o que servir.`
+          : `🍽️ Sua mochila está sem comidas! Use o **🍪 Cookie de emergência** (até 50%) ou passe na **✨ Quitanda do Bazar**.`)
     )
     .setImage('attachment://zelinho-cozinha.gif');
 
@@ -950,19 +1010,19 @@ function buildFeedPayload(client, ownerUser, pet, options = {}) {
     new StringSelectMenuBuilder()
       .setCustomId(`pet_sel:eat:${ownerUser.id}`)
       .setPlaceholder('Escolha o que servir no prato...')
-      .addOptions(optionsList)
+      .addOptions(optionsList.slice(0, 25))
   );
 
   const row2 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:comida`)
-      .setLabel('Ir à Feira')
-      .setEmoji('⛺')
+      .setLabel('Ir ao Bazar')
+      .setEmoji('✨')
       .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()
       .setCustomId(`pet_act:back:${ownerUser.id}`)
-      .setLabel('Voltar ao Chalé')
-      .setEmoji('🏡')
+      .setLabel('Voltar')
+      .setEmoji('⬅️')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -975,25 +1035,20 @@ function resolveEquippedLabel(slot, visual) {
     const c = PET_COLORS[visual];
     return c ? `${c.emoji} ${c.label}` : visual;
   }
-  if (slot === 'bg' && visual === 'quarto') return '🏡 Chalé da Vila';
+  if (slot === 'bg' && visual === 'quarto') return '🔭 Cabine Estelar';
   const match = Object.values(PET_SHOP).find((it) => it.slot === slot && it.visual === visual);
   return match ? `${match.emoji} ${match.name}` : visual;
 }
 
-/**
- * Guarda-Roupa & Camarim Visual — padronizado em 2 embeds com cenário animado ao vivo!
- */
 function buildWardrobePayload(client, ownerUser, pet, tab = 'visual') {
   const owned = petRepo.getOwnedCosmetics(ownerUser.id);
   const c = PET_COLORS[pet.color] || PET_COLORS.azul;
   const accentColor = colorToInt(c.body);
 
-  // Na aba 'visual', mostra o camarim/guarda-roupa; na aba 'quarto', mostra o quarto real ao vivo!
   const sceneAction = tab === 'quarto' ? 'idle' : 'wardrobe';
   const gifBuf = renderPetGif(pet, sceneAction);
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-closet.gif' });
 
-  // Embed 1: Palco Visual com informações importantes no topo (padrão do Mercado)
   const stageEmbed = new EmbedBuilder()
     .setColor(accentColor)
     .setAuthor({
@@ -1001,42 +1056,32 @@ function buildWardrobePayload(client, ownerUser, pet, tab = 'visual') {
     })
     .setImage('attachment://zelinho-closet.gif');
 
-  // Embed 2: Resumo padronizado em 2 colunas com linha divisória vertical
-  const leftLines = [
-    `🎨 **Pelagem:** ${resolveEquippedLabel('color', pet.color)}`,
-    `👑 **Chapéu:** ${resolveEquippedLabel('hat', pet.equipped_hat)}`,
-    `🧥 **Traje:** ${resolveEquippedLabel('outfit', pet.equipped_outfit)}`,
-    `🥽 **Óculos:** ${resolveEquippedLabel('eyewear', pet.equipped_eyewear)}`,
-  ];
-  const rightLines = [
-    `> 🗺️ **Lugar:** ${resolveEquippedLabel('bg', pet.equipped_bg)}`,
-    `> 🪵 **Móvel:** ${resolveEquippedLabel('decor', pet.equipped_decor)}`,
-    `> 🧸 **Companheiro:** ${resolveEquippedLabel('toy', pet.equipped_toy)}`,
-    `> 📜 **Nome:** ${pet.name}`,
-  ];
-
   const infoEmbed = new EmbedBuilder()
     .setColor(accentColor)
-    .setTitle(tab === 'quarto' ? '🏡 Personalizar Chalé & Lugar' : '🪞 Baú & Alfaiataria do Chalé')
-    .addFields(
-      { name: '🧥 Traje Atual', value: leftLines.join('\n'), inline: true },
-      { name: '🏡 Chalé Atual', value: rightLines.join('\n'), inline: true }
+    .setTitle(tab === 'quarto' ? '🔭 Personalizar Cabine & Bioma' : '🪞 Guarda-Roupa da Cabine')
+    .setDescription(
+      [
+        `🎨 **Pelagem:** ${resolveEquippedLabel('color', pet.color)}  ·  👑 **Chapéu:** ${resolveEquippedLabel('hat', pet.equipped_hat)}`,
+        `🧥 **Traje:** ${resolveEquippedLabel('outfit', pet.equipped_outfit)}  ·  🥽 **Óculos:** ${resolveEquippedLabel('eyewear', pet.equipped_eyewear)}`,
+        `🗺️ **Bioma:** ${resolveEquippedLabel('bg', pet.equipped_bg)}  ·  🪵 **Móvel:** ${resolveEquippedLabel('decor', pet.equipped_decor)}  ·  🧸 **Companheiro:** ${resolveEquippedLabel('toy', pet.equipped_toy)}`,
+        ...(pet.biome ? ['', `> ${pet.biome.emoji} **Passiva do Bioma:** *${pet.biome.passive}*`] : []),
+        ...(pet.combo ? [`> ${pet.combo.emoji} **Combo Ativo (${pet.combo.name}):** *${pet.combo.bonus}* ✨`] : []),
+      ].join('\n')
     );
 
-  // Opções do menu filtradas pela aba atual (mostra ✅ no item já equipado!)
   const options = [];
   if (tab === 'quarto') {
     options.push({
-      label: `Chalé da Vila${pet.equipped_bg === 'quarto' ? ' ✅' : ''}`,
+      label: `Cabine Estelar${pet.equipped_bg === 'quarto' ? ' ✅' : ''}`,
       value: 'bg:quarto',
-      emoji: '🏡',
-      description: 'Chalé de madeira aconchegante da Vila do Zelo',
+      emoji: '🔭',
+      description: 'Cabine aconchegante no Observatório do Zelo',
     });
     if (pet.equipped_decor && pet.equipped_decor !== 'none') {
-      options.push({ label: 'Remover Móvel/Decor', value: 'decor:none', emoji: '❌', description: 'Tirar decoração atual do quarto' });
+      options.push({ label: 'Remover Móvel', value: 'decor:none', emoji: '❌', description: 'Tirar móvel atual da Cabine' });
     }
     if (pet.equipped_toy && pet.equipped_toy !== 'none') {
-      options.push({ label: 'Remover Companheiro', value: 'toy:none', emoji: '❌', description: 'Tirar brinquedo/pet do quarto' });
+      options.push({ label: 'Remover Companheiro', value: 'toy:none', emoji: '❌', description: 'Tirar companheiro atual da Cabine' });
     }
     for (const item of owned.filter((it) => ['bg', 'decor', 'toy'].includes(it.slot))) {
       const equipped =
@@ -1055,7 +1100,7 @@ function buildWardrobePayload(client, ownerUser, pet, tab = 'visual') {
       options.push({ label: 'Remover Chapéu', value: 'hat:none', emoji: '❌', description: 'Tirar chapéu atual' });
     }
     if (pet.equipped_outfit && pet.equipped_outfit !== 'none') {
-      options.push({ label: 'Remover Roupa', value: 'outfit:none', emoji: '❌', description: 'Tirar roupa atual' });
+      options.push({ label: 'Remover Traje', value: 'outfit:none', emoji: '❌', description: 'Tirar traje atual' });
     }
     if (pet.equipped_eyewear && pet.equipped_eyewear !== 'none') {
       options.push({ label: 'Remover Óculos', value: 'eyewear:none', emoji: '❌', description: 'Tirar óculos atual' });
@@ -1075,10 +1120,10 @@ function buildWardrobePayload(client, ownerUser, pet, tab = 'visual') {
     }
     for (const [key, col] of Object.entries(PET_COLORS).filter(([, v]) => v.starter)) {
       options.push({
-        label: `Cor: ${col.label}${pet.color === key ? ' ✅' : ''}`,
+        label: `Pelagem: ${col.label}${pet.color === key ? ' ✅' : ''}`,
         value: `color:${key}`,
         emoji: col.emoji,
-        description: 'Cor gratuita do guarda-roupa',
+        description: 'Pelagem gratuita da Cabine',
       });
     }
   }
@@ -1107,8 +1152,8 @@ function buildWardrobePayload(client, ownerUser, pet, tab = 'visual') {
       .setStyle(tab === 'visual' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`pet_act:wardrobe:${ownerUser.id}:quarto`)
-      .setLabel('Chalé & Lugares')
-      .setEmoji('🏡')
+      .setLabel('Cabine & Cenários')
+      .setEmoji('🔭')
       .setStyle(tab === 'quarto' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`pet_act:open_rename_modal:${ownerUser.id}`)
@@ -1130,13 +1175,13 @@ function buildWardrobePayload(client, ownerUser, pet, tab = 'visual') {
   const navRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:${tab === 'quarto' ? 'quarto' : 'roupa'}`)
-      .setLabel('Ir à Feira')
-      .setEmoji('⛺')
+      .setLabel('Ir ao Bazar')
+      .setEmoji('✨')
       .setStyle(ButtonStyle.Success),
     new ButtonBuilder()
       .setCustomId(`pet_act:back:${ownerUser.id}`)
-      .setLabel('Voltar ao Chalé')
-      .setEmoji('🏡')
+      .setLabel('Voltar')
+      .setEmoji('⬅️')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -1148,9 +1193,6 @@ function buildWardrobePayload(client, ownerUser, pet, tab = 'visual') {
   };
 }
 
-/**
- * Mercado Visual do Monstrinho — cada seção tem seu próprio cenário animado em Pixel-Art!
- */
 function buildShopPayload(client, ownerUser, pet, guildId, category = 'comida') {
   const econGuildId = resolveEconomyGuildId(guildId, pet);
   const acc = economyRepo.getAccount(econGuildId, ownerUser.id);
@@ -1158,14 +1200,13 @@ function buildShopPayload(client, ownerUser, pet, guildId, category = 'comida') 
   const ownedIds = new Set(inv.map((r) => r.item_id));
 
   const sectionMeta = {
-    comida: { label: 'Quitanda & Padaria da Vila', emoji: '🍎', action: 'market_comida', cats: ['comida'], color: 0xf59e0b },
-    roupa: { label: 'Alfaiataria da Vila', emoji: '👑', action: 'market_roupa', cats: ['roupa', 'chapeu'], color: 0xa855f7 },
-    quarto: { label: 'Marcenaria & Companheiros', emoji: '🪵', action: 'market_quarto', cats: ['decor', 'brinquedo'], color: 0x22c55e },
-    cenario: { label: 'Cartógrafo da Vila', emoji: '🗺️', action: 'market_cenario', cats: ['cenario'], color: 0x38bdf8 },
-    estilo: { label: 'Tinturaria & Ótica da Vila', emoji: '🧪', action: 'market_estilo', cats: ['oculos', 'cor'], color: 0xec4899 },
+    comida: { label: 'Cozinha & Quitanda Estelar', emoji: '🍎', action: 'market_comida', cats: ['comida'], color: 0xf59e0b },
+    roupa: { label: 'Ateliê, Óculos & Pelagens', emoji: '👑', action: 'market_roupa', cats: ['chapeu', 'roupa', 'oculos', 'cor'], color: 0xa855f7 },
+    quarto: { label: 'Móveis & Companheiros', emoji: '🪵', action: 'market_quarto', cats: ['decor', 'brinquedo'], color: 0x22c55e },
+    cenario: { label: 'Planetário & Biomas', emoji: '🗺️', action: 'market_cenario', cats: ['cenario'], color: 0x38bdf8 },
   };
   const sec = sectionMeta[category] || sectionMeta.comida;
-  const items = Object.values(PET_SHOP).filter((it) => sec.cats.includes(it.category));
+  const items = Object.values(PET_SHOP).filter((it) => !it.craftOnly && sec.cats.includes(it.category));
 
   const totalFoodQty = inv
     .filter((r) => PET_SHOP[r.item_id]?.category === 'comida')
@@ -1179,55 +1220,20 @@ function buildShopPayload(client, ownerUser, pet, guildId, category = 'comida') 
   const gifBuf = renderPetGif(pet, sec.action);
   const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-mercado.gif' });
 
-  // Embed 1: Cenário animado + informações importantes do monstrinho e saldo
   const stageEmbed = new EmbedBuilder()
     .setColor(sec.color)
-    .setAuthor({
-      name: headerInfo,
-    })
+    .setAuthor({ name: headerInfo })
     .setImage('attachment://zelinho-mercado.gif');
 
   const fmtItem = (it) => {
     const ownedTag = it.category !== 'comida' && ownedIds.has(it.id) ? ' ✅' : '';
     return `${it.emoji} **${it.name}** — \`${it.price.toLocaleString('pt-BR')}\`${ownedTag}`;
   };
-  const fmtRight = (it) => `> ${fmtItem(it)}`;
 
-  // Embed 2: Barraca limpa em 2 colunas com linha divisória vertical entre elas
   const shelfEmbed = new EmbedBuilder()
     .setColor(sec.color)
-    .setTitle(`⛺ ${sec.label}`);
-
-  if (category === 'roupa') {
-    const hats = items.filter((i) => i.category === 'chapeu').map(fmtItem);
-    const outfits = items.filter((i) => i.category === 'roupa').map(fmtRight);
-    shelfEmbed.addFields(
-      { name: '👑 Chapéus', value: hats.join('\n') || '—', inline: true },
-      { name: '🧥 Trajes', value: outfits.join('\n') || '—', inline: true }
-    );
-  } else if (category === 'quarto') {
-    const decors = items.filter((i) => i.category === 'decor').map(fmtItem);
-    const toys = items.filter((i) => i.category === 'brinquedo').map(fmtRight);
-    shelfEmbed.addFields(
-      { name: '🪵 Móveis do Chalé', value: decors.join('\n') || '—', inline: true },
-      { name: '🧸 Companheiros', value: toys.join('\n') || '—', inline: true }
-    );
-  } else if (category === 'estilo') {
-    const eyes = items.filter((i) => i.category === 'oculos').map(fmtItem);
-    const colors = items.filter((i) => i.category === 'cor').map(fmtRight);
-    shelfEmbed.addFields(
-      { name: '🥽 Óculos', value: eyes.join('\n') || '—', inline: true },
-      { name: '✨ Pelagens Raras', value: colors.join('\n') || '—', inline: true }
-    );
-  } else {
-    const half = Math.ceil(items.length / 2);
-    const left = items.slice(0, half).map(fmtItem);
-    const right = items.slice(half).map(fmtRight);
-    shelfEmbed.addFields(
-      { name: '\u200b', value: left.join('\n') || '—', inline: true },
-      { name: '\u200b', value: right.join('\n') || '—', inline: true }
-    );
-  }
+    .setTitle(`⛺ ${sec.label}`)
+    .setDescription(items.map(fmtItem).join('\n') || 'Nenhum item nesta seção.');
 
   const buySelect = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
@@ -1246,36 +1252,37 @@ function buildShopPayload(client, ownerUser, pet, guildId, category = 'comida') 
   const tabRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:comida`)
-      .setLabel('Quitanda')
+      .setLabel('Cozinha')
       .setEmoji('🍎')
       .setStyle(category === 'comida' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:roupa`)
-      .setLabel('Alfaiate')
+      .setLabel('Ateliê')
       .setEmoji('👑')
       .setStyle(category === 'roupa' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:quarto`)
-      .setLabel('Marcenaria')
+      .setLabel('Móveis')
       .setEmoji('🪵')
       .setStyle(category === 'quarto' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`pet_act:shop:${ownerUser.id}:cenario`)
-      .setLabel('Cartógrafo')
+      .setLabel('Biomas')
       .setEmoji('🗺️')
-      .setStyle(category === 'cenario' ? ButtonStyle.Primary : ButtonStyle.Secondary),
-    new ButtonBuilder()
-      .setCustomId(`pet_act:shop:${ownerUser.id}:estilo`)
-      .setLabel('Tinturaria')
-      .setEmoji('🧪')
-      .setStyle(category === 'estilo' ? ButtonStyle.Primary : ButtonStyle.Secondary)
+      .setStyle(category === 'cenario' ? ButtonStyle.Primary : ButtonStyle.Secondary)
   );
 
+  // Volta instantaneamente à Cabine ou alterna direto para a Oficina/Forja!
   const backRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
-      .setCustomId(`pet_act:drive_home:${ownerUser.id}`)
-      .setLabel('Voltar ao Chalé')
-      .setEmoji('🪵')
+      .setCustomId(`pet_act:forge:${ownerUser.id}`)
+      .setLabel('Oficina & Forja')
+      .setEmoji('⚒️')
+      .setStyle(ButtonStyle.Success),
+    new ButtonBuilder()
+      .setCustomId(`pet_act:back:${ownerUser.id}`)
+      .setLabel('Voltar')
+      .setEmoji('⬅️')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -1288,39 +1295,111 @@ function buildShopPayload(client, ownerUser, pet, guildId, category = 'comida') 
 }
 
 /**
- * Guia completo de todas as funções do /monstro (exibido em /monstro acao:ajuda ou !monstro ajuda).
+ * Ficha/Perfil completo do Monstrinho (exibido em `/monstro perfil`, `/pet profile` e `!monstro perfil`).
  */
-function buildPetHelpPayload(client, userId, isDM = false) {
+function buildPetProfilePayload(client, ownerUser, pet, isSelf = true) {
+  const ownerId = ownerUser.id;
+  const g = PET_GENDERS[pet.gender] || PET_GENDERS.macho;
+  const p = PET_PERSONALITIES[pet.personality] || PET_PERSONALITIES.guardiao;
+  const c = PET_COLORS[pet.color] || PET_COLORS.azul;
+  const daily = getDailyTasks(ownerId);
+  const achievements = getUnlockedAchievements(ownerId);
+  const unlockedList = achievements.filter((a) => a.unlocked);
+  const mats = petRepo.getMaterials(ownerId);
+  const friends = petRepo.getPetFriends(ownerId, 4);
+  const webUrl = `${(process.env.WEB_URL || 'http://localhost:3000').replace(/\/$/, '')}/cabine`;
+
+  const matText = Object.values(PET_MATERIALS)
+    .map((m) => `${m.emoji} ${m.name}: **${mats[m.id] || 0}**`)
+    .join('  ·  ');
+  const friendsText = friends.length
+    ? friends.map((f) => `${f.emoji} **${f.petName}** · *${f.title}* (${f.points} pts)`).join('\n')
+    : 'Visite um amigo com `/monstro abrir usuario:@amigo` para criar laços!';
+
+  const gifBuf = renderPetGif(pet, pet.is_sleeping ? 'sleep' : 'idle', { showHudDock: true });
+  const file = new AttachmentBuilder(gifBuf, { name: 'zelinho-perfil.gif' });
+
+  const embed = criarCartao(client, { cor: 'ouro', rodapeExtra: `Dono: ${ownerUser.username} · Observatório do Zelo` })
+    .setColor(colorToInt(c.body))
+    .setTitle(`🔭 Perfil Estelar · ${pet.name}`)
+    .setThumbnail(ownerUser.displayAvatarURL({ size: 128 }))
+    .setImage('attachment://zelinho-perfil.gif')
+    .addFields(
+      { name: 'Estágio', value: `${pet.stage.title} (**Nv. ${pet.level}**)\n*${pet.stage.passive}*`, inline: true },
+      { name: 'Vínculo & Sequência', value: `${pet.bond.emoji} **${pet.bond.title}** (${pet.bond.xp} ❤️)\n🔥 Sequência: **${pet.care_streak}d**`, inline: true },
+      {
+        name: 'Identidade & Classe',
+        value: `${g.emoji} ${g.label} · ${c.emoji} ${c.label} · ${p.emoji} **${p.label}**\n🧭 ${pet.guardianClass ? `**${pet.guardianClass.emoji} ${pet.guardianClass.label}** (*${pet.guardianClass.shortBonus}*)` : pet.level >= 10 ? '*Classe disponível! Escolha no botão abaixo*' : '*Classe libera no Nv. 10*'}`,
+        inline: false,
+      },
+      {
+        name: 'Histórico & Progresso',
+        value: `✨ **${pet.xp}/${pet.next_level_xp} XP**  ·  💙 **${pet.total_care}** cuidados  ·  🏆 **${pet.wins}** duelos\n${formatDailyLine(daily)}`,
+        inline: false,
+      },
+      { name: '⚒️ Materiais da Forja', value: matText, inline: false },
+      { name: '🤝 Amigos do Monstrinho', value: friendsText, inline: false },
+      {
+        name: `🏅 Conquistas (${unlockedList.length}/${achievements.length})`,
+        value: unlockedList.length ? unlockedList.map((a) => `${a.emoji} **${a.name}**`).join(' · ') : 'Nenhuma ainda!',
+        inline: false,
+      },
+      {
+        name: '🧥 Trajes, Bioma & Combo',
+        value: [
+          `👑 ${resolveEquippedLabel('hat', pet.equipped_hat)} · 🧥 ${resolveEquippedLabel('outfit', pet.equipped_outfit)} · 🥽 ${resolveEquippedLabel('eyewear', pet.equipped_eyewear)}`,
+          `🗺️ ${resolveEquippedLabel('bg', pet.equipped_bg)} (*${pet.biome?.passive || 'Abrigo'}*)`,
+          ...(pet.combo ? [`✨ **Combo Ativo:** ${pet.combo.emoji} **${pet.combo.name}** (*${pet.combo.bonus}*)`] : []),
+        ].join('\n'),
+        inline: false,
+      }
+    );
+
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setLabel('Abrir na Cabine Web').setEmoji('🌐').setStyle(ButtonStyle.Link).setURL(webUrl)
+  );
+  if (isSelf && pet.level >= 10) {
+    row.addComponents(
+      new ButtonBuilder()
+        .setCustomId(`pet_act:class_menu:${ownerId}`)
+        .setLabel(pet.guardianClass ? 'Trocar Classe' : 'Escolher Classe!')
+        .setEmoji('🧭')
+        .setStyle(ButtonStyle.Success)
+    );
+  }
+
+  return { embeds: [embed], components: [row], files: [file], attachments: [] };
+}
+
+function buildPetHelpPayload(client, userId) {
   const embed = criarCartao(client, {
     cor: 'principal',
-    rodapeExtra: 'Vila do Zelo • Use /monstro a qualquer momento',
+    rodapeExtra: 'Observatório do Zelo · Use /monstro abrir ou /cabine na web',
   })
-    .setTitle('🏡 Guia da Vila do Zelo (`/monstro`)')
+    .setTitle('🔭 Guia Completo do Monstrinho (`/monstro`)')
     .setDescription(
-      'Adote, vista, decore seu chalé e explore a **Vila do Zelo** com seu próprio monstrinho animado em Pixel-Art!'
+      'Choque seu Ovo Estelar, jogue 4 minijogos rápidos (Futebol, Cartas, 3 Baús e Charada), entre nos Sonhos ao dormir, enfrente encontros em expedições, forje itens exclusivos e duele em PvP!'
     )
     .addFields(
       {
-        name: '🎮 Comandos do Monstrinho',
+        name: '🎮 Subcomandos do Monstrinho',
         value: [
-          '• `/monstro` — Abre seu monstrinho (ou cria um novo)',
-          '• `/monstro usuario:@amigo` — Visita para fazer carinho (+15 moedas) ou duelar',
-          '• `/monstro acao:ranking` — Ver o Top 10 global de monstrinhos',
-          '• `/monstro acao:privado` — Envia o painel interativo na sua DM',
-          '• `/monstro acao:ajuda` — Abre este guia',
+          '• `/monstro abrir` — Abre seu monstrinho (ou visite com `usuario:@amigo`)',
+          '• `/monstro perfil` — Veja ficha completa, conquistas, amigos e classe',
+          '• `/monstro ranking` — Top 10 global  ·  `/monstro ajuda` — Este guia',
         ].join('\n'),
         inline: false,
       },
       {
-        name: '✨ Estágios de Evolução',
+        name: '✨ Evolução, Vínculo & Classes',
         value:
-          '`Nv.1` 🥚 Ovo (Aquecer/Cantar) → `Nv.2` 🐣 Filhote (Cozinha, Banheira, Parque, Roupas & Quarto) → `Nv.5` ⭐ Jovem (Duelos!) → `Nv.10` 🛡️ Guardião → `Nv.18` 👑 Lendário',
+          '`Nv.1` 🥚 Ovo → `Nv.2` 🐣 Filhote → `Nv.5` ⭐ Jovem (Duelos) → `Nv.10` 🛡️ Guardião (**Escolha de Classe!**) → `Nv.18` 👑 Lendário\nCuide todo dia para aumentar **❤️ Vínculo** e **🔥 Sequência de Dias**!',
         inline: false,
       },
       {
-        name: '🌦️ Mundo Vivo em Tempo Real',
+        name: '🌦️ Biomas, Combos & Chuva de Meteoros',
         value:
-          'O quarto e os cenários mudam sozinhos com o **horário real** (Amanhecer, Dia, Tarde, Noite) e **clima dinâmico** (Sol, Nublado, Chuva, Tempestade).',
+          'Cada um dos **12 Biomas** tem passiva própria, combinar **Cenário + Traje** ativa **Combos (+15%)** e o **clima real** libera bônus e recusas divertidas!',
         inline: false,
       }
     );
@@ -1333,37 +1412,26 @@ function buildPetHelpPayload(client, userId, isDM = false) {
       .setStyle(ButtonStyle.Primary)
   );
 
-  if (!isDM) {
-    row.addComponents(
-      new ButtonBuilder()
-        .setCustomId(`pet_act:send_dm:${userId}`)
-        .setLabel('Abrir no Privado')
-        .setEmoji('📩')
-        .setStyle(ButtonStyle.Secondary)
-    );
-  }
-
   return { embeds: [embed], components: [row] };
 }
 
 module.exports = {
   getDraft,
   adoptDrafts,
-  cancelActivityTimer,
   startLiveSync,
   stopLiveSync,
-  resolveEconomyGuildId,
   resolveEquippedLabel,
   buildAdoptPayload,
   buildPetPayload,
+  buildPetProfilePayload,
   buildPetHelpPayload,
-  PLAY_ACTIVITIES,
-  EXPLORE_DESTINATIONS,
-  buildActivityScenePayload,
-  scheduleReturnToRoom,
-  scheduleReturnToKitchen,
   buildPlayMenuPayload,
+  buildPlayChoicePayload,
   buildExploreMenuPayload,
+  buildExploreEncounterPayload,
+  buildForgePayload,
+  buildDreamPayload,
+  buildClassSelectPayload,
   buildFeedPayload,
   buildWardrobePayload,
   buildShopPayload,

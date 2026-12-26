@@ -6,6 +6,9 @@
  * Caso contrário, usa fallback Unicode limpo sem gerar erros.
  */
 
+const fs = require('node:fs');
+const path = require('node:path');
+
 const FALLBACKS = {
   feliz: '💙',
   escudo: '🛡️',
@@ -13,6 +16,12 @@ const FALLBACKS = {
   festa: '🎉',
   suporte: '🎫',
   gamer: '🎮',
+  alerta: '🚨',
+  fantasma: '👻',
+  coroa: '👑',
+  martelo: '🔨',
+  telescopio: '🔭',
+  enquete: '📣',
 };
 
 const NAME_MAP = {
@@ -22,6 +31,12 @@ const NAME_MAP = {
   festa: 'zelo_festa',
   suporte: 'zelo_suporte',
   gamer: 'zelo_gamer',
+  alerta: 'zelo_alerta',
+  fantasma: 'zelo_fantasma',
+  coroa: 'zelo_coroa',
+  martelo: 'zelo_martelo',
+  telescopio: 'zelo_telescopio',
+  enquete: 'zelo_enquete',
 };
 
 // Map<key, { id: string, name: string, animated: boolean }>
@@ -37,10 +52,24 @@ async function syncAppEmojis(client) {
     const emojis = await client.application.emojis.fetch();
     loaded.clear();
 
+    const totalExpected = Object.keys(NAME_MAP).length;
+    const emojiDir = path.join(process.cwd(), 'assets', 'emojis');
+
     for (const [key, expectedName] of Object.entries(NAME_MAP)) {
-      const found = emojis.find(
+      let found = emojis.find(
         (em) => em.name && em.name.toLowerCase() === expectedName
       );
+
+      // Envia automaticamente para os Application Emojis do Discord se o PNG existir localmente
+      if (!found && client.application.emojis.create) {
+        const localFile = path.join(emojiDir, `${expectedName}.png`);
+        if (fs.existsSync(localFile)) {
+          found = await client.application.emojis
+            .create({ attachment: localFile, name: expectedName })
+            .catch(() => null);
+        }
+      }
+
       if (found) {
         loaded.set(key, {
           id: found.id,
@@ -52,7 +81,7 @@ async function syncAppEmojis(client) {
 
     if (loaded.size > 0) {
       console.log(
-        `[ZELO EMOJIS] ✨ ${loaded.size}/6 emoji(s) exclusivos do Zelo carregados do Discord!`
+        `[ZELO EMOJIS] ✨ ${loaded.size}/${totalExpected} emoji(s) exclusivos do Zelo carregados do Discord!`
       );
     }
   } catch (error) {

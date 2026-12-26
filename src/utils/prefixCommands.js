@@ -1,9 +1,4 @@
-const {
-  PermissionFlagsBits,
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
-} = require('discord.js');
+const { PermissionFlagsBits } = require('discord.js');
 const guildRepo = require('../database/repositories/guildRepo');
 const economyRepo = require('../database/repositories/economyRepo');
 const levelRepo = require('../database/repositories/levelRepo');
@@ -13,8 +8,9 @@ const { emoji } = require('./emojis');
 const PERSONA = require('./persona');
 const { buildHelpPayload } = require('../commands/utilidades/ajuda');
 const { buildMascotView } = require('../commands/comunidade/zelo');
-const { buildAdoptPayload, buildPetPayload, buildPetHelpPayload } = require('./petUI');
+const { buildAdoptPayload, buildPetPayload, buildPetProfilePayload, buildPetHelpPayload } = require('./petUI');
 const { sendCommandMenu } = require('./commandMenus');
+const { resolveCanonicalCommand } = require('./commandI18n');
 
 /**
  * Executa comandos por prefixo personalizado do servidor (ex: !ajuda, z!monstro, ?limpar 20).
@@ -43,7 +39,8 @@ async function handlePrefixCommand(message, settings) {
   if (!withoutPrefix) return false;
 
   const args = withoutPrefix.split(/\s+/);
-  const cmd = args.shift().toLowerCase();
+  const rawCmd = args.shift().toLowerCase();
+  const cmd = resolveCanonicalCommand(rawCmd);
 
   // 1. Prefixo (<prefix>prefixo [novo])
   if (cmd === 'prefixo' || cmd === 'prefix') {
@@ -73,8 +70,8 @@ async function handlePrefixCommand(message, settings) {
     return true;
   }
 
-  // 2. Ajuda (<prefix>ajuda / comandos / menu)
-  if (cmd === 'ajuda' || cmd === 'help' || cmd === 'comandos' || cmd === 'menu') {
+  // 2. Ajuda (<prefix>ajuda / help / comandos / commands / menu)
+  if (cmd === 'ajuda' || cmd === 'help' || cmd === 'comandos' || cmd === 'commands' || cmd === 'menu') {
     const payload = buildHelpPayload(client, message.guild, 'home');
     await message.reply({
       embeds: payload.embeds,
@@ -84,8 +81,8 @@ async function handlePrefixCommand(message, settings) {
     return true;
   }
 
-  // 2.5 Painel (<prefix>painel)
-  if (cmd === 'painel' || cmd === 'config') {
+  // 2.5 Painel (<prefix>painel / panel / config / settings)
+  if (cmd === 'painel' || cmd === 'panel' || cmd === 'config' || cmd === 'settings') {
     if (!message.member?.permissions.has(PermissionFlagsBits.Administrator)) {
       await message.reply({ content: PERSONA.apenasAdmin('abrir o painel') });
       return true;
@@ -105,15 +102,29 @@ async function handlePrefixCommand(message, settings) {
     return true;
   }
 
-  // 4. Monstro (<prefix>monstro [ajuda | @usuario])
+  // 4. Monstro (<prefix>monstro [perfil | ajuda | @usuario])
   if (cmd === 'monstro' || cmd === 'pet' || cmd === 'zelinho') {
-    if (args[0] && ['ajuda', 'help'].includes(args[0].toLowerCase())) {
+    const firstArg = (args[0] || '').toLowerCase();
+    if (['ajuda', 'help'].includes(firstArg)) {
       await message.reply(buildPetHelpPayload(client, message.author.id, false));
       return true;
     }
     const targetUser = message.mentions.users.first() || message.author;
     const isSelf = targetUser.id === message.author.id;
     const pet = petRepo.getPet(targetUser.id);
+
+    if (['perfil', 'profile', 'info', 'ficha'].includes(firstArg)) {
+      if (!pet) {
+        await message.reply({
+          content: isSelf
+            ? '🥚 Você ainda não adotou um monstrinho! Use `/monstro abrir` primeiro.'
+            : `🥚 **${targetUser.username}** ainda não adotou um monstrinho!`,
+        });
+        return true;
+      }
+      await message.reply(buildPetProfilePayload(client, targetUser, pet, isSelf));
+      return true;
+    }
 
     if (!pet) {
       if (!isSelf) {
@@ -192,8 +203,8 @@ async function handlePrefixCommand(message, settings) {
     return true;
   }
 
-  // 7. Trancar / Destrancar (<prefix>trancar)
-  if (cmd === 'trancar' || cmd === 'lock') {
+  // 7. Trancar / Destrancar (<prefix>trancar / lock / unlock)
+  if (cmd === 'trancar' || cmd === 'lock' || cmd === 'unlock') {
     if (!message.member?.permissions.has(PermissionFlagsBits.ManageChannels)) {
       await message.reply({ content: PERSONA.semPermissao('Gerenciar Canais') });
       return true;
@@ -216,8 +227,8 @@ async function handlePrefixCommand(message, settings) {
     return true;
   }
 
-  // 8. Saldo (<prefix>saldo / carteira)
-  if (cmd === 'saldo' || cmd === 'carteira' || cmd === 'atm') {
+  // 8. Saldo (<prefix>saldo / carteira / balance / wallet / bank / atm)
+  if (cmd === 'saldo' || cmd === 'carteira' || cmd === 'balance' || cmd === 'wallet' || cmd === 'banco' || cmd === 'bank' || cmd === 'atm') {
     const target = message.mentions.users.first() || message.author;
     const acc = economyRepo.getAccount(message.guild.id, target.id);
     const embed = criarCartao(client, { cor: 'ouro' })
@@ -256,8 +267,8 @@ async function handlePrefixCommand(message, settings) {
     return true;
   }
 
-  // 10. Rank (<prefix>rank / nivel)
-  if (cmd === 'rank' || cmd === 'nivel' || cmd === 'xp') {
+  // 10. Rank (<prefix>rank / nivel / level / xp)
+  if (cmd === 'rank' || cmd === 'nivel' || cmd === 'level' || cmd === 'xp') {
     const target = message.mentions.users.first() || message.author;
     const data = levelRepo.getUserLevel(message.guild.id, target.id);
     const needed = levelRepo.xpForNextLevel(data.level);
@@ -277,9 +288,10 @@ async function handlePrefixCommand(message, settings) {
     return true;
   }
 
-  // 11. Menus interativos completos por prefixo para todas as funções principais
+  // 11. Menus interativos completos por prefixo para todas as funções principais (PT-BR & EN)
   const menuRoutes = {
     moderar: { type: 'moderar', perm: PermissionFlagsBits.ModerateMembers, permName: 'Moderar Membros' },
+    moderate: { type: 'moderar', perm: PermissionFlagsBits.ModerateMembers, permName: 'Moderar Membros' },
     mod: { type: 'moderar', perm: PermissionFlagsBits.ModerateMembers, permName: 'Moderar Membros' },
     'modo-lento': { type: 'modo-lento', perm: PermissionFlagsBits.ManageChannels, permName: 'Gerenciar Canais' },
     slowmode: { type: 'modo-lento', perm: PermissionFlagsBits.ManageChannels, permName: 'Gerenciar Canais' },
@@ -288,10 +300,15 @@ async function handlePrefixCommand(message, settings) {
     'bloqueio-geral': { type: 'bloqueio-geral', perm: PermissionFlagsBits.Administrator, permName: 'Administrador' },
     lockdown: { type: 'bloqueio-geral', perm: PermissionFlagsBits.Administrator, permName: 'Administrador' },
     'verificacao-painel': { type: 'verificacao-painel', perm: PermissionFlagsBits.Administrator, permName: 'Administrador' },
+    'verify-panel': { type: 'verificacao-painel', perm: PermissionFlagsBits.Administrator, permName: 'Administrador' },
     verificar: { type: 'verificacao-painel', perm: PermissionFlagsBits.Administrator, permName: 'Administrador' },
+    verify: { type: 'verificacao-painel', perm: PermissionFlagsBits.Administrator, permName: 'Administrador' },
     'painel-cargos': { type: 'painel-cargos', perm: PermissionFlagsBits.Administrator, permName: 'Administrador' },
+    'role-panel': { type: 'painel-cargos', perm: PermissionFlagsBits.Administrator, permName: 'Administrador' },
     cargos: { type: 'painel-cargos', perm: PermissionFlagsBits.Administrator, permName: 'Administrador' },
+    roles: { type: 'painel-cargos', perm: PermissionFlagsBits.Administrator, permName: 'Administrador' },
     sugerir: { type: 'sugerir', perm: null },
+    suggest: { type: 'sugerir', perm: null },
     enquete: { type: 'enquete', perm: null },
     poll: { type: 'enquete', perm: null },
     apostar: { type: 'apostar', perm: null },

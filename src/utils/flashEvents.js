@@ -77,17 +77,17 @@ async function maybeTriggerFlashEvent(message, settings) {
 
       const embed = criarCartao(message.client, {
         cor: 'ouro',
-        rodapeExtra: 'Evento Relâmpago do Zelo!',
+        rodapeExtra: 'Evento Relâmpago • Observatório do Zelo',
       })
         .setAuthor({
-          name: '🎁 O Zelo passou por aqui e deixou um Baú!',
+          name: '🌠 Um Baú Estelar caiu do Observatório!',
           iconURL: message.client.user.displayAvatarURL({ size: 128 }),
         })
         .setDescription(
           [
-            'Opa! Vi que o chat tá super animado e trouxe um presente pra vocês! 💙',
+            'Vi lá do Observatório que essa constelação tá super animada e soltei um baú pra vocês! 💙',
             '',
-            `> 💰 **Prêmio por pessoa:** \`${formatarMoedas(prizePerUser)}\``,
+            `> 🪙 **Prêmio por viajante:** \`${formatarMoedas(prizePerUser)}\``,
             `> 🏃 **Vagas:** \`${maxWinners}/${maxWinners}\``,
           ].join('\n')
         );
@@ -120,10 +120,10 @@ async function maybeTriggerFlashEvent(message, settings) {
 
       const embed = criarCartao(message.client, {
         cor: 'principal',
-        rodapeExtra: 'Primeiro que acertar leva +180 moedas!',
+        rodapeExtra: 'Observatório do Zelo • Primeiro que acertar leva +180 moedas!',
       })
         .setAuthor({
-          name: '⚡ Desafio Relâmpago do Zelo!',
+          name: '⚡ Desafio Estelar do Observatório!',
           iconURL: message.client.user.displayAvatarURL({ size: 128 }),
         })
         .setDescription(

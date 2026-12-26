@@ -12,17 +12,17 @@ function buildMascotView(guild, client) {
   const happyBar = barraProgresso(data.happiness, 100, 10);
   const evoBar = barraProgresso(data.mascot_xp, data.next_level_xp, 10);
 
-  let mood = '😄 Radiante e cheio de energia!';
-  let quote = '"Adoro quando a galera passa por aqui! Tá afim de um desafio?"';
+  let mood = '😄 Radiante sob as estrelas!';
+  let quote = '"Adoro quando a constelação passa aqui no Observatório! Tá afim de um desafio?"';
   let cor = 'sucesso';
 
   if (data.happiness < 45) {
-    mood = '🥺 Meio carente... precisando de carinho';
-    quote = '"Ei, ninguém me deu um petisco hoje ainda..."';
+    mood = '🥺 Meio carente lá na cúpula... precisando de carinho';
+    quote = '"Ei, ninguém subiu ao Observatório pra me dar um biscoito estelar hoje..."';
     cor = 'alerta';
   } else if (data.happiness < 75) {
-    mood = '😊 De boa, vigiando o chat';
-    quote = '"Tudo tranquilo por aqui! Meus óculos estão tinindo."';
+    mood = '🔭 Vigiando o céu e os chats';
+    quote = '"Tudo calmo na constelação! Meus óculos de inventor estão tinindo."';
     cor = 'principal';
   }
 
@@ -33,10 +33,10 @@ function buildMascotView(guild, client) {
 
   const embed = criarCartao(client, {
     cor,
-    rodapeExtra: 'A comunidade inteira evolui o Zelo junta!',
+    rodapeExtra: 'A constelação inteira evolui o Zelo junta!',
   })
     .setAuthor({
-      name: `Cantinho do Zelo • ${guild.name}`,
+      name: `Cúpula do Zelo • ${guild.name}`,
       iconURL: client.user.displayAvatarURL({ size: 128 }),
     })
     .setThumbnail(client.user.displayAvatarURL({ size: 256 }))
@@ -83,7 +83,7 @@ module.exports = {
 
   data: new SlashCommandBuilder()
     .setName('zelo')
-    .setDescription('Visite o cantinho do Zelo para cuidar dele, evoluir o mascote e ver o Resumo da Semana!')
+    .setDescription('Visite a cúpula do Observatório para cuidar do Zelo, evoluir o mascote e ver o Relatório Semanal!')
     .setDMPermission(false),
 
   async execute(interaction, client) {

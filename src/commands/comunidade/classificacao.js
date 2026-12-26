@@ -38,10 +38,10 @@ module.exports = {
 
       const embed = criarCartao(client, {
         cor: 'ouro',
-        rodapeExtra: 'Top 10 Mais Ricos',
+        rodapeExtra: 'Observatório do Zelo • Top 10 Cofres Estelares',
       })
         .setAuthor({
-          name: `Classificação de Moedas • ${interaction.guild.name}`,
+          name: `Hall de Moedas • ${interaction.guild.name}`,
           iconURL: interaction.guild.iconURL({ size: 128 }) || undefined,
         })
         .setDescription(lines.join('\n\n'));
@@ -64,10 +64,10 @@ module.exports = {
 
     const embed = criarCartao(client, {
       cor: 'ouro',
-      rodapeExtra: 'Converse no chat para subir de nível!',
+      rodapeExtra: 'Observatório do Zelo • Converse no chat para brilhar mais alto!',
     })
       .setAuthor({
-        name: `Classificação de Níveis • ${interaction.guild.name}`,
+        name: `Hall das Estrelas (Níveis) • ${interaction.guild.name}`,
         iconURL: interaction.guild.iconURL({ size: 128 }) || undefined,
       })
       .setDescription(lines.join('\n'));

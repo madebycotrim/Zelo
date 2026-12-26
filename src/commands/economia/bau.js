@@ -1,6 +1,5 @@
 const {
   SlashCommandBuilder,
-  EmbedBuilder,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -63,17 +62,17 @@ module.exports = {
 
     const embed = criarCartao(interaction.client, {
       cor: 'ouro',
-      rodapeExtra: 'Vila do Zelo • Clique rápido antes que acabe!',
+      rodapeExtra: 'Observatório do Zelo • Clique rápido antes que acabe!',
     })
       .setAuthor({
-        name: 'Um Baú da Vila apareceu na praça!',
+        name: 'Um Baú Estelar caiu no Observatório!',
         iconURL: interaction.client.user.displayAvatarURL({ size: 128 }),
       })
       .setDescription(
         [
-          `🏡 ${interaction.user} abriu um baú recheado de moedas na praça da **Vila do Zelo**!`,
+          `✨ ${interaction.user} soltou um baú recheado de moedas no **Observatório do Zelo**!`,
           '',
-          `> 🪙 **Prêmio por morador:** \`${formatarMoedas(prizePerUser)}\``,
+          `> 🪙 **Prêmio por viajante:** \`${formatarMoedas(prizePerUser)}\``,
           `> 🏃 **Vagas disponíveis:** \`${maxWinners}/${maxWinners}\``,
         ].join('\n')
       );

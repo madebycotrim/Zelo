@@ -28,26 +28,26 @@ function buildWeeklySummaryPayload(client, guild) {
 
   const embed = criarCartao(client, {
     cor: 'ouro',
-    rodapeExtra: `Semana ${summary.weekKey}`,
+    rodapeExtra: `Observatório do Zelo • Semana ${summary.weekKey}`,
   })
     .setAuthor({
-      name: `Resumo da Semana do Zelo • ${guild.name}`,
+      name: `Relatório Semanal do Observatório • ${guild.name}`,
       iconURL: guild.iconURL({ size: 128 }) || undefined,
     })
     .setDescription(
       [
-        'Olha só como foi a energia da nossa comunidade nesta semana! 💙',
+        'Olha só como nossa constelação brilhou nesta semana! 🔭💙',
         '',
         `💬 **Mensagens trocadas:** \`${summary.totalMessages.toLocaleString('pt-BR')}\``,
-        `👥 **Membros ativos:** \`${summary.activeMembers}\``,
+        `👥 **Viajantes ativos:** \`${summary.activeMembers}\``,
         `🤗 **Carinhos no Zelo:** \`${summary.totalCare}\``,
       ].join('\n')
     )
     .addFields(
-      { name: '🏆 Destaques do Chat', value: topChatText, inline: false },
-      { name: '💙 Maior Cuidador do Zelo', value: topCarerText, inline: true },
+      { name: '🏆 Estrelas do Chat', value: topChatText, inline: false },
+      { name: '💙 Maior Guardião do Zelo', value: topCarerText, inline: true },
       {
-        name: '⭐ Estágio do Zelo',
+        name: '✨ Estágio do Zelo',
         value: `${mascot.stage.title} (Nível \`${mascot.mascot_level}\`)`,
         inline: true,
       }

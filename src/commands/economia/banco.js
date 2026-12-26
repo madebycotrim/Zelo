@@ -14,10 +14,10 @@ function buildBankView(client, guildId, user, isSelf) {
 
   const embed = criarCartao(client, {
     cor: 'ouro',
-    rodapeExtra: 'Vila do Zelo • Ganhe moedas em /diario, /missoes, /monstro e /perguntas',
+    rodapeExtra: 'Observatório do Zelo • Ganhe moedas em /diario, /missoes, /monstro e /perguntas',
   })
     .setAuthor({
-      name: `Tesouro da Vila • ${user.username}`,
+      name: `Cofre Estelar • ${user.username}`,
       iconURL: user.displayAvatarURL({ size: 128 }),
     })
     .setThumbnail(user.displayAvatarURL({ size: 256 }))
@@ -29,7 +29,7 @@ function buildBankView(client, guildId, user, isSelf) {
         inline: true,
       },
       {
-        name: '🏛️ Cofre da Vila',
+        name: '🏛️ Cofre do Observatório',
         value: `\`${formatarMoedas(acc.bank)}\``,
         inline: true,
       },

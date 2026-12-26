@@ -62,6 +62,12 @@ const QUESTIONS = [
     correct: 2,
   },
   {
+    category: 'Observatório do Zelo',
+    question: 'De onde nasceu o Zelo, o guardião do Observatório?',
+    options: ['De um fragmento de estrela-cadente azul-safira', 'De uma caverna vulcânica', 'De um castelo submarino', 'De uma nuvem de algodão'],
+    correct: 0,
+  },
+  {
     category: 'Curiosidades',
     question: 'O que significa a palavra "zelo" na língua portuguesa?',
     options: ['Cuidado e dedicação', 'Pressa e descuido', 'Silêncio total', 'Frio intenso'],
@@ -85,10 +91,10 @@ module.exports = {
 
     const embed = criarCartao(interaction.client, {
       cor: 'principal',
-      rodapeExtra: 'Acerte para ganhar +150 moedas!',
+      rodapeExtra: 'Observatório do Zelo • Acerte para ganhar +150 moedas!',
     })
       .setAuthor({
-        name: `Desafio do Zelo • ${item.category}`,
+        name: `Desafio do Observatório • ${item.category}`,
         iconURL: interaction.client.user.displayAvatarURL({ size: 128 }),
       })
       .setDescription(

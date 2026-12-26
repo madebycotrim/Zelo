@@ -1,6 +1,5 @@
 const {
   SlashCommandBuilder,
-  EmbedBuilder,
   MessageFlags,
 } = require('discord.js');
 const birthdayRepo = require('../../database/repositories/birthdayRepo');
@@ -68,7 +67,7 @@ module.exports = {
       const formatted = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
 
       return interaction.reply({
-        content: `🎂 Anotei na minha agenda! Vou comemorar seu aniversário no dia **${formatted}**!`,
+        content: `🎂 Anotei no mapa estelar do Observatório! Vou comemorar seu aniversário no dia **${formatted}**!`,
         flags: MessageFlags.Ephemeral,
       });
     }
@@ -100,10 +99,10 @@ module.exports = {
 
     const embed = criarCartao(interaction.client, {
       cor: 'ouro',
-      rodapeExtra: 'Cadastre o seu com /aniversario definir',
+      rodapeExtra: 'Observatório do Zelo • Cadastre o seu com /aniversario definir',
     })
       .setAuthor({
-        name: `Agenda de Aniversários • ${interaction.guild.name}`,
+        name: `Calendário Estelar de Aniversários • ${interaction.guild.name}`,
         iconURL: interaction.guild.iconURL({ size: 128 }) || undefined,
       })
       .setDescription(lines.join('\n'));

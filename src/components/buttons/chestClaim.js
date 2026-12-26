@@ -53,11 +53,11 @@ module.exports = {
       .setColor(finished ? 0x2b2d31 : 0xf59e0b)
       .setDescription(
         finished
-          ? `🎁 **Baú esvaziado!**\n\n💰 **Prêmio por pessoa:** \`${chest.prizePerUser.toLocaleString('pt-BR')} moedas\`\n🏆 **Quem garantiu:** ${winnersList}`
+          ? `🌠 **Baú Estelar esvaziado!**\n\n🪙 **Prêmio por viajante:** \`${chest.prizePerUser.toLocaleString('pt-BR')} moedas\`\n🏆 **Quem garantiu:** ${winnersList}`
           : [
-              `<@${chest.hostId}> jogou um baú cheio de moedas no servidor!`,
+              `✨ <@${chest.hostId}> soltou um Baú Estelar cheio de moedas no Observatório!`,
               '',
-              `💰 **Prêmio por pessoa:** \`${chest.prizePerUser.toLocaleString('pt-BR')} moedas\``,
+              `🪙 **Prêmio por viajante:** \`${chest.prizePerUser.toLocaleString('pt-BR')} moedas\``,
               `🏃 **Vagas restantes:** \`${remaining}/${chest.maxWinners}\``,
               `🏆 **Já pegaram:** ${winnersList}`,
             ].join('\n')

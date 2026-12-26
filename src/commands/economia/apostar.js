@@ -1,8 +1,9 @@
-const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const economyRepo = require('../../database/repositories/economyRepo');
 const missionRepo = require('../../database/repositories/missionRepo');
 const zeloShopRepo = require('../../database/repositories/zeloShopRepo');
 const { sendCommandMenu } = require('../../utils/commandMenus');
+const { criarCartao, criarAviso, formatarMoedas, anexarTemaZelo } = require('../../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -26,7 +27,14 @@ module.exports = {
 
     if (acc.wallet < amount) {
       return interaction.reply({
-        content: `❌ Você não tem **${amount.toLocaleString('pt-BR')} moedas** na carteira (saldo atual: **${acc.wallet.toLocaleString('pt-BR')}**).`,
+        embeds: [
+          criarAviso(
+            client,
+            'Saldo insuficiente na carteira',
+            `Você tentou apostar **${formatarMoedas(amount)}**, mas tem **${formatarMoedas(acc.wallet)}** na carteira.`,
+            { dica: 'Use /diario, /missoes ou saque do cofre com /banco sacar!' }
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
     }
@@ -46,26 +54,30 @@ module.exports = {
     );
 
     const luckNote = usedLuck
-      ? '\n🍀 *Seu Amuleto da Sorte brilhou nesta rodada (65% de chance)!*'
+      ? '\n> 🍀 *Seu Amuleto da Estrela-Guia brilhou nesta rodada (65% de chance)!*'
       : '';
 
-    const embed = new EmbedBuilder()
-      .setColor(won ? 0x2ecc71 : 0xe74c3c)
-      .setTitle(won ? '🎰 Uhuuu! Você Ganhou!' : '🎰 Eita... Não foi dessa vez!')
+    const embed = criarCartao(client, {
+      cor: won ? 'sucesso' : 'perigo',
+      rodapeExtra: 'Use /apostar ou /bet sem valor para escolher por botões • Jogue com moderação!',
+    })
+      .setAuthor({
+        name: `Roleta Estelar • ${interaction.user.username}`,
+        iconURL: interaction.user.displayAvatarURL({ size: 128 }),
+      })
+      .setTitle(won ? '🌠 Uhuuu! As Estrelas Brilharam!' : '💫 Eita... Não foi dessa vez!')
       .setDescription(
         (won
-          ? `A sorte brilhou pra você! Ganhou **+${amount.toLocaleString('pt-BR')} moedas** — até eu comemorei aqui!`
-          : `Poxa, escapou por pouco... Você perdeu **-${amount.toLocaleString('pt-BR')} moedas**.`) +
+          ? `A sorte estelar brilhou pra você! Ganhou **+${formatarMoedas(amount)}** — até eu comemorei no Observatório!`
+          : `Poxa, escapou por um cometa... Você perdeu **-${formatarMoedas(amount)}**.`) +
           luckNote
       )
-      .addFields({
-        name: '💵 Carteira Atual',
-        value: `\`${updated.wallet.toLocaleString('pt-BR')} moedas\``,
-        inline: true,
-      })
-      .setFooter({ text: '💙 Zelo • Jogue com responsabilidade!' })
-      .setTimestamp();
+      .addFields(
+        { name: '🎲 Aposta', value: `\`${formatarMoedas(amount)}\``, inline: true },
+        { name: '👝 Carteira Atual', value: `\`${formatarMoedas(updated.wallet)}\``, inline: true }
+      );
 
-    await interaction.reply({ embeds: [embed] });
+    const files = anexarTemaZelo(embed, 'loja');
+    await interaction.reply({ embeds: [embed], files });
   },
 };

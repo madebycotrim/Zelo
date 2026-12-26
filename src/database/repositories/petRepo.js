@@ -3,21 +3,42 @@ const economyRepo = require('./economyRepo');
 const {
   getStageForLevel,
   xpForNextPetLevel,
+  getBondInfo,
+  getBiomeInfo,
+  getActiveCombo,
   PET_SHOP,
+  PET_CLASSES,
+  PET_MATERIALS,
+  PET_WISHES,
 } = require('../../utils/petCatalog');
 
 function clamp(v, min = 0, max = 100) {
   return Math.max(min, Math.min(max, Math.round(v)));
 }
 
+function getDayKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getYesterdayKey(date = new Date()) {
+  const prev = new Date(date.getTime() - 86_400_000);
+  return getDayKey(prev);
+}
+
 function rollAbsenceDiary(row, elapsedMin) {
-  if (row.level < 2 || elapsedMin < 45) return null;
+  if (row.level < 2 || elapsedMin < 120) return null;
+  if (elapsedMin >= 1080) {
+    return `🥺 **${row.name}** sentiu muita saudade enquanto você esteve fora! Que tal um abraço e um lanchinho?`;
+  }
   const events = [
-    { text: `🦋 Enquanto você esteve fora, **${row.name}** perseguiu uma borboleta pelo jardim da **Vila do Zelo**!`, coins: 0 },
-    { text: `🪙 Enquanto você esteve fora, **${row.name}** passeou pela praça da **Vila do Zelo** e achou **+12 moedas**!`, coins: 12 },
-    { text: `🎵 Enquanto você esteve fora, **${row.name}** ficou cantarolando na varanda do chalé esperando você voltar!`, coins: 0 },
-    { text: `🏡 Enquanto você esteve fora, **${row.name}** acenou para os vizinhos da **Vila do Zelo** pela janela!`, coins: 0 },
-    { text: `✨ Enquanto você esteve fora, **${row.name}** contou as luzinhas das casas da **Vila do Zelo**!`, coins: 0 },
+    { text: `🦋 Enquanto você esteve fora, **${row.name}** perseguiu uma faísca estelar pela cúpula do **Observatório do Zelo**!`, coins: 0 },
+    { text: `🪙 Enquanto você esteve fora, **${row.name}** passeou pelo terraço do **Observatório do Zelo** e achou **+18 moedas**!`, coins: 18 },
+    { text: `🎵 Enquanto você esteve fora, **${row.name}** ficou cantarolando na janela da Cabine Estelar esperando você voltar!`, coins: 0 },
+    { text: `🔭 Enquanto você esteve fora, **${row.name}** observou constelações pela luneta do **Observatório do Zelo**!`, coins: 0 },
+    { text: `✨ Enquanto você esteve fora, **${row.name}** guardou um pouquinho de poeira brilhante para quando você voltasse!`, coins: 10 },
   ];
   const pick = events[Math.floor(Math.random() * events.length)];
   if (pick.coins > 0) {
@@ -27,64 +48,59 @@ function rollAbsenceDiary(row, elapsedMin) {
 }
 
 /**
- * Calcula decaimento natural de status desde a última interação (tempo real).
- * Se atingir níveis críticos, o monstrinho hiberna automaticamente para sobreviver (nunca morre!).
- * @param {object} row
+ * Calcula decaimento natural de status em HORAS (ritmo saudável e sem trava de hibernação:
+ * ~20–33h até o piso acolhedor de 8%, modo Dormir recuperando energia e protegendo a fome).
  */
 function applyDecay(row) {
   const now = Date.now();
   const last = row.last_updated_at || now;
   const elapsedMs = Math.max(0, now - last);
 
-  // Já está hibernando: status ficam 100% congelados para proteção até o dono despertar!
+  // Migra suavemente qualquer pet legado que ainda estava marcado como hibernando
   if (row.is_hibernating) {
-    return enrichPet(row);
+    db.prepare('UPDATE user_pets SET is_hibernating = 0, hibernated_at = 0 WHERE user_id = ?').run(row.user_id);
+    row = { ...row, is_hibernating: 0, hibernated_at: 0 };
   }
 
-  // Atualiza em tempo real a cada 8+ segundos
-  if (elapsedMs < 8_000) {
+  if (elapsedMs < 25_000) {
     return enrichPet(row);
   }
 
   const elapsedMin = elapsedMs / 60_000;
+  const elapsedHours = elapsedMs / 3_600_000;
   let { hunger, energy, happiness, hygiene, is_sleeping: sleeping } = row;
-  let isHibernating = 0;
-  let hibernatedAt = row.hibernated_at || 0;
-  const sleepRatePerMin = row.personality === 'dorminhoco' ? 15 : 12; // +2% a +3% a cada 10s!
+
+  const decayMult = row.guardian_class === 'companheiro' ? 0.7 : 1.0;
+  const hygMult = ['planta', 'aquario'].includes(row.equipped_decor) ? 0.8 : 1.0;
+  const moodMult = ['gatinho', 'pelucia'].includes(row.equipped_toy) ? 0.8 : 1.0;
 
   if (sleeping) {
-    energy = clamp(energy + elapsedMin * sleepRatePerMin);
-    hunger = clamp(hunger - elapsedMin * 0.4);
-    hygiene = clamp(hygiene - elapsedMin * 0.2);
-    if (energy >= 100) sleeping = 0;
-  } else {
-    hunger = clamp(hunger - elapsedMin * 1.2);
-    energy = clamp(energy - elapsedMin * 0.9);
-    hygiene = clamp(hygiene - elapsedMin * 0.7);
-    const moodDrop = hunger < 25 || hygiene < 25 ? 1.5 : 0.6;
-    happiness = clamp(happiness - elapsedMin * moodDrop);
-  }
-
-  // Instinto de sobrevivência (🐻❄️): se 2+ status chegarem a ≤ 10% (ou fome ≤ 10% e energia ≤ 15%), hiberna!
-  if (row.level >= 2) {
-    const criticalCount = [hunger, energy, happiness, hygiene].filter((v) => v <= 10).length;
-    if (criticalCount >= 2 || (hunger <= 10 && energy <= 15)) {
-      isHibernating = 1;
+    const sleepRatePerHour = row.personality === 'dorminhoco' ? 60 : 45;
+    energy = clamp(energy + elapsedHours * sleepRatePerHour);
+    hunger = clamp(hunger - elapsedHours * 1.2 * decayMult, 10, 100);
+    hygiene = clamp(hygiene - elapsedHours * 0.6 * decayMult * hygMult, 10, 100);
+    if (energy >= 100) {
       sleeping = 0;
-      hibernatedAt = now;
+      if (row.personality === 'dorminhoco') {
+        happiness = clamp(happiness + 6);
+      }
     }
+  } else {
+    hunger = clamp(hunger - elapsedHours * 5.0 * decayMult, 8, 100);
+    energy = clamp(energy - elapsedHours * 4.0 * decayMult, 8, 100);
+    hygiene = clamp(hygiene - elapsedHours * 3.0 * decayMult * hygMult, 8, 100);
+    const moodDropPerHour = hunger < 25 || hygiene < 25 ? 5.2 : 2.8;
+    happiness = clamp(happiness - elapsedHours * moodDropPerHour * decayMult * moodMult, 8, 100);
   }
 
-  const absenceNote = !isHibernating ? rollAbsenceDiary(row, elapsedMin) : null;
+  const absenceNote = rollAbsenceDiary(row, elapsedMin);
 
-  // Só avança o relógio se algum inteiro mudou (evita perder frações em ticks curtos)
   const changed =
     hunger !== row.hunger ||
     energy !== row.energy ||
     happiness !== row.happiness ||
     hygiene !== row.hygiene ||
-    sleeping !== row.is_sleeping ||
-    isHibernating !== (row.is_hibernating || 0);
+    sleeping !== row.is_sleeping;
 
   if (!changed) {
     return enrichPet(row, absenceNote);
@@ -92,10 +108,9 @@ function applyDecay(row) {
 
   db.prepare(
     `UPDATE user_pets
-     SET hunger = ?, energy = ?, happiness = ?, hygiene = ?, is_sleeping = ?,
-         is_hibernating = ?, hibernated_at = ?, last_updated_at = ?
+     SET hunger = ?, energy = ?, happiness = ?, hygiene = ?, is_sleeping = ?, last_updated_at = ?
      WHERE user_id = ?`
-  ).run(hunger, energy, happiness, hygiene, sleeping, isHibernating, hibernatedAt, now, row.user_id);
+  ).run(hunger, energy, happiness, hygiene, sleeping, now, row.user_id);
 
   return enrichPet(
     {
@@ -105,8 +120,6 @@ function applyDecay(row) {
       happiness,
       hygiene,
       is_sleeping: sleeping,
-      is_hibernating: isHibernating,
-      hibernated_at: hibernatedAt,
       last_updated_at: now,
     },
     absenceNote
@@ -117,15 +130,39 @@ function enrichPet(row, absenceNote = null) {
   if (!row) return null;
   const stage = getStageForLevel(row.level);
   let mood = 'feliz';
-  if (row.is_hibernating) mood = 'hibernando';
-  else if (row.is_sleeping) mood = 'dormindo';
+  if (row.is_sleeping) mood = 'dormindo';
   else if (row.hunger <= 25) mood = 'fome';
   else if (row.energy <= 20) mood = 'sono';
   else if (row.hygiene <= 25) mood = 'sujo';
   else if (row.happiness <= 30) mood = 'triste';
 
+  const bond = getBondInfo(row.bond_xp || 0);
+  const guardianClass = PET_CLASSES[row.guardian_class] || null;
+  const biome = getBiomeInfo(row.equipped_bg);
+  const combo = getActiveCombo(row);
+
+  // Resolve Desejo Atual (auto-gera para Nv. 2+ se estiver vazio)
+  let wishKey = row.current_wish || '';
+  if (row.level >= 2 && !PET_WISHES[wishKey]) {
+    const keys = Object.keys(PET_WISHES);
+    wishKey = keys[Math.floor(Math.random() * keys.length)];
+    db.prepare('UPDATE user_pets SET current_wish = ? WHERE user_id = ?').run(wishKey, row.user_id);
+  }
+  const wish = row.level >= 2 ? PET_WISHES[wishKey] || null : null;
+
   return {
     ...row,
+    bond_xp: row.bond_xp || 0,
+    care_streak: row.care_streak || 0,
+    last_care_day: row.last_care_day || '',
+    guardian_class: row.guardian_class || 'none',
+    current_wish: wishKey,
+    wish,
+    refused_count: row.refused_count || 0,
+    guardianClass,
+    biome,
+    combo,
+    bond,
     stage,
     mood,
     absenceNote,
@@ -143,13 +180,13 @@ function getPet(userId) {
 
 function createPet({ userId, guildId = null, name, gender = 'macho', color = 'azul', personality = 'guardiao' }) {
   const now = Date.now();
+  const today = getDayKey();
   db.prepare(
     `INSERT OR REPLACE INTO user_pets
-      (user_id, last_guild_id, name, gender, color, personality, level, xp, hunger, energy, happiness, hygiene, is_sleeping, equipped_hat, equipped_outfit, equipped_eyewear, equipped_bg, wins, total_care, last_updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, 1, 0, 85, 90, 88, 92, 0, 'none', 'none', 'none', 'quarto', 0, 0, ?)`
-  ).run(userId, guildId, name.slice(0, 24), gender, color, personality, now);
+      (user_id, last_guild_id, name, gender, color, personality, level, xp, hunger, energy, happiness, hygiene, is_sleeping, equipped_hat, equipped_outfit, equipped_eyewear, equipped_bg, wins, total_care, bond_xp, care_streak, last_care_day, guardian_class, last_updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, 1, 0, 85, 90, 88, 92, 0, 'none', 'none', 'none', 'quarto', 0, 0, 10, 1, ?, 'none', ?)`
+  ).run(userId, guildId, name.slice(0, 24), gender, color, personality, today, now);
 
-  // Dá 2 maçãs iniciais de boas-vindas
   addInventoryItem(userId, 'food_maca', 2);
   return getPet(userId);
 }
@@ -164,7 +201,18 @@ function addXpAndStats(userId, deltas = {}) {
   if (!pet) return null;
 
   let xpGain = deltas.xp || 0;
+  let personalityTriggered = null;
   if (pet.personality === 'guardiao' && xpGain > 0) {
+    xpGain = Math.round(xpGain * 1.1);
+    personalityTriggered = 'guardiao';
+  }
+  if (pet.stage.key === 'lendario' && xpGain > 0) {
+    xpGain = Math.round(xpGain * 1.15);
+  }
+  if (pet.combo && xpGain > 0) {
+    xpGain = Math.round(xpGain * 1.15);
+  }
+  if ((pet.equipped_hat === 'mago' || pet.equipped_outfit === 'asas') && xpGain > 0) {
     xpGain = Math.round(xpGain * 1.1);
   }
 
@@ -188,19 +236,76 @@ function addXpAndStats(userId, deltas = {}) {
   const careInc = deltas.careInc ? 1 : 0;
   const winInc = deltas.winInc ? 1 : 0;
 
+  // Vínculo (❤️) & Sequência de Dias (🔥 Streak)
+  let bondXp = pet.bond_xp || 0;
+  let careStreak = pet.care_streak || 0;
+  let lastCareDay = pet.last_care_day || '';
+  let streakAdvanced = false;
+  let bondLeveledUp = false;
+  const oldBondLevel = pet.bond.level;
+
+  if (careInc > 0 || (deltas.bondXp || 0) > 0) {
+    const today = getDayKey();
+    const yesterday = getYesterdayKey();
+    if (lastCareDay !== today) {
+      careStreak = lastCareDay === yesterday ? careStreak + 1 : 1;
+      lastCareDay = today;
+      streakAdvanced = true;
+    }
+    let bGain = deltas.bondXp !== undefined ? deltas.bondXp : 6;
+    if (pet.guardian_class === 'companheiro') bGain = Math.round(bGain * 1.25);
+    if (pet.equipped_bg === 'sakura') bGain = Math.round(bGain * 1.25);
+    if (streakAdvanced) bGain += Math.min(15, careStreak * 2);
+    bondXp += Math.max(0, bGain);
+    if (getBondInfo(bondXp).level > oldBondLevel) {
+      bondLeveledUp = true;
+    }
+  }
+
   db.prepare(
     `UPDATE user_pets
      SET level = ?, xp = ?, hunger = ?, energy = ?, happiness = ?, hygiene = ?,
-         is_sleeping = ?, total_care = total_care + ?, wins = wins + ?, last_updated_at = ?
+         is_sleeping = ?, total_care = total_care + ?, wins = wins + ?,
+         bond_xp = ?, care_streak = ?, last_care_day = ?, last_updated_at = ?
      WHERE user_id = ?`
-  ).run(level, xp, hunger, energy, happiness, hygiene, isSleeping, careInc, winInc, Date.now(), userId);
+  ).run(
+    level,
+    xp,
+    hunger,
+    energy,
+    happiness,
+    hygiene,
+    isSleeping,
+    careInc,
+    winInc,
+    bondXp,
+    careStreak,
+    lastCareDay,
+    Date.now(),
+    userId
+  );
 
   const updated = getPet(userId);
   return {
     pet: updated,
+    xpGain,
     leveledUp,
     evolved: updated.stage.key !== oldStage,
+    hatchedNow: oldStage === 'ovo' && updated.stage.key !== 'ovo',
+    streakAdvanced,
+    bondLeveledUp,
+    personalityTriggered,
   };
+}
+
+function setGuardianClass(userId, classKey) {
+  const pet = getPet(userId);
+  if (!pet) return { ok: false, error: 'Monstrinho não encontrado.' };
+  if (pet.level < 10) return { ok: false, error: 'A Escolha de Classe desbloqueia no **Nível 10 (🛡️ Guardião)**!' };
+  if (!PET_CLASSES[classKey]) return { ok: false, error: 'Classe inválida.' };
+
+  db.prepare('UPDATE user_pets SET guardian_class = ? WHERE user_id = ?').run(classKey, userId);
+  return { ok: true, pet: getPet(userId), cls: PET_CLASSES[classKey] };
 }
 
 function setAppearance(userId, patch = {}) {
@@ -246,6 +351,46 @@ function getInventory(userId) {
     .all(userId);
 }
 
+function getMaterials(userId) {
+  const inv = getInventory(userId);
+  const map = {};
+  for (const key of Object.keys(PET_MATERIALS)) map[key] = 0;
+  for (const row of inv) {
+    if (PET_MATERIALS[row.item_id]) {
+      map[row.item_id] = row.quantity;
+    }
+  }
+  return map;
+}
+
+const consumeMaterialsTx = db.transaction((userId, ingredients) => {
+  for (const [matId, qty] of Object.entries(ingredients)) {
+    const row = db
+      .prepare('SELECT quantity FROM pet_inventory WHERE user_id = ? AND item_id = ?')
+      .get(userId, matId);
+    if (!row || row.quantity < qty) return false;
+  }
+  for (const [matId, qty] of Object.entries(ingredients)) {
+    const row = db
+      .prepare('SELECT quantity FROM pet_inventory WHERE user_id = ? AND item_id = ?')
+      .get(userId, matId);
+    if (row.quantity <= qty) {
+      db.prepare('DELETE FROM pet_inventory WHERE user_id = ? AND item_id = ?').run(userId, matId);
+    } else {
+      db.prepare('UPDATE pet_inventory SET quantity = quantity - ? WHERE user_id = ? AND item_id = ?').run(
+        qty,
+        userId,
+        matId
+      );
+    }
+  }
+  return true;
+});
+
+function consumeMaterials(userId, ingredients) {
+  return consumeMaterialsTx(userId, ingredients);
+}
+
 function hasItem(userId, itemId) {
   const row = db
     .prepare('SELECT quantity FROM pet_inventory WHERE user_id = ? AND item_id = ?')
@@ -287,57 +432,117 @@ function getOwnedCosmetics(userId) {
   const inv = getInventory(userId);
   return inv
     .map((r) => PET_SHOP[r.item_id])
-    .filter((item) => item && item.category !== 'comida');
+    .filter((item) => item && item.category !== 'comida' && !PET_MATERIALS[item.id]);
 }
 
-function wakeFromHibernation(userId) {
-  const row = db.prepare('SELECT * FROM user_pets WHERE user_id = ?').get(userId);
-  if (!row) return null;
+// --- Amizades entre Monstrinhos ---
+function canonicalPair(u1, u2) {
+  return String(u1) < String(u2) ? [String(u1), String(u2)] : [String(u2), String(u1)];
+}
 
-  const now = Date.now();
-  const hoursHibernated = row.hibernated_at ? Math.max(0, Math.round((now - row.hibernated_at) / 3_600_000)) : 0;
-  const hunger = Math.max(row.hunger, 38);
-  const energy = Math.max(row.energy, 48);
-  const happiness = Math.max(row.happiness, 55);
-  const hygiene = Math.max(row.hygiene, 38);
+function getFriendshipLabel(points = 0) {
+  if (points >= 120) return { level: 4, title: 'Melhores Amigos Cósmicos', emoji: '💖' };
+  if (points >= 60) return { level: 3, title: 'Parceiros de Aventura', emoji: '🌟' };
+  if (points >= 25) return { level: 2, title: 'Amigos da Cabine', emoji: '🤝' };
+  return { level: 1, title: 'Conhecidos', emoji: '👋' };
+}
 
+function addPetFriendship(user1, user2, delta = 10) {
+  if (!user1 || !user2 || user1 === user2) return null;
+  const [a, b] = canonicalPair(user1, user2);
   db.prepare(
-    `UPDATE user_pets
-     SET is_hibernating = 0, hibernated_at = 0, is_sleeping = 0,
-         hunger = ?, energy = ?, happiness = ?, hygiene = ?, last_updated_at = ?
-     WHERE user_id = ?`
-  ).run(hunger, energy, happiness, hygiene, now, userId);
-
-  const res = addXpAndStats(userId, { xp: 18, careInc: true });
-  return { ...res, hoursHibernated };
+    `INSERT INTO pet_friendships (user_a, user_b, points, last_interaction)
+     VALUES (?, ?, ?, unixepoch())
+     ON CONFLICT (user_a, user_b)
+     DO UPDATE SET points = points + excluded.points, last_interaction = unixepoch()`
+  ).run(a, b, delta);
+  return getFriendship(user1, user2);
 }
 
-/**
- * Varredura periódica (15 min) para detectar monstrinhos que entraram em hibernação
- * e enviar 1 único aviso carinhoso na DM do dono (sem spam).
- */
-async function scanAndNotifyHibernation(client) {
-  const rows = db
-    .prepare('SELECT * FROM user_pets WHERE level >= 2 AND is_hibernating = 0')
-    .all();
+function getFriendship(user1, user2) {
+  if (!user1 || !user2 || user1 === user2) return null;
+  const [a, b] = canonicalPair(user1, user2);
+  const row = db
+    .prepare('SELECT points, last_interaction FROM pet_friendships WHERE user_a = ? AND user_b = ?')
+    .get(a, b);
+  const points = row?.points || 0;
+  return { points, ...getFriendshipLabel(points) };
+}
 
-  for (const row of rows) {
-    const updated = applyDecay(row);
-    if (updated?.is_hibernating) {
-      try {
-        const user = await client.users.fetch(row.user_id).catch(() => null);
-        if (user) {
-          await user
-            .send(
-              `🐻❄️ **${updated.name}** entrou em **Hibernação**!\n> Como os status ficaram críticos enquanto você estava fora, ele se enrolou na toca quentinha para se proteger (monstrinhos nunca morrem!). Use \`/monstro\` quando puder acordá-lo com carinho.`
-            )
-            .catch(() => {});
-        }
-      } catch {
-        // DM fechada — ignora silenciosamente
-      }
-    }
-  }
+function getPetFriends(userId, limit = 8) {
+  const rows = db
+    .prepare(
+      `SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END AS friend_id,
+              points, last_interaction
+       FROM pet_friendships
+       WHERE user_a = ? OR user_b = ?
+       ORDER BY points DESC
+       LIMIT ?`
+    )
+    .all(userId, userId, userId, limit);
+
+  return rows
+    .map((r) => {
+      const fPet = getPet(r.friend_id);
+      if (!fPet) return null;
+      return {
+        friendId: r.friend_id,
+        petName: fPet.name,
+        level: fPet.level,
+        stage: fPet.stage.title,
+        points: r.points,
+        ...getFriendshipLabel(r.points),
+      };
+    })
+    .filter(Boolean);
+}
+
+// --- Cooldowns Persistentes em SQLite (compartilhados entre Discord e Web!) ---
+let lastPruneAt = 0;
+
+function pruneExpiredCooldowns() {
+  const now = Date.now();
+  if (now - lastPruneAt < 300_000) return;
+  lastPruneAt = now;
+  db.prepare('DELETE FROM pet_cooldowns WHERE expires_at <= ?').run(now);
+}
+
+function getCooldownRemainingMs(userId, action) {
+  pruneExpiredCooldowns();
+  const row = db
+    .prepare('SELECT expires_at FROM pet_cooldowns WHERE user_id = ? AND action = ?')
+    .get(userId, action);
+  if (!row) return 0;
+  return Math.max(0, row.expires_at - Date.now());
+}
+
+function setCooldown(userId, action, durationMs) {
+  const expiresAt = Date.now() + durationMs;
+  db.prepare(
+    `INSERT INTO pet_cooldowns (user_id, action, expires_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT (user_id, action)
+     DO UPDATE SET expires_at = excluded.expires_at`
+  ).run(userId, action, expiresAt);
+}
+
+// --- Desejos & Recusas ---
+function rollNewWish(userId, excludeKey = null) {
+  const pet = getPet(userId);
+  const candidates = Object.keys(PET_WISHES).filter((k) => {
+    if (k === excludeKey) return false;
+    if (k === 'bath' && (pet?.hygiene || 0) >= 85) return false;
+    if (k === 'feed' && (pet?.hunger || 0) >= 90) return false;
+    return true;
+  });
+  const pool = candidates.length ? candidates : Object.keys(PET_WISHES);
+  const nextKey = pool[Math.floor(Math.random() * pool.length)];
+  db.prepare('UPDATE user_pets SET current_wish = ? WHERE user_id = ?').run(nextKey, userId);
+  return PET_WISHES[nextKey];
+}
+
+function incrementRefusedCount(userId) {
+  db.prepare('UPDATE user_pets SET refused_count = COALESCE(refused_count, 0) + 1 WHERE user_id = ?').run(userId);
 }
 
 module.exports = {
@@ -345,13 +550,21 @@ module.exports = {
   createPet,
   updateLastGuild,
   addXpAndStats,
+  setGuardianClass,
   setAppearance,
-  wakeFromHibernation,
-  scanAndNotifyHibernation,
   getInventory,
+  getMaterials,
+  consumeMaterials,
   hasItem,
   addInventoryItem,
   consumeInventoryItem,
   getTopPets,
   getOwnedCosmetics,
+  addPetFriendship,
+  getFriendship,
+  getPetFriends,
+  getCooldownRemainingMs,
+  setCooldown,
+  rollNewWish,
+  incrementRefusedCount,
 };

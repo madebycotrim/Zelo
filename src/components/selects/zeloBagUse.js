@@ -48,7 +48,7 @@ module.exports = {
     } else if (item.key === 'amuleto_sorte') {
       zeloShopRepo.consumeItem(interaction.guildId, interaction.user.id, itemKey);
       zeloShopRepo.addLuckCharge(interaction.guildId, interaction.user.id);
-      feedback = '🍀 **Amuleto da Sorte equipado!** Sua chance de vitória no próximo `/apostar` subiu para **65%**!';
+      feedback = '🍀 **Amuleto da Estrela-Guia equipado!** Sua chance de vitória no próximo `/apostar` subiu para **65%**!';
     } else if (item.key === 'petisco_dourado') {
       zeloShopRepo.consumeItem(interaction.guildId, interaction.user.id, itemKey);
       // Aplica 3x ganho de petisco para subir +24% de felicidade!
@@ -57,17 +57,17 @@ module.exports = {
       const mascot = mascotRepo.interactMascot(interaction.guildId, 'snack');
       missionRepo.markCareDone(interaction.guildId, interaction.user.id);
 
-      const publicEmbed = criarCartao(client, { cor: 'ouro' })
+      const publicEmbed = criarCartao(client, { cor: 'ouro', rodapeExtra: 'Observatório do Zelo' })
         .setAuthor({
-          name: 'Nhac! Petisco Dourado Recebido!',
+          name: 'Nhac! Biscoito Estelar Recebido!',
           iconURL: client.user.displayAvatarURL({ size: 128 }),
         })
         .setDescription(
-          `🍪 ${interaction.user} deu um **Petisco Dourado** pro Zelo!\nMinha felicidade disparou para **${mascot.happiness}%** — obrigado demais!! 💙`
+          `🍪 ${interaction.user} trouxe um **Biscoito Estelar** para o Zelo no Observatório!\nMinha felicidade disparou para **${mascot.happiness}%** — obrigado demais!! 💙`
         );
 
       await interaction.channel.send({ embeds: [publicEmbed] }).catch(() => null);
-      feedback = '🍪 Petisco Dourado entregue! O Zelo agradeceu no chat!';
+      feedback = '🍪 Biscoito Estelar entregue! O Zelo agradeceu no chat!';
     } else if (item.key === 'festa_xp') {
       zeloShopRepo.consumeItem(interaction.guildId, interaction.user.id, itemKey);
       const settings = guildRepo.getSettings(interaction.guildId);
@@ -79,19 +79,19 @@ module.exports = {
 
       const festaEmbed = criarCartao(client, {
         cor: 'ouro',
-        rodapeExtra: 'Aproveitem o chat!',
+        rodapeExtra: 'Observatório do Zelo • Aproveitem o chat!',
       })
         .setAuthor({
-          name: '🌟 FESTA DO ZELO ATIVADA!',
+          name: '🌠 CHUVA DE ESTRELAS ATIVADA!',
           iconURL: client.user.displayAvatarURL({ size: 128 }),
         })
         .setThumbnail(interaction.user.displayAvatarURL({ size: 256 }))
         .setDescription(
           [
-            `🎉 **${interaction.user} ativou a Festa do Zelo!**`,
+            `🌠 **${interaction.user} iluminou o Observatório com uma Chuva de Estrelas!**`,
             '',
             `⚡ **TODO O SERVIDOR** está ganhando **2x XP** em todas as mensagens até <t:${Math.floor(until / 1000)}:R>!`,
-            'Bora movimentar o chat e agradecer quem patrocinou a festa! 💙',
+            'Bora movimentar a constelação e agradecer quem patrocinou o evento! 💙',
           ].join('\n')
         );
 
@@ -99,7 +99,7 @@ module.exports = {
       await interaction.channel
         .send({ embeds: [festaEmbed], files: festaFiles })
         .catch(() => null);
-      feedback = '🌟 **Festa do Zelo ativada!** Todo o servidor está com **2x XP** por 15 minutos!';
+      feedback = '🌠 **Chuva de Estrelas ativada!** Todo o servidor está com **2x XP** por 15 minutos!';
     }
 
     const updatedView = buildShopView(

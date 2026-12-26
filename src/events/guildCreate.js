@@ -41,13 +41,13 @@ module.exports = {
         rodapeExtra: `Prefixo atual: ${prefix} • Tudo configurável sem copiar IDs`,
       })
         .setAuthor({
-          name: `🏡 O Zelo chegou em ${guild.name}!`,
+          name: `🔭 O Zelo chegou em ${guild.name}!`,
           iconURL: client.user.displayAvatarURL({ size: 128 }),
         })
         .setDescription(
           [
-            `${emoji('feliz')} Olá, moradores! Eu sou o **Zelo**, o guardião da **Vila do Zelo**.`,
-            'Estou pronto para proteger, organizar e trazer o universo completo da Vila para a sua comunidade!',
+            `${emoji('feliz')} Olá, viajantes! Eu sou o **Zelo**, guardião do **Observatório do Zelo**.`,
+            'Desci lá das estrelas com meu escudo e óculos de inventor para proteger, organizar e animar a sua constelação!',
           ].join('\n')
         )
         .addFields(
@@ -62,8 +62,8 @@ module.exports = {
             inline: false,
           },
           {
-            name: '3️⃣ Comece na Vila do Zelo',
-            value: `Use \`/monstro\` para adotar seu monstrinho com chalé, termas, praça e feira, e \`/ajuda\` para ver os ${client.commands.size} comandos!`,
+            name: '3️⃣ Comece no Observatório do Zelo',
+            value: `Use \`/monstro\` para chocar seu Ovo Estelar na Cabine Estelar e \`/ajuda\` para explorar os ${client.commands.size} comandos!`,
             inline: false,
           }
         );

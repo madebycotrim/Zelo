@@ -2,12 +2,11 @@ const {
   SlashCommandBuilder,
   PermissionFlagsBits,
   ChannelType,
-  EmbedBuilder,
   MessageFlags,
 } = require('discord.js');
 const { sendLog } = require('../../utils/logger');
 const { sendCommandMenu } = require('../../utils/commandMenus');
-const PERSONA = require('../../utils/persona');
+const { criarCartao, anexarTemaZelo } = require('../../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -61,22 +60,30 @@ module.exports = {
       if (ok) updated += 1;
     }
 
-    const embed = new EmbedBuilder()
-      .setColor(locking ? PERSONA.cores.perigo : PERSONA.cores.sucesso)
+    const embed = criarCartao(client, {
+      cor: locking ? 'perigo' : 'sucesso',
+      rodapeExtra: locking
+        ? 'Use /bloqueio-geral acao:Desativar quando o perigo passar'
+        : 'Canais liberados com sucesso',
+    })
       .setTitle(
         locking
-          ? '🚨 Bloqueio Geral Ativado pelo Zelo'
-          : '🔓 Bloqueio Geral Desativado'
+          ? '🚨 Bloqueio Geral Ativado • Escudo Máximo'
+          : '🔓 Bloqueio Geral Desativado • Tudo Seguro'
+      )
+      .setDescription(
+        locking
+          ? 'Tranquei os canais de texto do servidor para conter qualquer invasão ou spam.'
+          : 'Liberei novamente o envio de mensagens nos canais de texto do servidor.'
       )
       .addFields(
-        { name: 'Administrador', value: `${interaction.user}`, inline: true },
-        { name: 'Canais Afetados', value: `\`${updated}/${textChannels.size}\``, inline: true },
-        { name: 'Motivo', value: reason, inline: false }
-      )
-      .setFooter({ text: PERSONA.rodape })
-      .setTimestamp();
+        { name: '👑 Administrador', value: `${interaction.user}`, inline: true },
+        { name: '📺 Canais Afetados', value: `\`${updated}/${textChannels.size}\``, inline: true },
+        { name: '📝 Motivo', value: reason, inline: false }
+      );
 
-    await interaction.editReply({ embeds: [embed] });
+    const files = anexarTemaZelo(embed, 'guardiao');
+    await interaction.editReply({ embeds: [embed], files });
     await sendLog(interaction.guild, embed);
   },
 };

@@ -4,8 +4,10 @@ const { startBirthdayScheduler } = require('../utils/birthdayManager');
 const { startScheduledMessages } = require('../utils/scheduledManager');
 const { startWeeklySummaryScheduler } = require('../utils/weeklyManager');
 const { startReminderScheduler } = require('../utils/reminderManager');
+const { startSocialAlertsScheduler } = require('../utils/socialAlerts');
+const { initInviteTracker } = require('../utils/inviteTracker');
 const { syncAppEmojis } = require('../utils/emojis');
-const petRepo = require('../database/repositories/petRepo');
+const db = require('../database/db');
 const PERSONA = require('../utils/persona');
 
 module.exports = {
@@ -14,7 +16,7 @@ module.exports = {
 
   async execute(client) {
     console.log(
-      `[ZELO] 💙 ${PERSONA.nome} está de plantão como ${client.user.tag} em ${client.guilds.cache.size} servidor(es)!`
+      `[ZELO] 🔭 ${PERSONA.nome} está de plantão no Observatório como ${client.user.tag} em ${client.guilds.cache.size} servidor(es)!`
     );
 
     await syncAppEmojis(client);
@@ -38,9 +40,21 @@ module.exports = {
     startScheduledMessages(client);
     startWeeklySummaryScheduler(client);
     startReminderScheduler(client);
+    startSocialAlertsScheduler(client);
+    initInviteTracker(client).catch(() => {});
 
-    // Verifica periodicamente (15 min) monstrinhos que atingiram estado crítico e entraram em hibernação
-    setTimeout(() => petRepo.scanAndNotifyHibernation(client).catch(() => {}), 30_000);
-    setInterval(() => petRepo.scanAndNotifyHibernation(client).catch(() => {}), 15 * 60_000);
+    // Sincroniza o status real (Online/Ausente/Não Perturbe/Offline) dos membros no SQLite
+    const upsertPresence = db.prepare(
+      `INSERT INTO user_presences (user_id, status, updated_at)
+       VALUES (?, ?, unixepoch())
+       ON CONFLICT(user_id) DO UPDATE SET status = excluded.status, updated_at = unixepoch()`
+    );
+    for (const guild of client.guilds.cache.values()) {
+      for (const [uid, presence] of guild.presences.cache) {
+        if (presence?.user?.bot) continue;
+        const st = presence?.status === 'invisible' ? 'offline' : presence?.status || 'offline';
+        upsertPresence.run(uid, st);
+      }
+    }
   },
 };

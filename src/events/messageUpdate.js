@@ -1,4 +1,5 @@
 const { Events, EmbedBuilder } = require('discord.js');
+const guildRepo = require('../database/repositories/guildRepo');
 const { sendLog } = require('../utils/logger');
 
 module.exports = {
@@ -7,6 +8,8 @@ module.exports = {
   async execute(oldMessage, newMessage) {
     if (!newMessage.guild) return;
     if (newMessage.author?.bot) return;
+    const settings = guildRepo.getSettings(newMessage.guild.id);
+    if (!settings.log_messages_enabled) return;
 
     const before = oldMessage.content;
     const after = newMessage.content;

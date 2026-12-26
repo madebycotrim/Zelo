@@ -41,8 +41,8 @@ module.exports = {
           ? myMarriage.user2_id
           : myMarriage.user1_id;
 
-      const embed = criarCartao(client, { cor: 'ouro' })
-        .setTitle('💍 Certidão de Casamento')
+      const embed = criarCartao(client, { cor: 'ouro', rodapeExtra: 'Registro Estelar • Observatório do Zelo' })
+        .setTitle('💍 Certidão de União Estelar')
         .setDescription(
           [
             `💖 ${interaction.user} & <@${partnerId}>`,
@@ -85,14 +85,14 @@ module.exports = {
 
     const embed = criarCartao(client, {
       cor: 'ouro',
-      rodapeExtra: `Apenas ${target.username} pode responder`,
+      rodapeExtra: `Observatório do Zelo • Apenas ${target.username} pode responder`,
     })
-      .setTitle('💍 Pedido de Casamento!')
+      .setTitle('💍 Pedido de Casamento sob as Estrelas!')
       .setDescription(
         [
-          `${emoji('festa')} ${interaction.user} se ajoelhou e pediu ${target} em casamento!`,
+          `${emoji('festa')} ${interaction.user} se ajoelhou sob o céu do Observatório e pediu ${target} em casamento!`,
           '',
-          `> **${target.username}**, você aceita casar com **${interaction.user.username}**?`,
+          `> **${target.username}**, você aceita unir sua constelação com **${interaction.user.username}**?`,
         ].join('\n')
       )
       .setThumbnail(target.displayAvatarURL({ size: 256 }));

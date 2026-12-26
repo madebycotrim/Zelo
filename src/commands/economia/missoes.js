@@ -27,30 +27,30 @@ module.exports = {
 
     const embed = criarCartao(client, {
       cor: allDone ? 'sucesso' : 'principal',
-      rodapeExtra: 'Vila do Zelo • Reinicia à meia-noite (Brasília)',
+      rodapeExtra: 'Observatório do Zelo • Reinicia à meia-noite (Brasília)',
     })
       .setAuthor({
-        name: `Quadro de Missões da Vila • ${interaction.user.username}`,
+        name: `Missões do Observatório • ${interaction.user.username}`,
         iconURL: interaction.user.displayAvatarURL({ size: 128 }),
       })
       .setDescription(
         [
-          `📜 **Progresso de hoje:** ${barraProgresso(doneCount, 3, 9)} (\`${doneCount}/3\`)`,
+          `🔭 **Progresso de hoje:** ${barraProgresso(doneCount, 3, 9)} (\`${doneCount}/3\`)`,
           '',
-          `${m1 ? '✅' : '⏳'} **Conversar na praça da Vila**`,
+          `${m1 ? '✅' : '⏳'} **Conversar na constelação**`,
           `> ${barraProgresso(prog.messages_count, 10, 10, false)} \`${prog.messages_count}/10 mensagens\``,
           '',
-          `${m2 ? '✅' : '⏳'} **Movimentar o Tesouro da Vila**`,
+          `${m2 ? '✅' : '⏳'} **Movimentar o Cofre Estelar**`,
           `> Use \`/diario\` ou \`/apostar\` — ${m2 ? '`Concluída`' : '`Pendente`'}`,
           '',
-          `${m3 ? '✅' : '⏳'} **Cuidar da Vila e dos moradores**`,
+          `${m3 ? '✅' : '⏳'} **Cuidar do Zelo e dos viajantes**`,
           `> Interaja no \`/zelo\` ou dê reputação no \`/perfil\` — ${m3 ? '`Concluída`' : '`Pendente`'}`,
         ].join('\n')
       )
       .addFields({
-        name: '🎁 Recompensa da Vila',
+        name: '🎁 Recompensa do Observatório',
         value: prog.claimed
-          ? '🎉 **Resgatada hoje!** Volte amanhã para novas tarefas na Vila.'
+          ? '🎉 **Resgatada hoje!** Volte amanhã para novas missões no Observatório.'
           : 'Complete todas para ganhar **`+400 moedas`** direto na sua bolsa!',
       });
 

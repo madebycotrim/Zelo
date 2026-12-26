@@ -1,4 +1,4 @@
-const { EmbedBuilder, MessageFlags } = require('discord.js');
+const { MessageFlags } = require('discord.js');
 const { activeQuizzes } = require('../../commands/diversao/perguntas');
 const economyRepo = require('../../database/repositories/economyRepo');
 const PERSONA = require('../../utils/persona');

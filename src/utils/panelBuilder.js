@@ -28,24 +28,26 @@ function buildControlPanel(guild, settings, activeTab = 'canais') {
     settings.starboard_channel_id,
   ].filter(Boolean).length;
 
+  const webUrl = `${(process.env.WEB_URL || 'http://localhost:3000').replace(/\/$/, '')}/painel`;
+
   const dicasAba = {
-    canais: '📺 **Aba atual: Canais** — escolha os canais principais nos menus abaixo.',
-    cargos: '🎭 **Aba atual: Cargos** — defina o cargo da Equipe e o Cargo Automático.',
-    sistemas: '⚡ **Aba atual: Proteção e XP** — clique nos botões para ligar ou desligar.',
-    extras: '✨ **Aba atual: Voz e Mural** — configure Salas de Voz Temporárias e Mural de Estrelas.',
+    canais: '📺 **Passo 1 • Canais:** escolha abaixo onde o Zelo envia registros, boas-vindas, sugestões e chamados.',
+    cargos: '🎭 **Passo 2 • Cargos:** defina o cargo da Equipe e o cargo automático de entrada.',
+    sistemas: '🛡️ **Passo 3 • Proteção e XP:** clique nos botões para ligar/desligar ou use ✨ Auto-Configurar.',
+    extras: '✨ **Passo 4 • Voz e Mural:** ative Salas de Voz Temporárias e o Mural de Estrelas ⭐.',
   };
 
   const embed = criarCartao(guild.client, {
     cor: 'principal',
-    rodapeExtra: 'Alterações salvas na hora',
+    rodapeExtra: 'Observatório do Zelo • Alterações salvas na hora',
   })
     .setAuthor({
-      name: `Painel de Controle • ${guild.name}`,
+      name: `Painel do Observatório • ${guild.name}`,
       iconURL: guild.iconURL({ size: 128 }) || undefined,
     })
     .setDescription(
       [
-        `Opa, chefe! Configure tudo por aqui sem precisar copiar nenhum código.`,
+        `🔭 Controle total da sua constelação sem precisar copiar nenhum ID.`,
         '',
         `📊 **Progresso:** ${barraProgresso(configurados, 8, 8)} (\`${configurados}/8\`)  •  ⌨️ **Prefixo:** \`${settings.prefix || '!'}\``,
         dicasAba[activeTab] || dicasAba.canais,
@@ -215,7 +217,12 @@ function buildControlPanel(guild, settings, activeTab = 'canais') {
           .setCustomId('painel_backup')
           .setLabel('Exportar Backup')
           .setEmoji('💾')
-          .setStyle(ButtonStyle.Secondary)
+          .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+          .setLabel('Painel Web')
+          .setEmoji('🌐')
+          .setStyle(ButtonStyle.Link)
+          .setURL(webUrl)
       )
     );
   } else if (activeTab === 'extras') {

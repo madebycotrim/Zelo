@@ -71,9 +71,9 @@ module.exports = {
 
     const embed = criarCartao(client, {
       cor: 'principal',
-      rodapeExtra: 'Prêmio do vencedor: +40 moedas',
+      rodapeExtra: 'Observatório do Zelo • Prêmio do vencedor: +40 moedas',
     })
-      .setTitle(`${emoji('gamer')} Jogo da Velha`)
+      .setTitle(`${emoji('gamer')} Jogo da Velha Estelar`)
       .setDescription(
         [
           `❌ ${interaction.user}  🆚  ⭕ ${oUser}`,

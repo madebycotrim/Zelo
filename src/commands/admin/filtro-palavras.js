@@ -1,10 +1,10 @@
 const {
   SlashCommandBuilder,
   PermissionFlagsBits,
-  EmbedBuilder,
   MessageFlags,
 } = require('discord.js');
 const wordFilterRepo = require('../../database/repositories/wordFilterRepo');
+const { criarCartao, criarSucesso, criarAviso } = require('../../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -49,9 +49,16 @@ module.exports = {
       const word = interaction.options.getString('palavra', true);
       const added = wordFilterRepo.addWord(interaction.guildId, word);
       return interaction.reply({
-        content: added
-          ? `✅ Palavra \`${word.toLowerCase()}\` adicionada ao filtro do AutoMod.`
-          : `⚠️ A palavra \`${word.toLowerCase()}\` já está na lista.`,
+        embeds: [
+          added
+            ? criarSucesso(
+                interaction.client,
+                'Termo Bloqueado no AutoMod',
+                `A palavra \`${word.toLowerCase()}\` agora é apagada automaticamente se aparecer no chat.`,
+                { dica: 'Use /filtro-palavras listar para ver todos os termos ativos.' }
+              )
+            : criarAviso(interaction.client, 'Já está na lista', `O termo \`${word.toLowerCase()}\` já estava bloqueado.`),
+        ],
         flags: MessageFlags.Ephemeral,
       });
     }
@@ -60,24 +67,26 @@ module.exports = {
       const word = interaction.options.getString('palavra', true);
       const removed = wordFilterRepo.removeWord(interaction.guildId, word);
       return interaction.reply({
-        content: removed
-          ? `✅ Palavra \`${word.toLowerCase()}\` removida do filtro.`
-          : `❌ A palavra \`${word.toLowerCase()}\` não estava cadastrada.`,
+        embeds: [
+          removed
+            ? criarSucesso(interaction.client, 'Termo Liberado', `A palavra \`${word.toLowerCase()}\` foi removida do filtro.`)
+            : criarAviso(interaction.client, 'Termo não encontrado', `A palavra \`${word.toLowerCase()}\` não estava cadastrada no filtro.`),
+        ],
         flags: MessageFlags.Ephemeral,
       });
     }
 
     const words = wordFilterRepo.getWords(interaction.guildId);
-    const embed = new EmbedBuilder()
-      .setColor(0xe67e22)
-      .setTitle('🚫 Filtro de Palavras Proibidas')
+    const embed = criarCartao(interaction.client, {
+      cor: 'alerta',
+      rodapeExtra: `Total: ${words.length} termo(s) bloqueado(s) • Também gerenciável no Painel Web`,
+    })
+      .setTitle('🚫 Filtro de Palavras do AutoMod')
       .setDescription(
         words.length > 0
-          ? words.map((w) => `\`${w}\``).join(', ')
-          : 'Nenhuma palavra cadastrada no momento.'
-      )
-      .setFooter({ text: `Total: ${words.length} termo(s)` })
-      .setTimestamp();
+          ? `Mensagens contendo qualquer termo abaixo são apagadas automaticamente:\n\n${words.map((w) => `\`${w}\``).join(' • ')}`
+          : 'Nenhuma palavra cadastrada no momento.\n\n> 💡 Use `/filtro-palavras adicionar palavra:termo` para proteger o chat.'
+      );
 
     await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   },

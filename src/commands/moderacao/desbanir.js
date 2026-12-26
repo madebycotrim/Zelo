@@ -1,12 +1,11 @@
 const {
   SlashCommandBuilder,
   PermissionFlagsBits,
-  EmbedBuilder,
   MessageFlags,
 } = require('discord.js');
 const { sendLog } = require('../../utils/logger');
 const { sendCommandMenu } = require('../../utils/commandMenus');
-const PERSONA = require('../../utils/persona');
+const { criarCartao, criarErro } = require('../../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -42,27 +41,35 @@ module.exports = {
 
     if (!banEntry) {
       return interaction.reply({
-        content: `❌ Nenhum banimento encontrado para o identificador \`${userId}\`.`,
+        embeds: [
+          criarErro(
+            interaction.client,
+            'Banimento não encontrado',
+            `Nenhum usuário banido foi encontrado com o ID \`${userId}\`.`,
+            { dica: 'Confira a lista completa de banidos com foto na aba Membros do Painel Web!' }
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
     }
 
     await interaction.guild.members.unban(userId, reason);
 
-    const embed = new EmbedBuilder()
-      .setColor(PERSONA.cores.sucesso)
-      .setTitle('✅ Usuário Desbanido')
+    const embed = criarCartao(client, {
+      cor: 'sucesso',
+      rodapeExtra: 'Registro salvo automaticamente nos logs da equipe',
+    })
+      .setTitle('🔓 Usuário Desbanido')
+      .setDescription(`O acesso de **${banEntry.user.tag}** ao servidor foi liberado novamente.`)
       .addFields(
         {
-          name: 'Usuário',
+          name: '👤 Usuário',
           value: `${banEntry.user.tag} (\`${banEntry.user.id}\`)`,
           inline: true,
         },
-        { name: 'Moderador', value: `${interaction.user}`, inline: true },
-        { name: 'Motivo', value: reason, inline: false }
-      )
-      .setFooter({ text: PERSONA.rodape })
-      .setTimestamp();
+        { name: '🛡️ Moderador', value: `${interaction.user}`, inline: true },
+        { name: '📝 Motivo', value: reason, inline: false }
+      );
 
     await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     await sendLog(interaction.guild, embed);

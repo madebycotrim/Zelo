@@ -53,13 +53,13 @@ module.exports = {
       }
 
       socialRepo.createMarriage(interaction.guildId, user1Id, user2Id);
-      const embed = criarCartao(client, { cor: 'sucesso' })
-        .setTitle(`${emoji('festa')} 💍 RECÉM-CASADOS!`)
+      const embed = criarCartao(client, { cor: 'sucesso', rodapeExtra: 'Observatório do Zelo • União Estelar' })
+        .setTitle(`${emoji('festa')} 💍 RECÉM-CASADOS SOB AS ESTRELAS!`)
         .setDescription(
           [
-            `💖 Parabéns! <@${user1Id}> e <@${user2Id}> agora estão oficialmente casados no servidor!`,
+            `💖 Parabéns! <@${user1Id}> e <@${user2Id}> agora estão oficialmente casados no céu do Observatório!`,
             '',
-            '> Use `/casar` a qualquer momento para ver a certidão de vocês.',
+            '> Use `/casar` a qualquer momento para ver a certidão estelar de vocês.',
           ].join('\n')
         );
       return interaction.update({ embeds: [embed], components: [] });

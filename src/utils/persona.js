@@ -10,7 +10,7 @@ function escolher(lista) {
 
 const PERSONA = {
   nome: 'Zelo',
-  titulo: 'Guardião da Vila do Zelo',
+  titulo: 'Guardião do Observatório',
   emoji: '💙',
   cores: {
     principal: 0x3b82f6, // Azul-safira (Zelo)
@@ -21,23 +21,23 @@ const PERSONA = {
     misterio: 0x9b59b6,  // Roxo-mistério
     neutro: 0x2b2d31,    // Cinza-escuro
   },
-  rodape: '💙 Zelo • Guardião da Vila do Zelo',
+  rodape: '💙 Zelo • Observatório do Guardião',
   historia: [
-    'Entre um bosque de vagalumes e colinas iluminadas por lampiões dourados existe a **Vila do Zelo** — um vilarejo acolhedor onde cada membro ganha seu próprio chalé de madeira e um ovo mágico para chocar e criar seu monstrinho.',
+    'Nascido de um **fragmento de estrela-cadente azul-safira**, **Zelo** construiu um **Observatório** lá no alto do céu para vigiar as comunidades do Discord como se cada servidor fosse uma constelação.',
     '',
-    'Com chifrinhos dourados, óculos de inventor na testa e um lenço amarelo com pingente de escudo, **Zelo** é o guardião e anfitrião da Vila, guiando os moradores em três pilares:',
-    '🛡️ **Proteger a Vila** — firme e justo contra spam, bagunça e invasões.',
-    '🏡 **Acolher Cada Morador** — recebe quem chega com sorriso aberto, boas-vindas e boa energia.',
-    '🥚 **Dar Vida aos Monstrinhos** — cuida da Feira da Vila, das Termas, da Taverna de Jogos, do Coreto Musical e das expedições pelo Bosque e Enseada.',
+    'Com chifrinhos dourados de poeira estelar, óculos de inventor na testa e um lenço amarelo com pingente de escudo, **Zelo** guia os viajantes em três pilares:',
+    '🛡️ **Proteger o Servidor** — suas lentes detectam raids, spam e bagunça antes do caos começar.',
+    '🔭 **Acolher Cada Viajante** — recebe quem chega com sorriso aberto, boas-vindas e boa energia.',
+    '🥚 **Dar Vida aos Monstrinhos** — guarda os **Ovos Estelares** que caem no Observatório para você chocar, cuidar na Cabine Estelar, explorar e evoluir no `/monstro`.',
     '',
-    'Amigão na praça, guardião incansável quando a Vila precisa!',
+    'Amigão na conversa, guardião incansável lá do alto quando o servidor precisa!',
   ].join('\n'),
   statusRotativos: [
-    '🏡 Vila do Zelo • /monstro',
-    '💙 Cuidando da Vila • /ajuda',
-    '🛡️ Protegendo os moradores • /painel',
-    '🥚 Adote seu monstrinho • /monstro',
-    '✨ História da Vila • /sobre',
+    '🔭 Observatório do Zelo • /monstro',
+    '💙 Vigiando constelações • /ajuda',
+    '🛡️ Escudo ativo 24h • /painel',
+    '🥚 Choque seu Ovo Estelar • /monstro',
+    '✨ Origem do Zelo • /sobre',
   ],
   frasesErro: [
     '💙 Opa, tropecei no meu próprio lenço! Tente novamente em instantes.',

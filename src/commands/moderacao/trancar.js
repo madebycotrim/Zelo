@@ -1,9 +1,9 @@
 const {
   SlashCommandBuilder,
   PermissionFlagsBits,
-  EmbedBuilder,
 } = require('discord.js');
 const { sendLog } = require('../../utils/logger');
+const { criarCartao } = require('../../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -35,31 +35,49 @@ module.exports = {
         SendMessages: null,
       });
 
-      const embed = new EmbedBuilder()
-        .setColor(0x2ecc71)
+      const embed = criarCartao(interaction.client, {
+        cor: 'sucesso',
+        rodapeExtra: 'Use /trancar ou /lock novamente se precisar pausar o chat',
+      })
         .setTitle('🔓 Canal Liberado!')
-        .setDescription(`Tudo certo, pessoal! ${interaction.user} pediu e eu destranquei este canal — podem voltar a conversar!`)
-        .addFields({ name: 'Motivo', value: reason })
-        .setFooter({ text: '💙 Zelo • O Mascote Guardião do Servidor' })
-        .setTimestamp();
+        .setDescription(
+          `Tudo certo, pessoal! ${interaction.user} pediu e eu destranquei este canal — podem voltar a conversar!`
+        )
+        .addFields({ name: '📝 Motivo', value: reason, inline: false });
 
       await interaction.reply({ embeds: [embed] });
-      await sendLog(interaction.guild, embed.addFields({ name: 'Canal', value: `${interaction.channel}` }));
+      const logEmbed = criarCartao(interaction.client, { cor: 'sucesso' })
+        .setTitle('🔓 Canal Liberado')
+        .addFields(
+          { name: '📺 Canal', value: `${interaction.channel}`, inline: true },
+          { name: '🛡️ Moderador', value: `${interaction.user}`, inline: true },
+          { name: '📝 Motivo', value: reason, inline: false }
+        );
+      await sendLog(interaction.guild, logEmbed);
     } else {
       await interaction.channel.permissionOverwrites.edit(everyoneRole, {
         SendMessages: false,
       });
 
-      const embed = new EmbedBuilder()
-        .setColor(0xe74c3c)
+      const embed = criarCartao(interaction.client, {
+        cor: 'perigo',
+        rodapeExtra: 'Use /trancar ou /lock novamente para destrancar',
+      })
         .setTitle('🔒 Canal Trancado')
-        .setDescription(`Pausa no papo por aqui! Trancei este canal a pedido de ${interaction.user}.`)
-        .addFields({ name: 'Motivo', value: reason })
-        .setFooter({ text: '💙 Zelo • O Mascote Guardião do Servidor' })
-        .setTimestamp();
+        .setDescription(
+          `Pausa no papo por aqui! Trancei este canal a pedido de ${interaction.user}.`
+        )
+        .addFields({ name: '📝 Motivo', value: reason, inline: false });
 
       await interaction.reply({ embeds: [embed] });
-      await sendLog(interaction.guild, embed.addFields({ name: 'Canal', value: `${interaction.channel}` }));
+      const logEmbed = criarCartao(interaction.client, { cor: 'perigo' })
+        .setTitle('🔒 Canal Trancado')
+        .addFields(
+          { name: '📺 Canal', value: `${interaction.channel}`, inline: true },
+          { name: '🛡️ Moderador', value: `${interaction.user}`, inline: true },
+          { name: '📝 Motivo', value: reason, inline: false }
+        );
+      await sendLog(interaction.guild, logEmbed);
     }
   },
 };

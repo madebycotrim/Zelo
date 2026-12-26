@@ -1,10 +1,10 @@
 const {
   SlashCommandBuilder,
-  EmbedBuilder,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
 } = require('discord.js');
+const { criarCartao } = require('../../utils/ui');
 
 const WORDS = [
   { word: 'DISCORD', hint: 'Plataforma de comunidades e voz' },
@@ -17,6 +17,9 @@ const WORDS = [
   { word: 'GUITARRA', hint: 'Instrumento musical de cordas' },
   { word: 'MINECRAFT', hint: 'Jogo famoso de blocos' },
   { word: 'UNIVERSO', hint: 'Tudo o que existe no espaço' },
+  { word: 'OBSERVATORIO', hint: 'A casa do Zelo entre as estrelas' },
+  { word: 'CONSTELACAO', hint: 'Conjunto de estrelas ligadas no céu' },
+  { word: 'COMETA', hint: 'Corpo celeste brilhante que deu origem ao Zelo' },
   { word: 'PROGRAMADOR', hint: 'Pessoa que escreve código' },
   { word: 'DIAMANTE', hint: 'Pedra preciosa muito resistente' },
 ];
@@ -33,7 +36,7 @@ const STAGES = [
 
 const activeHangman = new Map();
 
-function buildHangmanEmbed(game, status = 'PLAYING') {
+function buildHangmanEmbed(game, status = 'PLAYING', client = null) {
   const displayWord = game.word
     .split('')
     .map((ch) => (game.guessed.has(ch) || status !== 'PLAYING' ? ch : '_'))
@@ -42,32 +45,33 @@ function buildHangmanEmbed(game, status = 'PLAYING') {
   const triedList =
     game.tried.length > 0 ? game.tried.join(', ') : 'Nenhuma ainda';
 
-  let color = 0x5865f2;
-  let title = '🪢 Jogo da Forca';
-  let footer = `Restam ${6 - game.errors} tentativa(s) • Clique no botão para chutar!`;
+  let cor = 'principal';
+  let title = '🔭 Jogo da Forca Estelar';
+  let footer = `Restam ${6 - game.errors} tentativa(s) • Clique no botão abaixo para chutar`;
 
   if (status === 'WON') {
-    color = 0x57f287;
-    title = '🎉 Jogo da Forca — Vitória!';
-    footer = 'Parabéns! Você acertou a palavra e ganhou +200 moedas!';
+    cor = 'sucesso';
+    title = '🌠 Jogo da Forca — Vitória!';
+    footer = 'Parabéns! Você decifrou a palavra e ganhou +200 moedas!';
   } else if (status === 'LOST') {
-    color = 0xed4245;
-    title = '💀 Jogo da Forca — Fim de Jogo!';
-    footer = `A palavra era: ${game.word}`;
+    cor = 'perigo';
+    title = '💫 Jogo da Forca — Fim de Jogo!';
+    footer = `A palavra era: ${game.word} • Use /forca ou /hangman para jogar de novo`;
   }
 
-  return new EmbedBuilder()
-    .setColor(color)
+  return criarCartao(client, { cor, rodapeExtra: footer })
     .setTitle(title)
     .setDescription(
-      `${STAGES[Math.min(game.errors, 6)]}\n**Palavra:** \`${displayWord}\`\n💡 **Dica:** ${game.hint}`
+      [
+        STAGES[Math.min(game.errors, 6)],
+        `🔤 **Palavra:** \`${displayWord}\``,
+        `💡 **Dica:** ${game.hint}`,
+      ].join('\n')
     )
-    .addFields({
-      name: '🔤 Letras Tentadas',
-      value: `\`${triedList}\``,
-    })
-    .setFooter({ text: footer })
-    .setTimestamp();
+    .addFields(
+      { name: '📜 Letras Tentadas', value: `\`${triedList}\``, inline: true },
+      { name: '❤️ Tentativas Restantes', value: `\`${Math.max(0, 6 - game.errors)}/6\``, inline: true }
+    );
 }
 
 module.exports = {
@@ -99,7 +103,7 @@ module.exports = {
     );
 
     const sent = await interaction.reply({
-      embeds: [buildHangmanEmbed(game, 'PLAYING')],
+      embeds: [buildHangmanEmbed(game, 'PLAYING', interaction.client)],
       components: [row],
       fetchReply: true,
     });

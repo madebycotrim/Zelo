@@ -4,6 +4,7 @@ const { criarCartao, medalhaPosicao } = require('../../utils/ui');
 const {
   buildAdoptPayload,
   buildPetPayload,
+  buildPetProfilePayload,
   buildPetHelpPayload,
   startLiveSync,
 } = require('../../utils/petUI');
@@ -13,38 +14,49 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('monstro')
     .setDescription('Crie, vista e cuide do seu monstrinho animado (servidor e DM)!')
-    .addStringOption((opt) =>
-      opt
-        .setName('acao')
-        .setDescription('Opcional: ver guia de funções, ranking ou abrir no privado.')
-        .addChoices(
-          { name: '📖 Ajuda (ver todas as funções)', value: 'ajuda' },
-          { name: '🏆 Ranking Global de Monstrinhos', value: 'ranking' },
-          { name: '📩 Enviar no Privado (DM)', value: 'privado' }
+    .addSubcommand((sub) =>
+      sub
+        .setName('abrir')
+        .setDescription('Abre seu monstrinho ou visita o de outro membro')
+        .addUserOption((opt) =>
+          opt
+            .setName('usuario')
+            .setDescription('Opcional: visite o monstrinho de outro membro para carinho, co-op ou duelo')
+            .setRequired(false)
         )
-        .setRequired(false)
     )
-    .addUserOption((opt) =>
-      opt
-        .setName('usuario')
-        .setDescription('Visite o monstrinho de outro membro para fazer carinho ou duelar')
-        .setRequired(false)
+    .addSubcommand((sub) =>
+      sub
+        .setName('perfil')
+        .setDescription('Veja a ficha completa, conquistas, truques, amigos e classe do monstrinho')
+        .addUserOption((opt) =>
+          opt
+            .setName('usuario')
+            .setDescription('Opcional: ver o perfil do monstrinho de outro membro')
+            .setRequired(false)
+        )
+    )
+    .addSubcommand((sub) =>
+      sub.setName('ranking').setDescription('Ver o Top 10 global de monstrinhos')
+    )
+    .addSubcommand((sub) =>
+      sub.setName('ajuda').setDescription('Ver o guia completo de todas as funções do monstrinho')
     ),
 
   async execute(interaction, client) {
-    const acao = interaction.options.getString('acao');
+    const sub = interaction.options.getSubcommand(false) || 'abrir';
     const isDM = !interaction.guild;
 
-    if (acao === 'ajuda') {
+    if (sub === 'ajuda') {
       const help = buildPetHelpPayload(client, interaction.user.id, isDM);
       return interaction.reply({ ...help, flags: MessageFlags.Ephemeral });
     }
 
-    if (acao === 'ranking') {
+    if (sub === 'ranking') {
       const top = petRepo.getTopPets(10);
       const lines = top.map(
         (p, i) =>
-          `${medalhaPosicao(i + 1)} **${p.name}** (${p.stage.title}) — \`Nv.${p.level}\` • 🏆 \`${p.wins}\` vitórias • <@${p.user_id}>`
+          `${medalhaPosicao(i + 1)} **${p.name}** (${p.stage.title}) — \`Nv.${p.level}\` • 🏆 \`${p.wins}\` • 🔥 \`${p.care_streak || 0}d\` • <@${p.user_id}>`
       );
       const embed = criarCartao(client, { cor: 'ouro' })
         .setTitle('🏆 Ranking Global de Monstrinhos')
@@ -52,46 +64,34 @@ module.exports = {
       return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     }
 
-    if (acao === 'privado') {
-      const myPet = petRepo.getPet(interaction.user.id);
-      if (!myPet) {
+    if (sub === 'perfil') {
+      const targetUser = interaction.options.getUser('usuario') || interaction.user;
+      const isSelf = targetUser.id === interaction.user.id;
+      const pet = petRepo.getPet(targetUser.id);
+      if (!pet) {
         return interaction.reply({
-          content: '🥚 Você ainda não tem um monstrinho! Use `/monstro` primeiro para adotar o seu.',
+          content: isSelf
+            ? '🥚 Você ainda não adotou um monstrinho! Use `/monstro abrir` primeiro.'
+            : `🥚 **${targetUser.username}** ainda não adotou um monstrinho!`,
           flags: MessageFlags.Ephemeral,
         });
       }
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      try {
-        const dmPayload = buildPetPayload(client, interaction.user, myPet, {
-          viewerId: interaction.user.id,
-          action: myPet.is_sleeping ? 'sleep' : 'idle',
-          notice: '📩 Modo Privado ativado! Cuide do seu monstrinho por aqui quando quiser.',
-          isDM: true,
-        });
-        await interaction.user.send(dmPayload);
-        return interaction.editReply({
-          content: '📩 Enviei o painel interativo do seu monstrinho na sua **DM**!',
-        });
-      } catch {
-        return interaction.editReply({
-          content: '❌ Não consegui enviar DM. Ative "Permitir mensagens diretas de membros do servidor" no Discord.',
-        });
-      }
+      await interaction.deferReply({ flags: isSelf ? MessageFlags.Ephemeral : undefined });
+      return interaction.editReply(buildPetProfilePayload(client, targetUser, pet, isSelf));
     }
 
+    // Subcomando 'abrir' (padrão)
     const targetUser = interaction.options.getUser('usuario') || interaction.user;
     const isSelf = targetUser.id === interaction.user.id;
     const pet = petRepo.getPet(targetUser.id);
 
-    // Antes de adotar: aparece como Zelo guiando a adoção!
     if (!pet) {
       await interaction.deferReply();
       if (!isSelf) {
         return interaction.editReply({
-          content: `🥚 **${targetUser.username}** ainda não adotou um monstrinho! Avise para usar \`/monstro\`.`,
+          content: `🥚 **${targetUser.username}** ainda não adotou um monstrinho! Avise para usar \`/monstro abrir\`.`,
         });
       }
-
       const payload = buildAdoptPayload(client, interaction.user);
       return interaction.editReply(payload);
     }
@@ -106,7 +106,6 @@ module.exports = {
       isDM,
     });
 
-    // No servidor: envia com o NOME e FOTO PIXEL-ART do próprio monstro via Webhook!
     if (!isDM && interaction.channel) {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const webhookMsg = await sendPetAsWebhook({
@@ -124,7 +123,6 @@ module.exports = {
         return webhookMsg;
       }
 
-      // Fallback se o servidor não deu permissão "Gerenciar Webhooks" ao Zelo
       const fallbackMsg = await interaction.channel.send(payload).catch(() => null);
       if (fallbackMsg) {
         await interaction.deleteReply().catch(() => {});
@@ -136,7 +134,6 @@ module.exports = {
       return interaction.editReply(payload);
     }
 
-    // Na DM: o Discord não suporta webhooks, então responde normalmente pelo Zelo
     await interaction.deferReply();
     const sentMsg = await interaction.editReply(payload);
     if (isSelf) {

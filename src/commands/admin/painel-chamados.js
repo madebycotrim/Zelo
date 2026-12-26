@@ -1,7 +1,6 @@
 const {
   SlashCommandBuilder,
   PermissionFlagsBits,
-  EmbedBuilder,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -41,11 +40,11 @@ module.exports = {
     const targetChannel =
       interaction.options.getChannel('canal') || interaction.channel;
     const titulo =
-      interaction.options.getString('titulo') || '🎫 Central de Atendimento do Zelo';
+      interaction.options.getString('titulo') || '🎫 Central de Atendimento • Observatório do Zelo';
     const descricao =
       interaction.options.getString('descricao') ||
       [
-        'Precisa de ajuda, quer tirar uma dúvida ou falar com a equipe em particular?',
+        'Precisa de ajuda, quer tirar uma dúvida ou falar com os guardiões da equipe em particular?',
         'Clique em **Abrir Chamado** abaixo que eu preparo uma sala privada pra você!',
         '',
         '> 📌 **Dicas para um atendimento mais rápido:**',
@@ -56,7 +55,7 @@ module.exports = {
 
     const embed = criarCartao(interaction.client, {
       cor: 'principal',
-      rodapeExtra: 'Atendimento Privado',
+      rodapeExtra: 'Observatório do Zelo • Atendimento Privado',
     })
       .setAuthor({
         name: `${interaction.guild.name} • Suporte`,

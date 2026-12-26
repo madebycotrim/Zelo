@@ -44,7 +44,7 @@ module.exports = {
       interaction.options.getChannel('canal') || interaction.channel;
     const description =
       interaction.options.getString('descricao') ||
-      `Oba! Bem-vindo(a) ao **${interaction.guild.name}**!\nEu sou o **Zelo**, o guardião daqui — clique no botão **Verificar-se ✅** abaixo para concordar com as regras e eu já abro as portas do servidor pra você!`;
+      `Oba! Bem-vindo(a) à constelação **${interaction.guild.name}**!\nEu sou o **Zelo**, guardião do Observatório — clique em **Verificar-se ✅** abaixo para concordar com as regras e liberar seu acesso!`;
 
     const botMember = interaction.guild.members.me;
     if (
@@ -61,10 +61,10 @@ module.exports = {
 
     const embed = criarCartao(interaction.client, {
       cor: 'sucesso',
-      rodapeExtra: 'Verificação rápida e segura',
+      rodapeExtra: 'Observatório do Zelo • Verificação segura',
     })
       .setAuthor({
-        name: `${interaction.guild.name} • Portaria do Zelo`,
+        name: `${interaction.guild.name} • Portal do Observatório`,
         iconURL: interaction.guild.iconURL({ size: 128 }) || undefined,
       })
       .setTitle('✅ Verificação de Membro')

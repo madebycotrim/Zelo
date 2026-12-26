@@ -56,10 +56,10 @@ module.exports = {
 
     const embed = criarCartao(client, {
       cor: isMuted ? 'alerta' : 'perigo',
-      rodapeExtra: 'Todas as punições exigem motivo',
+      rodapeExtra: 'Observatório do Zelo • Todas as punições exigem motivo',
     })
       .setAuthor({
-        name: `Ficha de Moderação • ${targetUser.tag}`,
+        name: `Radar de Moderação • ${targetUser.tag}`,
         iconURL: targetUser.displayAvatarURL({ size: 128 }),
       })
       .setThumbnail(targetUser.displayAvatarURL({ size: 256 }))

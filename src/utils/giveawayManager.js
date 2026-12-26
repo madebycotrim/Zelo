@@ -58,9 +58,9 @@ function buildGiveawayEmbed(giveaway, entriesCount, winnerIds = null) {
   const ended = Boolean(giveaway.ended || winnerIds !== null);
 
   const embed = new EmbedBuilder()
-    .setColor(ended ? 0x2b2d31 : 0xf1c40f)
-    .setTitle(`🎉 ${giveaway.prize}`)
-    .setFooter({ text: `ID do Sorteio: #${giveaway.id}` })
+    .setColor(ended ? 0x2b2d31 : 0xfacc15)
+    .setTitle(`🌠 ${giveaway.prize}`)
+    .setFooter({ text: `Observatório do Zelo • Sorteio #${giveaway.id}` })
     .setTimestamp(giveaway.ends_at);
 
   if (ended) {
@@ -135,11 +135,11 @@ async function endGiveaway(client, giveaway) {
     if (winners.length > 0) {
       const mentions = winners.map((id) => `<@${id}>`).join(', ');
       await channel.send({
-        content: `🎉 Uhuuu! Parabéns ${mentions}! Eu sorteei com todo carinho e vocês levaram **${giveaway.prize}**!`,
+        content: `🌠 As estrelas sorriram! Parabéns ${mentions}, vocês levaram **${giveaway.prize}** no sorteio do Observatório!`,
       });
     } else {
       await channel.send({
-        content: `💙 Poxa, o sorteio **${giveaway.prize}** acabou sem participantes suficientes... fica pra próxima!`,
+        content: `🔭 O sorteio **${giveaway.prize}** encerrou sem participantes suficientes... fica para a próxima constelação!`,
       });
     }
   } catch (error) {

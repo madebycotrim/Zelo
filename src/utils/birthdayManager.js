@@ -1,7 +1,5 @@
-const { EmbedBuilder } = require('discord.js');
 const birthdayRepo = require('../database/repositories/birthdayRepo');
 const guildRepo = require('../database/repositories/guildRepo');
-const PERSONA = require('./persona');
 const { criarCartao, anexarTemaZelo } = require('./ui');
 
 let started = false;
@@ -33,10 +31,10 @@ function startBirthdayScheduler(client) {
           .catch(() => null);
         if (!channel || !channel.isTextBased()) continue;
 
-        const embed = criarCartao(client, { cor: 'ouro' })
-          .setTitle('🎂 Parabéns! Hoje tem festa no servidor!')
+        const embed = criarCartao(client, { cor: 'ouro', rodapeExtra: 'Aniversário Estelar • Observatório do Zelo' })
+          .setTitle('🎂 Uma estrela está brilhando mais forte hoje!')
           .setDescription(
-            `Oba!! Hoje é aniversário de <@${entry.user_id}>! 🎉\nO **Zelo** deseja um dia incrível, cheio de alegria e boas vitórias! Deixe seus parabéns no chat!`
+            `Oba!! Hoje é aniversário de <@${entry.user_id}>! 🌠\nO **Zelo** avistou essa data lá do Observatório e deseja um ciclo incrível, cheio de alegrias e conquistas! Deixe seus parabéns no chat!`
           );
 
         const files = anexarTemaZelo(embed, 'festeiro');

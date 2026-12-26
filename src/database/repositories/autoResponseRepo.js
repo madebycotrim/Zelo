@@ -1,14 +1,14 @@
 const db = require('../db');
 
-function setResponse(guildId, trigger, response) {
+function setResponse(guildId, trigger, response, asEmbed = 0) {
   const key = trigger.trim().toLowerCase();
   if (!key) return false;
   db.prepare(
-    `INSERT INTO auto_responses (guild_id, trigger_text, response_text)
-     VALUES (?, ?, ?)
+    `INSERT INTO auto_responses (guild_id, trigger_text, response_text, as_embed)
+     VALUES (?, ?, ?, ?)
      ON CONFLICT (guild_id, trigger_text)
-     DO UPDATE SET response_text = excluded.response_text`
-  ).run(guildId, key, response.trim());
+     DO UPDATE SET response_text = excluded.response_text, as_embed = excluded.as_embed`
+  ).run(guildId, key, response.trim(), asEmbed ? 1 : 0);
   return true;
 }
 

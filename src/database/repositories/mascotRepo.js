@@ -11,24 +11,24 @@ function xpForNextMascotLevel(level) {
 function getEvolutionStage(level) {
   if (level >= 10) {
     return {
-      title: '👑 Zelo Lendário',
+      title: '👑 Zelo Constelação Lendária',
       dailyBonusPct: 30,
     };
   }
   if (level >= 6) {
     return {
-      title: '⭐ Zelo Guardião',
+      title: '🛡️ Zelo Guardião Celeste',
       dailyBonusPct: 20,
     };
   }
   if (level >= 3) {
     return {
-      title: '🛡️ Zelo Aprendiz',
+      title: '🔭 Zelo Observador',
       dailyBonusPct: 10,
     };
   }
   return {
-    title: '💙 Zelo Curioso',
+    title: '✨ Zelo Faísca Estelar',
     dailyBonusPct: 0,
   };
 }

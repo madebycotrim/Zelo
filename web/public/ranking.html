@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Ranking do Servidor — Observatório do Zelo</title>
+  <link rel="icon" href="/assets/observatorio-do-zelo-icone.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,SOFT,wght@9..144,30..50,600;9..144,30..50,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/observatory.css" />
+  <link rel="stylesheet" href="/css/portal.css" />
+</head>
+<body>
+  <div class="site-shell">
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a href="/" class="brand">
+          <img src="/assets/observatorio-do-zelo-icone.jpg" alt="Zelo" />
+          <strong>Observatório do Zelo</strong>
+        </a>
+        <nav class="nav-links" aria-label="Navegação do Ranking">
+          <a href="/">Início</a>
+          <a href="/cabine">Minha Cabine</a>
+          <a href="/status">Status</a>
+          <a href="/painel">Painel Web</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap portal-main">
+      <section class="portal-hero">
+        <div class="portal-hero-id">
+          <img id="rank-guild-icon" class="portal-avatar" src="/assets/observatorio-do-zelo-icone.jpg" alt="Ícone do servidor" />
+          <div>
+            <div class="portal-kicker">Ranking Público Oficial • Observatório do Zelo</div>
+            <h1 id="rank-guild-name" class="portal-title">Carregando ranking...</h1>
+            <p id="rank-guild-desc" class="portal-sub"></p>
+          </div>
+        </div>
+        <div>
+          <button id="copy-rank-link" type="button" class="btn btn-gold btn-sm">🔗 Copiar link do Ranking</button>
+        </div>
+      </section>
+
+      <div class="portal-tip-bar" style="margin-bottom:20px;">
+        💡 <strong>Como subir no ranking:</strong> converse nos canais para ganhar XP, use <code>/diario</code> e <code>/missoes</code> para juntar moedas e cuide do seu mascote com <code>/monstro</code>!
+      </div>
+
+      <div class="rank-toolbar">
+        <div class="rank-tabs" role="tablist" aria-label="Tipo de Ranking" style="margin-bottom:0;">
+          <button type="button" class="btn btn-gold btn-sm" data-rank-tab="levels" role="tab" aria-selected="true">⭐ Top Níveis (XP)</button>
+          <button type="button" class="btn btn-line btn-sm" data-rank-tab="rich" role="tab" aria-selected="false">🪙 Top Moedas</button>
+          <button type="button" class="btn btn-line btn-sm" data-rank-tab="pets" role="tab" aria-selected="false">🥚 Top Monstrinhos</button>
+        </div>
+        <div class="portal-field" style="min-width:240px;">
+          <label for="rank-search" class="skip-link">Buscar nome no ranking</label>
+          <input id="rank-search" type="search" placeholder="🔍 Encontre seu nome no ranking..." />
+        </div>
+      </div>
+
+      <section id="rank-podium" class="rank-podium" aria-label="Top 3 do servidor"></section>
+
+      <div class="portal-card">
+        <div tabindex="0" role="region" aria-labelledby="rank-table-caption" class="portal-table-wrap">
+          <table class="portal-table">
+            <caption id="rank-table-caption" class="skip-link">Classificação do servidor</caption>
+            <thead id="rank-thead"></thead>
+            <tbody id="rank-tbody">
+              <tr><td>Carregando classificação...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <footer class="wrap site-footer">
+      <div class="brand">
+        <img src="/assets/observatorio-do-zelo-icone.jpg" alt="Zelo" style="width:28px;height:28px;border-radius:8px;" />
+        <span><strong>Observatório do Zelo</strong> — Ranking Público</span>
+      </div>
+      <div class="footer-links">
+        <a href="/">Início</a>
+        <a href="/cabine">Minha Cabine</a>
+        <a href="/status">Status</a>
+      </div>
+    </footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/js/ranking.js"></script>
+</body>
+</html>

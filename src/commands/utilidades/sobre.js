@@ -17,6 +17,7 @@ module.exports = {
 
   async execute(interaction, client) {
     const wsPing = Math.round(client.ws.ping);
+    const webUrl = (process.env.WEB_URL || 'http://localhost:3000').replace(/\/$/, '');
 
     const embed = criarCartao(client, { cor: 'principal' })
       .setAuthor({
@@ -26,7 +27,7 @@ module.exports = {
       .setThumbnail(client.user.displayAvatarURL({ size: 256 }))
       .setDescription(PERSONA.historia)
       .addFields(
-        { name: '🧠 Comandos', value: `\`${client.commands.size}\` em PT-BR`, inline: true },
+        { name: '🧠 Comandos', value: `\`${client.commands.size}\` (PT-BR & EN)`, inline: true },
         { name: '🏰 Servidores', value: `\`${client.guilds.cache.size}\``, inline: true },
         {
           name: '📡 Status',
@@ -34,8 +35,18 @@ module.exports = {
           inline: true,
         },
         {
-          name: '🏡 Comece na Vila do Zelo',
-          value: '`/monstro` Adotar seu monstrinho  •  `/missoes` Missões diárias  •  `/ajuda` Ver todos os comandos',
+          name: '🔭 Comece no Observatório do Zelo',
+          value: [
+            '> 🥚 `/monstro` · `/pet` — Chocar seu Ovo Estelar',
+            '> 📜 `/missoes` · `/missions` — Missões diárias (+400 moedas)',
+            '> 🔐 `/privacidade` · `/privacy` — Seus dados (LGPD)',
+            '> 📖 `/ajuda` · `/help` — Todos os comandos em PT-BR & EN',
+          ].join('\n'),
+          inline: false,
+        },
+        {
+          name: '🌐 Site, Cabine & Painel Web',
+          value: `[Observatório](${webUrl}) • [Minha Cabine](${webUrl}/cabine) • [Painel Web](${webUrl}/painel) • [Status](${webUrl}/status)`,
           inline: false,
         }
       );

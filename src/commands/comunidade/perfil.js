@@ -3,11 +3,13 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
+  AttachmentBuilder,
 } = require('discord.js');
 const profileRepo = require('../../database/repositories/profileRepo');
 const levelRepo = require('../../database/repositories/levelRepo');
 const economyRepo = require('../../database/repositories/economyRepo');
 const infractionRepo = require('../../database/repositories/infractionRepo');
+const { renderRankCard } = require('../../utils/rankCard');
 const {
   criarCartao,
   barraProgresso,
@@ -64,10 +66,10 @@ module.exports = {
 
     const embed = criarCartao(client, {
       cor: 'principal',
-      rodapeExtra: `${interaction.guild.name}`,
+      rodapeExtra: `Observatório do Zelo • ${interaction.guild.name}`,
     })
       .setAuthor({
-        name: `Cartão de ${member?.displayName || user.username}`,
+        name: `Cartão Estelar • ${member?.displayName || user.username}`,
         iconURL: user.displayAvatarURL({ size: 128 }),
       })
       .setThumbnail(user.displayAvatarURL({ size: 256 }))
@@ -121,8 +123,35 @@ module.exports = {
       );
     }
 
+    const files = [];
+    try {
+      const accentHex =
+        profile.equipped_color ||
+        (member?.displayHexColor && member.displayHexColor !== '#000000'
+          ? member.displayHexColor
+          : '#e8be6b');
+      const pngBuffer = await renderRankCard({
+        username: member?.displayName || user.username,
+        title: profile.equipped_title || 'Observador das Estrelas',
+        avatarUrl: user.displayAvatarURL({ extension: 'png', size: 256 }),
+        rank: rankPos,
+        level: levelData.level,
+        xp: levelData.xp,
+        neededXp,
+        totalCoins,
+        reputation: profile.reputation,
+        messages: levelData.total_messages,
+        accentHex,
+      });
+      files.push(new AttachmentBuilder(pngBuffer, { name: 'cartao-perfil.png' }));
+      embed.setImage('attachment://cartao-perfil.png');
+    } catch {
+      // se o renderizador falhar, mantém o cartão em texto normalmente
+    }
+
     await interaction.reply({
       embeds: [embed],
+      files,
       components: row.components.length > 0 ? [row] : [],
     });
   },

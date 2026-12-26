@@ -1,5 +1,6 @@
 const { EmbedBuilder, MessageFlags } = require('discord.js');
 const infractionRepo = require('../../database/repositories/infractionRepo');
+const { checkWarnEscalation, getWarnRules } = require('../../utils/warnEscalation');
 const { sendLog } = require('../../utils/logger');
 const PERSONA = require('../../utils/persona');
 
@@ -159,32 +160,40 @@ module.exports = {
       duration: config.duration,
     });
 
-    // Escalonamento automático: ao atingir 3 avisos, aplica silenciamento preventivo de 30m!
+    // Escalonamento automático configurável pelo Painel Web (fallback: 3 avisos -> 30m)
     let escalationNote = '';
-    if (action === 'warn') {
-      const allInfractions = infractionRepo.getUserInfractions(
-        interaction.guildId,
-        targetUserId,
-        50
-      );
-      const warnCount = allInfractions.filter((i) => i.type === 'WARN').length;
+    if (action === 'warn' && targetMember) {
+      const customRules = getWarnRules(interaction.guildId);
+      if (customRules.length > 0) {
+        const res = await checkWarnEscalation(interaction.guild, targetMember);
+        if (res && res.applied) {
+          escalationNote = `\n⚡ **Escalonamento Automático:** Ao atingir **${res.totalWarns} aviso(s)**, apliquei **${res.actionLabel}** automaticamente!`;
+        }
+      } else {
+        const allInfractions = infractionRepo.getUserInfractions(
+          interaction.guildId,
+          targetUserId,
+          50
+        );
+        const warnCount = allInfractions.filter((i) => i.type === 'WARN').length;
 
-      if (warnCount === 3 && targetMember?.moderatable) {
-        await targetMember
-          .timeout(30 * 60 * 1000, 'Escalonamento automático do Zelo: 3º Aviso')
-          .catch(() => null);
-        infractionRepo.createInfraction({
-          guildId: interaction.guildId,
-          userId: targetUserId,
-          moderatorId: interaction.client.user.id,
-          type: 'TIMEOUT',
-          reason: 'Escalonamento automático: atingiu 3 avisos no servidor',
-          duration: '30 minutos',
-        });
-        escalationNote =
-          '\n⚡ **Escalonamento Automático:** Como este foi o **3º Aviso**, apliquei **Silenciamento de 30 minutos** automaticamente!';
-      } else if (warnCount >= 5) {
-        escalationNote = `\n🚨 **Atenção:** Este membro já acumula **${warnCount} avisos** — considere expulsão ou banimento.`;
+        if (warnCount === 3 && targetMember?.moderatable) {
+          await targetMember
+            .timeout(30 * 60 * 1000, 'Escalonamento automático do Zelo: 3º Aviso')
+            .catch(() => null);
+          infractionRepo.createInfraction({
+            guildId: interaction.guildId,
+            userId: targetUserId,
+            moderatorId: interaction.client.user.id,
+            type: 'TIMEOUT',
+            reason: 'Escalonamento automático: atingiu 3 avisos no servidor',
+            duration: '30 minutos',
+          });
+          escalationNote =
+            '\n⚡ **Escalonamento Automático:** Como este foi o **3º Aviso**, apliquei **Silenciamento de 30 minutos** automaticamente!';
+        } else if (warnCount >= 5) {
+          escalationNote = `\n🚨 **Atenção:** Este membro já acumula **${warnCount} avisos** — considere expulsão ou banimento.`;
+        }
       }
     }
 

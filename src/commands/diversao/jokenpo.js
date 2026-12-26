@@ -38,9 +38,9 @@ module.exports = {
 
     const embed = criarCartao(client, {
       cor: 'principal',
-      rodapeExtra: bet > 0 ? `Aposta: ${formatarMoedas(bet)}` : 'Partida grátis (+15 moedas se vencer)',
+      rodapeExtra: bet > 0 ? `Observatório do Zelo • Aposta: ${formatarMoedas(bet)}` : 'Observatório do Zelo • Grátis (+15 moedas se vencer)',
     })
-      .setTitle(`${emoji('gamer')} Pedra, Papel ou Tesoura!`)
+      .setTitle(`${emoji('gamer')} Duelo Estelar • Pedra, Papel ou Tesoura!`)
       .setDescription(
         `${interaction.user}, escolha sua jogada contra o **Zelo** clicando abaixo:`
       );

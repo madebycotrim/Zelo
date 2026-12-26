@@ -1,4 +1,4 @@
-const { EmbedBuilder, MessageFlags } = require('discord.js');
+const { MessageFlags } = require('discord.js');
 const guildRepo = require('../../database/repositories/guildRepo');
 const ticketRepo = require('../../database/repositories/ticketRepo');
 const { isStaff } = require('../../utils/permissions');

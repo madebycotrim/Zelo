@@ -80,10 +80,61 @@ function anexarTemaZelo(embed, tema) {
   return [new AttachmentBuilder(filePath, { name: fileName })];
 }
 
+/**
+ * Formata uma duração em segundos para português natural (ex: 30s, 5 min, 2h).
+ * @param {number} segundos
+ */
+function formatarTempo(segundos) {
+  const s = Math.max(0, Math.floor(Number(segundos) || 0));
+  if (s === 0) return 'Desativado';
+  if (s < 60) return `${s} segundo${s === 1 ? '' : 's'}`;
+  if (s < 3600) {
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return rem ? `${m}min ${rem}s` : `${m} minuto${m === 1 ? '' : 's'}`;
+  }
+  const h = Math.floor(s / 3600);
+  const remM = Math.floor((s % 3600) / 60);
+  return remM ? `${h}h ${remM}min` : `${h} hora${h === 1 ? '' : 's'}`;
+}
+
+/**
+ * Cria um cartão padronizado de feedback (sucesso, aviso ou erro) com dica opcional.
+ */
+function criarFeedback(client, { cor, emojiPrefixo, titulo, descricao, dica = null, campos = [] }) {
+  const linhas = [descricao];
+  if (dica) linhas.push('', `> 💡 **Dica:** ${dica}`);
+
+  const embed = criarCartao(client, { cor })
+    .setTitle(`${emojiPrefixo} ${titulo}`)
+    .setDescription(linhas.join('\n'));
+
+  if (Array.isArray(campos) && campos.length > 0) {
+    embed.addFields(campos);
+  }
+  return embed;
+}
+
+function criarSucesso(client, titulo, descricao, opts = {}) {
+  return criarFeedback(client, { cor: 'sucesso', emojiPrefixo: '✅', titulo, descricao, ...opts });
+}
+
+function criarAviso(client, titulo, descricao, opts = {}) {
+  return criarFeedback(client, { cor: 'alerta', emojiPrefixo: '⚠️', titulo, descricao, ...opts });
+}
+
+function criarErro(client, titulo, descricao, opts = {}) {
+  return criarFeedback(client, { cor: 'perigo', emojiPrefixo: '🛡️', titulo, descricao, ...opts });
+}
+
 module.exports = {
   barraProgresso,
   criarCartao,
+  criarSucesso,
+  criarAviso,
+  criarErro,
   formatarMoedas,
+  formatarTempo,
   medalhaPosicao,
   anexarTemaZelo,
 };

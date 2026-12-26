@@ -24,8 +24,8 @@ function buildShopView(client, guild, user, activeTab = 'zelo') {
   const navRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`zelo_shop_tab:zelo:${user.id}`)
-      .setLabel('Feira da Vila')
-      .setEmoji('⛺')
+      .setLabel('Bazar Estelar')
+      .setEmoji('✨')
       .setStyle(activeTab === 'zelo' ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`zelo_shop_tab:servidor:${user.id}`)
@@ -45,25 +45,25 @@ function buildShopView(client, guild, user, activeTab = 'zelo') {
 
     const embed = criarCartao(client, {
       cor: 'principal',
-      rodapeExtra: 'Vila do Zelo • Escolha um item abaixo para comprar na hora!',
+      rodapeExtra: 'Observatório do Zelo • Escolha um item abaixo para comprar na hora!',
     })
       .setAuthor({
-        name: `Feira Especial da Vila • ${guild.name}`,
+        name: `Bazar Estelar • ${guild.name}`,
         iconURL: client.user.displayAvatarURL({ size: 128 }),
       })
       .setDescription(
-        `👝 **Sua bolsa:** \`${formatarMoedas(acc.wallet)}\`\nAdquira cores, títulos de morador para o seu \`/perfil\` ou poções e festivais que animam a vila inteira!`
+        `👝 **Sua bolsa:** \`${formatarMoedas(acc.wallet)}\`\nAdquira cores estelares, títulos de guardião para o seu \`/perfil\` ou poções e chuvas de estrelas que animam a constelação inteira!`
       )
       .addFields(
         {
-          name: '🎨 Tinturas & Títulos Permanentes',
+          name: '🎨 Cores & Títulos Permanentes',
           value: cosmetics
             .map((i) => `> ${i.emoji} **${i.name}** — \`${formatarMoedas(i.price)}\``)
             .join('\n'),
           inline: false,
         },
         {
-          name: '🧪 Poções & Festivais da Vila',
+          name: '🧪 Poções & Eventos Estelares',
           value: powers
             .map(
               (i) =>
@@ -77,7 +77,7 @@ function buildShopView(client, guild, user, activeTab = 'zelo') {
     const buyMenu = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId(`zelo_shop_buy:${user.id}`)
-        .setPlaceholder('⛺ Escolher item na Feira da Vila...')
+        .setPlaceholder('✨ Escolher item no Bazar Estelar...')
         .addOptions(
           zeloShopRepo.ZELO_CATALOG.map((item) => ({
             label: `${item.name} (${item.price.toLocaleString('pt-BR')} moedas)`.slice(0, 100),

@@ -10,6 +10,7 @@ const {
 } = require('discord.js');
 const { criarCartao, anexarTemaZelo, barraProgresso } = require('../../utils/ui');
 const { emoji, componentEmoji } = require('../../utils/emojis');
+const { getEnglishAlias } = require('../../utils/commandI18n');
 const mascotRepo = require('../../database/repositories/mascotRepo');
 const guildRepo = require('../../database/repositories/guildRepo');
 
@@ -44,31 +45,31 @@ const CATEGORY_META = {
     emojiKey: 'feliz',
     tema: 'festeiro',
     cor: 'principal',
-    desc: 'Moradores, perfil, sorteios e casamentos',
-    dica: 'Cuide do guardião em `/zelo` e monte seu pergaminho em `/perfil`.',
+    desc: 'Viajantes, perfil, sorteios e casamentos',
+    dica: 'Cuide do guardião em `/zelo` e monte seu cartão estelar em `/perfil`.',
   },
   economia: {
-    label: 'Economia da Vila',
+    label: 'Economia Estelar',
     emojiKey: 'moeda',
     tema: 'loja',
     cor: 'ouro',
-    desc: 'Tesouro, Feira da Vila, missões e baús',
-    dica: 'Complete `/missoes` todo dia na Vila para ganhar até +400 moedas extras.',
+    desc: 'Cofre Estelar, Bazar, missões e baús',
+    dica: 'Complete `/missoes` todo dia no Observatório para ganhar até +400 moedas extras.',
   },
   diversao: {
-    label: 'Vila & Jogos',
+    label: 'Observatório & Jogos',
     emojiKey: 'gamer',
     tema: 'gamer',
     cor: 'misterio',
-    desc: 'Monstrinhos da Vila, jogos e desafios',
-    dica: 'Use `/monstro` para cuidar do seu morador no chalé, termas, praça e expedições!',
+    desc: 'Monstrinhos Estelares, jogos e desafios',
+    dica: 'Use `/monstro` para cuidar do seu monstrinho na Cabine Estelar, Fonte, Jogos e Expedições!',
   },
   utilidades: {
     label: 'Utilidades',
     emojiKey: 'festa',
     tema: 'atendente',
     cor: 'sucesso',
-    desc: 'Guia, história da Vila e lembretes',
+    desc: 'Guia, origem do Zelo e lembretes',
     dica: 'Reaja com 🔖 em qualquer mensagem do chat para salvá-la na sua DM!',
   },
 };
@@ -199,9 +200,13 @@ function buildHelpPayload(client, guild, view = 'home') {
       a.data.name.localeCompare(b.data.name)
     );
 
-    const lines = commands.map(
-      (cmd) => `${emoji(meta.emojiKey)} **\`/${cmd.data.name}\`** — ${cmd.data.description}`
-    );
+    const lines = commands.map((cmd) => {
+      const en = getEnglishAlias(cmd.data.name);
+      const label = en
+        ? `**\`/${cmd.data.name}\`** · \`/${en}\``
+        : `**\`/${cmd.data.name}\`**`;
+      return `${emoji(meta.emojiKey)} ${label} — ${cmd.data.description}`;
+    });
 
     const idx = CATEGORY_ORDER.indexOf(view) + 1;
 
@@ -242,16 +247,16 @@ function buildHelpPayload(client, guild, view = 'home') {
 
     pulseLine = [
       `${emoji('feliz')} **${mascot.stage.title}** \`Nv.${mascot.mascot_level}\`  •  ${barraProgresso(mascot.happiness, 100, 6)}`,
-      `${emoji('escudo')} **${activeModules}/5** módulos ativos  •  **${totalCommands}** comandos prontos`,
+      `${emoji('escudo')} **${activeModules}/5** módulos ativos  •  **${totalCommands}** comandos (PT-BR & EN)`,
     ].join('\n');
   }
 
   const embed = criarCartao(client, {
     cor: 'principal',
-    rodapeExtra: 'Vila do Zelo • Use o menu ou os botões ◀️ ▶️ abaixo para explorar',
+    rodapeExtra: 'Observatório do Zelo • Use o menu ou os botões ◀️ ▶️ abaixo para explorar',
   })
     .setAuthor({
-      name: `Guia da Vila do Zelo • ${guild ? guild.name : 'Vila'}`,
+      name: `Observatório do Zelo • ${guild ? guild.name : 'Central'}`,
       iconURL: client.user.displayAvatarURL({ size: 128 }),
     })
     .setDescription(
@@ -274,8 +279,15 @@ function buildHelpPayload(client, guild, view = 'home') {
   }
 
   embed.addFields({
-    name: `${emoji('festa')} Atalhos da Vila`,
-    value: '`/monstro` Seu Monstrinho  •  `/loja` Feira da Vila  •  `/missoes` +400 moedas  •  `/painel` Configurar',
+    name: `${emoji('festa')} Comece por aqui (comandos mais fáceis!)`,
+    value: [
+      '> 🥚 **`/monstro`** · `/pet` — Adote e cuide do seu mascote animado',
+      '> 🎁 **`/diario`** · `/daily` — Ganhe moedas grátis todo dia',
+      '> 🪪 **`/perfil`** · `/profile` — Veja seu nível, XP e conquistas',
+      '> ⚙️ **`/painel`** · `/panel` — Configure o servidor inteiro por botões',
+      '',
+      '🌍 *Todos os comandos funcionam em **Português** e **Inglês**!*',
+    ].join('\n'),
     inline: false,
   });
 

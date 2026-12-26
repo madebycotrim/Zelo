@@ -360,6 +360,53 @@ function initializeDatabase() {
       married_at INTEGER NOT NULL DEFAULT (unixepoch()),
       PRIMARY KEY (guild_id, user1_id)
     );
+
+    CREATE TABLE IF NOT EXISTS warn_rules (
+      guild_id TEXT NOT NULL,
+      warn_count INTEGER NOT NULL,
+      action TEXT NOT NULL,
+      duration_minutes INTEGER NOT NULL DEFAULT 60,
+      PRIMARY KEY (guild_id, warn_count)
+    );
+
+    CREATE TABLE IF NOT EXISTS social_alerts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      guild_id TEXT NOT NULL,
+      platform TEXT NOT NULL DEFAULT 'youtube',
+      source_id TEXT NOT NULL,
+      label TEXT NOT NULL,
+      channel_id TEXT NOT NULL,
+      last_item_id TEXT,
+      custom_message TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS user_presences (
+      user_id TEXT PRIMARY KEY,
+      status TEXT NOT NULL DEFAULT 'offline',
+      updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+    );
+
+    CREATE TABLE IF NOT EXISTS pet_friendships (
+      user_a TEXT NOT NULL,
+      user_b TEXT NOT NULL,
+      points INTEGER NOT NULL DEFAULT 0,
+      last_interaction INTEGER NOT NULL DEFAULT (unixepoch()),
+      PRIMARY KEY (user_a, user_b)
+    );
+
+    CREATE TABLE IF NOT EXISTS pet_cooldowns (
+      user_id TEXT NOT NULL,
+      action TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, action)
+    );
+
+    CREATE TABLE IF NOT EXISTS pet_tricks (
+      user_id TEXT NOT NULL,
+      trick_id TEXT NOT NULL,
+      mastery INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, trick_id)
+    );
   `);
 
   // Migrações seguras para bancos já existentes
@@ -367,8 +414,41 @@ function initializeDatabase() {
   ensureColumn('guild_settings', 'starboard_channel_id', 'TEXT');
   ensureColumn('guild_settings', 'server_xp_boost_until', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn('guild_settings', 'antiraid_enabled', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('guild_settings', 'antinuke_enabled', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('guild_settings', 'antiscam_enabled', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('guild_settings', 'antibot_enabled', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('guild_settings', 'antiraid_autolock', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('guild_settings', 'antialt_days', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('guild_settings', 'welcome_message', 'TEXT');
+  ensureColumn('guild_settings', 'welcome_color', "TEXT NOT NULL DEFAULT '#e8be6b'");
+  ensureColumn('guild_settings', 'welcome_image', 'TEXT');
+  ensureColumn('guild_settings', 'goodbye_channel_id', 'TEXT');
+  ensureColumn('guild_settings', 'goodbye_message', 'TEXT');
+  ensureColumn('guild_settings', 'welcome_dm_enabled', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('guild_settings', 'welcome_dm_message', 'TEXT');
+  ensureColumn('guild_settings', 'log_messages_enabled', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('guild_settings', 'log_voice_enabled', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('guild_settings', 'log_members_enabled', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('guild_settings', 'antighostping_enabled', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('guild_settings', 'antiinvite_enabled', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('guild_settings', 'anticaps_enabled', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('guild_settings', 'welcome_card_enabled', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('guild_settings', 'automod_ignored_channels', "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn('guild_settings', 'automod_ignored_roles', "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn('guild_settings', 'xp_ignored_channels', "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn('auto_responses', 'as_embed', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn('guild_settings', 'events_enabled', 'INTEGER NOT NULL DEFAULT 1');
   ensureColumn('guild_settings', 'member_counter_channel_id', 'TEXT');
+  ensureColumn('guild_settings', 'boost_channel_id', 'TEXT');
+  ensureColumn('guild_settings', 'boost_reward_coins', 'INTEGER NOT NULL DEFAULT 500');
+  ensureColumn('guild_settings', 'boost_message', 'TEXT');
+  ensureColumn('guild_settings', 'counting_channel_id', 'TEXT');
+  ensureColumn('guild_settings', 'counting_current', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('guild_settings', 'counting_last_user_id', 'TEXT');
+  ensureColumn('guild_settings', 'counting_record', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('guild_settings', 'autothread_channel_id', 'TEXT');
+  ensureColumn('guild_settings', 'application_review_channel_id', 'TEXT');
+  ensureColumn('guild_settings', 'application_role_id', 'TEXT');
   ensureColumn('guild_settings', 'last_weekly_summary', 'TEXT');
   ensureColumn('guild_settings', 'prefix', "TEXT NOT NULL DEFAULT '!'");
   ensureColumn('zelo_mascot', 'mascot_xp', 'INTEGER NOT NULL DEFAULT 0');
@@ -383,6 +463,13 @@ function initializeDatabase() {
   ensureColumn('user_pets', 'equipped_toy', "TEXT NOT NULL DEFAULT 'none'");
   ensureColumn('user_pets', 'is_hibernating', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn('user_pets', 'hibernated_at', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('user_pets', 'bond_xp', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('user_pets', 'care_streak', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('user_pets', 'last_care_day', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn('user_pets', 'guardian_class', "TEXT NOT NULL DEFAULT 'none'");
+  ensureColumn('user_pets', 'current_wish', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn('user_pets', 'daily_buff', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn('user_pets', 'refused_count', 'INTEGER NOT NULL DEFAULT 0');
 }
 
 function ensureColumn(table, column, definition) {

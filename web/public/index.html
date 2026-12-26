@@ -3,417 +3,361 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zelo — O Bot Completo para o seu Servidor no Discord</title>
-  <link rel="icon" href="/assets/vila-do-zelo-icone.jpg" />
-  <link rel="stylesheet" href="/css/style.css" />
+  <meta name="color-scheme" content="dark" />
+  <title>Observatório do Zelo — Guardião do seu Discord</title>
+  <meta
+    name="description"
+    content="Observatório do Zelo: moderação Anti-Raid, chamados com transcrição, economia integrada, painel web completo, comandos em PT-BR & EN e monstrinhos pixel-art."
+  />
+  <meta name="theme-color" content="#0b1226" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Observatório do Zelo — Guardião do seu Discord" />
+  <meta
+    property="og:description"
+    content="Bot multifuncional de Discord em PT-BR e EN com Anti-Nuke, Anti-Raid, Painel Web completo, Cabine Estelar e Monstrinhos pixel-art vivos."
+  />
+  <meta property="og:image" content="/assets/zelo-banner-perfil.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Observatório do Zelo — Guardião do seu Discord" />
+  <meta name="twitter:image" content="/assets/zelo-banner-perfil.png" />
+  <link rel="icon" href="/assets/observatorio-do-zelo-icone.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,SOFT,wght@9..144,30..50,600;9..144,30..50,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/observatory.css" />
 </head>
-<body class="village-body" data-time="noite">
-  <!-- CENÁRIO CONTÍNUO EM PARALLAX DA VILA DO ZELO (AMBIENTAÇÃO IMERSIVA NO SCROLL) -->
-  <div class="village-world" aria-hidden="true">
-    <div class="village-hearth-wash"></div>
-    <canvas id="village-sky-canvas"></canvas>
+<body>
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo principal</a>
 
-    <!-- Camada Distante: Montanhas e Colinas -->
-    <div class="parallax-layer" id="layer-far">
-      <svg viewBox="0 0 1800 460" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M0 320 C 180 220, 390 205, 620 278 C 820 340, 1080 185, 1340 245 C 1540 290, 1680 230, 1800 260 L1800 460 L0 460 Z" fill="#171226" opacity="0.72"/>
-        <path d="M0 355 C 240 268, 520 328, 860 280 C 1150 238, 1460 322, 1800 285 L1800 460 L0 460 Z" fill="#151020" opacity="0.9"/>
-      </svg>
-    </div>
-
-    <!-- Camada Média: Silhueta da Vila do Zelo -->
-    <div class="parallax-layer" id="layer-mid">
-      <svg viewBox="0 0 1800 440" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <g fill="#161b21">
-          <polygon points="40,340 72,248 104,340"/>
-          <polygon points="88,348 118,270 148,348"/>
-          <polygon points="338,345 366,274 394,345"/>
-          <polygon points="1180,345 1212,262 1244,345"/>
-          <polygon points="1590,340 1625,244 1660,340"/>
-          <polygon points="1645,350 1678,274 1711,350"/>
-        </g>
-
-        <g>
-          <circle cx="240" cy="222" r="9" fill="#e6d7bd" opacity="0.22" class="chimney-smoke"/>
-          <circle cx="246" cy="204" r="12" fill="#e6d7bd" opacity="0.16" class="chimney-smoke alt"/>
-          <rect x="232" y="232" width="14" height="28" fill="#2d1d1c"/>
-          <rect x="166" y="274" width="96" height="72" rx="3" fill="#23181d" stroke="#47332d" stroke-width="2"/>
-          <polygon points="152,276 214,224 276,276" fill="#3a231e" stroke="#5d3c32" stroke-width="2"/>
-          <rect x="184" y="294" width="20" height="20" rx="3" fill="#f7c862" class="window-flicker"/>
-          <rect x="224" y="294" width="20" height="20" rx="3" fill="#f2b64c" class="window-flicker alt"/>
-          <rect x="206" y="324" width="16" height="22" rx="2" fill="#140d11"/>
-        </g>
-
-        <g opacity="0.88">
-          <rect x="408" y="292" width="76" height="54" rx="3" fill="#21171d" stroke="#42302b" stroke-width="2"/>
-          <polygon points="396,294 446,254 496,294" fill="#35201e" stroke="#54362e" stroke-width="2"/>
-          <rect x="424" y="308" width="14" height="15" rx="2" fill="#ffd97d" class="window-flicker slow"/>
-          <rect x="454" y="308" width="14" height="15" rx="2" fill="#f2b64c" class="window-flicker"/>
-        </g>
-
-        <path d="M494 298 Q 675 334, 856 296" stroke="#4c3830" stroke-width="1.6" fill="none" opacity="0.7"/>
-        <circle cx="545" cy="310" r="3" fill="#ffe08c" class="window-flicker"/>
-        <circle cx="610" cy="318" r="3.2" fill="#f2b64c" class="window-flicker alt"/>
-        <circle cx="675" cy="320" r="3.4" fill="#ffe08c" class="window-flicker slow"/>
-        <circle cx="740" cy="317" r="3.2" fill="#f2b64c" class="window-flicker"/>
-        <circle cx="805" cy="308" r="3" fill="#ffe08c" class="window-flicker alt"/>
-
-        <g>
-          <rect x="1310" y="218" width="66" height="128" rx="4" fill="#211822" stroke="#4d3833" stroke-width="2"/>
-          <polygon points="1296,220 1343,164 1390,220" fill="#2a4d82" stroke="#5c92db" stroke-width="2"/>
-          <circle cx="1343" cy="248" r="14" fill="#f2b64c" opacity="0.22"/>
-          <circle cx="1343" cy="248" r="9" fill="#ffe08c" class="window-flicker"/>
-          <rect x="1335" y="280" width="16" height="24" rx="3" fill="#f2b64c" class="window-flicker alt"/>
-        </g>
-
-        <g>
-          <circle cx="1518" cy="236" r="8" fill="#e6d7bd" opacity="0.2" class="chimney-smoke alt"/>
-          <rect x="1512" y="246" width="12" height="24" fill="#2d1d1c"/>
-          <rect x="1434" y="280" width="102" height="66" rx="3" fill="#24191e" stroke="#4b352f" stroke-width="2"/>
-          <polygon points="1420,282 1485,236 1550,282" fill="#3c251f" stroke="#5f3f34" stroke-width="2"/>
-          <rect x="1454" y="298" width="20" height="19" rx="3" fill="#f2b64c" class="window-flicker"/>
-          <rect x="1496" y="298" width="20" height="19" rx="3" fill="#ffe08c" class="window-flicker slow"/>
-          <rect x="1478" y="324" width="16" height="22" rx="2" fill="#140d11"/>
-        </g>
-
-        <path d="M0 342 C 320 326, 690 356, 1080 336 C 1420 318, 1640 342, 1800 334 L1800 440 L0 440 Z" fill="#120d13"/>
-      </svg>
-    </div>
-
-    <!-- Camada Frontal: Lampiões de Caminho -->
-    <div class="parallax-layer" id="layer-front">
-      <svg viewBox="0 0 1800 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M0 112 C 280 84, 580 128, 920 104 C 1260 80, 1550 118, 1800 96 L1800 220 L0 220 Z" fill="#110c11" opacity="0.92"/>
-        <g>
-          <rect x="128" y="68" width="5" height="58" fill="#2b1e1a"/>
-          <circle cx="130" cy="64" r="14" fill="#f2b64c" opacity="0.22"/>
-          <rect x="126" y="58" width="9" height="11" rx="2" fill="#ffe08c" class="window-flicker"/>
-        </g>
-        <g>
-          <rect x="1664" y="62" width="5" height="60" fill="#2b1e1a"/>
-          <circle cx="1666" cy="58" r="14" fill="#f2b64c" opacity="0.22"/>
-          <rect x="1662" y="52" width="9" height="11" rx="2" fill="#f2b64c" class="window-flicker alt"/>
-        </g>
-      </svg>
-    </div>
-
-    <div class="village-ground-mist"></div>
-  </div>
-
-  <!-- Trilha lateral de Waypoints -->
-  <nav class="journey-rail" aria-label="Navegação rápida da página">
-    <a href="#inicio" class="journey-dot active" data-waypoint="inicio"><span class="lbl">Início</span><i></i></a>
-    <a href="#funcoes" class="journey-dot" data-waypoint="funcoes"><span class="lbl">Funções</span><i></i></a>
-    <a href="#diferenciais" class="journey-dot" data-waypoint="diferenciais"><span class="lbl">Por quê?</span><i></i></a>
-    <a href="#comandos" class="journey-dot" data-waypoint="comandos"><span class="lbl">Comandos</span><i></i></a>
-  </nav>
+  <canvas id="night-sky" aria-hidden="true"></canvas>
 
   <div class="site-shell">
-    <!-- Barra de Navegação -->
-    <div class="village-nav-wrap">
-      <header class="village-nav">
-        <a href="#inicio" class="village-brand">
-          <img class="village-brand-crest" src="/assets/vila-do-zelo-icone.jpg" alt="Zelo Bot" />
-          <span class="village-brand-text">
-            <strong>Zelo</strong>
-            <span>Bot Completo para Discord</span>
-          </span>
+    <!-- TOPO -->
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a href="#inicio" class="brand">
+          <img src="/assets/zelo-icone-moderno.png" alt="Zelo" />
+          <strong>Observatório do Zelo</strong>
         </a>
 
-        <nav class="village-nav-links" aria-label="Menu principal">
-          <a href="#funcoes" class="village-nav-link">Funcionalidades</a>
-          <a href="#diferenciais" class="village-nav-link">Diferenciais</a>
-          <a href="#comandos" class="village-nav-link">Comandos</a>
+        <nav class="nav-links" aria-label="Navegação principal">
+          <a href="#estacoes" data-i18n="nav_stations">Estações</a>
+          <a href="#monstrinhos" data-i18n="nav_pets">Monstrinhos</a>
+          <a href="#comandos" data-i18n="nav_cmds">Comandos</a>
+          <a href="/cabine" data-i18n="nav_cabine">Minha Cabine</a>
+          <a href="/status" data-i18n="nav_status">Status</a>
         </nav>
 
-        <div class="village-nav-actions">
-          <div class="atmo-switcher" role="group" aria-label="Clima do cenário da Vila">
-            <button type="button" class="atmo-btn" data-atmo="manha" title="Manhã na Vila">🌅</button>
-            <button type="button" class="atmo-btn" data-atmo="tarde" title="Fim de Tarde">🌇</button>
-            <button type="button" class="atmo-btn active" data-atmo="noite" title="Noite com Vagalumes">🌙</button>
-            <button type="button" class="atmo-btn" data-atmo="chuva" title="Chuva na Vila">🌧️</button>
-          </div>
-          <a href="/painel" class="btn btn-timber" style="padding:9px 14px;font-size:0.85rem;">
-            ⚙️ Painel Web
-          </a>
-          <a id="invite-btn-nav" href="#" target="_blank" rel="noopener" class="btn btn-lantern" style="padding:9px 15px;font-size:0.85rem;">
+        <div class="nav-cta">
+          <button id="lang-toggle-btn" type="button" class="btn btn-line btn-sm" title="Trocar idioma / Switch language">
+            🇧🇷 PT-BR
+          </button>
+          <a href="/painel" class="btn btn-line" data-i18n="nav_panel">Painel Web</a>
+          <a id="invite-btn-nav" href="#" target="_blank" rel="noopener" class="btn btn-gold" data-i18n="nav_invite">
             Adicionar ao Discord
           </a>
         </div>
-        <div class="nav-scroll-thread" aria-hidden="true"></div>
-      </header>
-    </div>
+      </div>
+    </header>
 
-    <main>
-      <!-- SEÇÃO 1: HERO — TUDO SOBRE O BOT ZELO -->
-      <section id="inicio" class="village-hero" data-section="inicio">
-        <div class="hero-copy" id="hero-copy">
-          <div class="hero-signpost">
-            <span class="pulse-dot"></span>
-            <span id="village-clock-label">Zelo online • Substitui 6 bots no seu servidor</span>
-          </div>
-
-          <h1>
-            Um único bot.<br />
-            <em>Tudo</em> que seu Discord precisa.
-          </h1>
-
-          <p class="village-hero-lead">
-            <strong>Zelo</strong> reúne em um só lugar proteção Anti-Raid e AutoMod, chamados com transcrição,
-            salas de voz temporárias, economia com loja e missões, níveis com cargos automáticos, painel web
-            completo — e um universo exclusivo de monstrinhos animados.
-          </p>
-
-          <div class="hero-cta-row">
-            <a id="invite-btn-hero" href="#" target="_blank" rel="noopener" class="btn btn-lantern">
-              ➕ Adicionar Zelo ao Discord
-            </a>
-            <a href="/painel" class="btn btn-sapphire">
-              ⚙️ Abrir Painel de Controle
-            </a>
-          </div>
-
-          <div class="hero-ledger" aria-label="Estatísticas reais do Zelo">
-            <div class="ledger-stat">
-              <strong id="stat-guilds">1</strong>
-              <span>Servidores</span>
-            </div>
-            <div class="ledger-stat">
-              <strong id="stat-commands">42</strong>
-              <span>Comandos Slash</span>
-            </div>
-            <div class="ledger-stat">
-              <strong id="stat-modules">10+</strong>
-              <span>Sistemas Integrados</span>
-            </div>
-            <div class="ledger-stat">
-              <strong id="stat-pets">1</strong>
-              <span>Monstrinhos Ativos</span>
-            </div>
-          </div>
-
-          <a href="#funcoes" class="scroll-cue">
-            <span class="scroll-cue-arrow">↓</span>
-            <span>Role para testar todas as funções do Zelo</span>
-          </a>
-        </div>
-
-        <!-- Simulador Real do Zelo no Discord (Testa Moderação, Tickets, Economia e Monstrinho) -->
-        <div class="hero-lantern-frame" id="hero-frame">
-          <div id="hero-sim-body">
-            <!-- Preenchido ao vivo por landing.js -->
-          </div>
-
-          <div class="hero-quick-actions">
-            <button type="button" class="wood-chip-btn active" data-hero-demo="mod">
-              <span class="ico">🛡️</span>
-              <span>Proteção</span>
-            </button>
-            <button type="button" class="wood-chip-btn" data-hero-demo="tickets">
-              <span class="ico">🎫</span>
-              <span>Tickets</span>
-            </button>
-            <button type="button" class="wood-chip-btn" data-hero-demo="econ">
-              <span class="ico">🪙</span>
-              <span>Economia</span>
-            </button>
-            <button type="button" class="wood-chip-btn" data-hero-demo="pet">
-              <span class="ico">🥚</span>
-              <span>Monstrinho</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- SEÇÃO 2: CENTRAL INTERATIVA — TUDO QUE O ZELO FAZ (6 PILARES COMPLETOS) -->
-      <section id="funcoes" class="village-section reveal-block" data-section="funcoes">
-        <div class="section-heading">
+    <main id="conteudo">
+      <!-- HERO ASSIMÉTRICO + JANELA EM ARCO + ASTROLÁBIO DO OBSERVATÓRIO -->
+      <section id="inicio" class="hero">
+        <svg class="hero-astrolabe" viewBox="0 0 1400 520" preserveAspectRatio="xMidYMax slice" fill="none" aria-hidden="true">
+          <circle cx="960" cy="680" r="560" stroke="rgba(232, 190, 107, 0.22)" stroke-width="1.1" />
+          <circle cx="960" cy="680" r="450" stroke="rgba(244, 239, 228, 0.08)" stroke-width="1" stroke-dasharray="4 9" />
+          <circle cx="960" cy="680" r="340" stroke="rgba(109, 140, 255, 0.16)" stroke-width="1" />
+          <circle cx="960" cy="120" r="3.2" fill="#e8be6b" />
+          <circle cx="620" cy="240" r="2" fill="#f4efe4" opacity="0.6" />
+        </svg>
+        <div class="wrap hero-grid">
           <div>
-            <span class="section-kicker">Tudo em um só bot</span>
-            <h2>Veja na prática tudo o que o Zelo faz</h2>
-          </div>
-          <p>
-            Cada sistema abaixo já vem pronto para ligar em 1 clique pelo <code>/painel</code> ou pelo
-            Painel Web — sem precisar juntar cinco bots diferentes.
-          </p>
-        </div>
-
-        <div class="village-explorer">
-          <div class="village-landmarks" role="tablist" aria-label="Sistemas do Zelo">
-            <button type="button" class="landmark-card active" data-module="protecao" role="tab" aria-selected="true">
-              <span class="landmark-ico">🛡️</span>
-              <span class="landmark-meta">
-                <strong>Proteção &amp; Moderação</strong>
-                <span>Anti-Raid, AutoMod, /mod, /limpar até 500 msgs e auditoria.</span>
-              </span>
-            </button>
-
-            <button type="button" class="landmark-card" data-module="suporte" role="tab" aria-selected="false">
-              <span class="landmark-ico">🎫</span>
-              <span class="landmark-meta">
-                <strong>Chamados &amp; Voz Temporária</strong>
-                <span>Tickets com transcrição .txt e salas de voz sob demanda.</span>
-              </span>
-            </button>
-
-            <button type="button" class="landmark-card" data-module="automacao" role="tab" aria-selected="false">
-              <span class="landmark-ico">⚙️</span>
-              <span class="landmark-meta">
-                <strong>Automação &amp; Painel Web</strong>
-                <span>Prefixo próprio, boas-vindas, anúncios, agenda e backup .json.</span>
-              </span>
-            </button>
-
-            <button type="button" class="landmark-card" data-module="economia" role="tab" aria-selected="false">
-              <span class="landmark-ico">🪙</span>
-              <span class="landmark-meta">
-                <strong>Economia, Loja &amp; Missões</strong>
-                <span>Banco, /diario, /missoes, /bau e loja de cargos automáticos.</span>
-              </span>
-            </button>
-
-            <button type="button" class="landmark-card" data-module="comunidade" role="tab" aria-selected="false">
-              <span class="landmark-ico">🎉</span>
-              <span class="landmark-meta">
-                <strong>Comunidade &amp; Minigames</strong>
-                <span>Níveis/XP, sorteios, mural ⭐, /velha, /casar, /ship e /lembrar.</span>
-              </span>
-            </button>
-
-            <button type="button" class="landmark-card" data-module="monstro" role="tab" aria-selected="false">
-              <span class="landmark-ico">🥚</span>
-              <span class="landmark-meta">
-                <strong>Monstrinhos Vivos (/monstro)</strong>
-                <span>Bônus exclusivo: pet Pixel-Art animado com clima real e vila.</span>
-              </span>
-            </button>
-          </div>
-
-          <!-- Palco Interativo do Módulo Selecionado -->
-          <div class="village-stage-panel" id="module-stage-panel">
-            <div class="stage-top-bar">
-              <div>
-                <h3 id="mod-title">🛡️ Proteção &amp; Moderação</h3>
-                <p id="mod-desc">Mantenha o servidor seguro no piloto automático com logs claros e ações em 1 clique.</p>
-              </div>
-              <code id="mod-cmd">/mod • /limpar • /painel</code>
+            <div class="hero-status">
+              <span class="hero-dot" aria-hidden="true"></span>
+              <span id="night-clock-label">Observatório ativo 24h • Português do Brasil</span>
             </div>
 
-            <div class="stage-split">
-              <div>
-                <div id="mod-visual"></div>
-                <div class="stage-action-bar" id="mod-actions"></div>
-              </div>
+            <h1 data-i18n="hero_title">O guardião noturno completo do seu Discord.</h1>
 
-              <div class="stage-controls-card" id="mod-details"></div>
-            </div>
-
-            <div class="stage-log-note" id="mod-note">
-              🛡️ Teste os botões abaixo da prévia para simular o Zelo agindo em tempo real no Discord.
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- SEÇÃO 3: POR QUE USAR O ZELO? (COMPARATIVO + PAINEL + RESUMO AO VIVO) -->
-      <section id="diferenciais" class="village-section reveal-block" data-section="diferenciais">
-        <div class="section-heading">
-          <div>
-            <span class="section-kicker">Feito para facilitar sua vida</span>
-            <h2>Um bot organizado no lugar de meia dúzia</h2>
-          </div>
-          <p>
-            Configure tudo com menus clicáveis dentro do Discord (<code>/painel</code>) ou pelo navegador,
-            sem copiar IDs e sem paywall escondido nos recursos essenciais.
-          </p>
-        </div>
-
-        <div class="chronicle-grid">
-          <article class="parchment-panel">
-            <h3>⚡ Antes vs. Com o Zelo</h3>
-            <p style="color:var(--parchment-muted);font-size:0.9rem;">
-              Todos os módulos compartilham o mesmo banco SQLite — XP, moedas, cargos, logs e permissões funcionam juntos.
+            <p class="hero-lead" data-i18n="hero_lead">
+              Escudo Anti-Nuke, Anti-Raid com auto-bloqueio, Anti-Golpe, chamados com transcrição,
+              painel web completo de cargos e canais, comandos em PT-BR &amp; EN e monstrinhos pixel-art vivos — sob um único teto.
             </p>
 
-            <div class="compare-table">
-              <div class="compare-col">
-                <h4>❌ Vários bots soltos</h4>
-                <ul>
-                  <li>• 5 a 6 painéis e prefixos diferentes</li>
-                  <li>• Economia separada dos níveis e eventos</li>
-                  <li>• Recursos básicos trancados em plano pago</li>
-                  <li>• Comandos confusos que exigem copiar IDs</li>
-                  <li>• Mensagens genéricas sem personalidade</li>
-                </ul>
-              </div>
-              <div class="compare-col zelo-col">
-                <h4>✅ Tudo no Zelo</h4>
-                <ul>
-                  <li>• <strong>42 comandos</strong> + prefixo próprio por servidor</li>
-                  <li>• Menus interativos automáticos ao digitar só o comando</li>
-                  <li>• Anti-Raid, Tickets, Voz, Economia e XP juntos</li>
-                  <li>• <strong>Painel Web completo</strong> + Backup em <code>.json</code></li>
-                  <li>• Ambientação única da <strong>Vila do Zelo</strong> + <code>/monstro</code></li>
-                </ul>
-              </div>
+            <div class="hero-actions">
+              <a id="invite-btn-hero" href="#" target="_blank" rel="noopener" class="btn btn-gold btn-lg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+                </svg>
+                <span data-i18n="hero_add">Adicionar Zelo ao Discord</span>
+              </a>
+              <a href="/painel" class="btn btn-line btn-lg" data-i18n="hero_panel">
+                Abrir Painel Web
+              </a>
+              <a href="/cabine" class="btn btn-line btn-lg" data-i18n="hero_cabine">
+                Minha Cabine
+              </a>
             </div>
-          </article>
+          </div>
 
-          <aside class="parchment-panel">
-            <h3>🌐 Controle Total pelo Navegador</h3>
-            <p style="color:var(--parchment-muted);font-size:0.89rem;line-height:1.58;">
-              Entre com sua conta Discord no Painel Web do Zelo para ligar módulos, escolher canais em listas prontas,
-              criar itens da loja, montar anúncios em Embed com prévia ao vivo e acompanhar rankings.
-            </p>
-
-            <div class="chronicle-pillars" style="margin-top:14px;">
-              <div class="pillar-row">
-                <img src="/assets/temas/guardiao.jpg" alt="Segurança" />
-                <div>
-                  <strong>Configuração sem copiar IDs</strong>
-                  <p>Selecione canais, categorias e cargos direto em menus visuais.</p>
-                </div>
-              </div>
-              <div class="pillar-row">
-                <img src="/assets/temas/atendente.jpg" alt="Anúncios e Chamados" />
-                <div>
-                  <strong>Anúncios em Embed + Backup .json</strong>
-                  <p>Prévia idêntica ao Discord antes de publicar e exportação das configs.</p>
+          <div class="arch-stage">
+            <div class="arch-window">
+              <div class="arch-inner">
+                <img src="/assets/zelo-perfil-novo.jpg" alt="Zelo no Observatório" />
+                <div class="arch-caption">
+                  <div>
+                    <strong>Zelo em plantão</strong>
+                    <span>Vigilância contínua no Discord</span>
+                  </div>
+                  <span class="arch-badge">NO AR</span>
                 </div>
               </div>
             </div>
+          </div>
+        </div>
 
-            <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
-              <a href="/painel" class="btn btn-lantern" style="flex:1;">
-                ⚙️ Abrir Painel Web agora
-              </a>
-              <a id="invite-btn-card" href="#" target="_blank" rel="noopener" class="btn btn-timber">
-                ➕ Adicionar Bot
-              </a>
+        <div class="telemetry-bar" aria-label="Telemetria ao vivo">
+          <div class="wrap telemetry-grid">
+            <div class="telemetry-cell">
+              <strong id="stat-guilds">—</strong>
+              <span>Servidores protegidos</span>
             </div>
-          </aside>
+            <div class="telemetry-cell">
+              <strong id="stat-commands">—</strong>
+              <span>Comandos slash</span>
+            </div>
+            <div class="telemetry-cell">
+              <strong id="stat-coins">—</strong>
+              <span>Moedas circulando</span>
+            </div>
+            <div class="telemetry-cell">
+              <strong id="stat-pets">—</strong>
+              <span>Monstrinhos vivos</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- SEÇÃO 4: EXPLORADOR REAL DOS 42 COMANDOS -->
-      <section id="comandos" class="village-section reveal-block" data-section="comandos">
-        <div class="section-heading">
-          <div>
-            <span class="section-kicker">Catálogo Completo</span>
-            <h2>Explore todos os comandos do Zelo</h2>
+      <!-- COMO COMEÇAR EM 3 PASSOS SIMPLES (PARA QUALQUER PESSOA) -->
+      <section id="como-comecar" class="band quickstart-band">
+        <div class="wrap">
+          <div class="stage-header" style="margin-bottom:28px;">
+            <div>
+              <h2 data-i18n="qs_title">Comece em 3 passos simples</h2>
+              <p class="qs-lead" data-i18n="qs_sub">Não precisa saber programar nem configurar comandos difíceis — tudo funciona por botões no navegador.</p>
+            </div>
           </div>
-          <p>Pesquise por nome, filtre por categoria ou clique em qualquer comando para copiar.</p>
+          <div class="qs-steps-grid">
+            <article class="qs-step-card">
+              <span class="qs-step-num">PASSO 1</span>
+              <h3 data-i18n="qs_s1_t">Adicione o Zelo ao Discord</h3>
+              <p data-i18n="qs_s1_d">Clique em Adicionar ao Discord, escolha seu servidor e confirme. Leva menos de 10 segundos.</p>
+            </article>
+            <article class="qs-step-card">
+              <span class="qs-step-num">PASSO 2</span>
+              <h3 data-i18n="qs_s2_t">Siga o Assistente Guiado</h3>
+              <p data-i18n="qs_s2_d">Abra o Painel Web: o assistente passo a passo detecta seus canais automaticamente e ativa a proteção recomendada em 1 clique.</p>
+            </article>
+            <article class="qs-step-card">
+              <span class="qs-step-num">PASSO 3</span>
+              <h3 data-i18n="qs_s3_t">Aproveite com a comunidade</h3>
+              <p data-i18n="qs_s3_d">Boas-vindas, verificação, chamados, loja, ranking público e os monstrinhos /monstro já rodam sozinhos 24h por dia.</p>
+            </article>
+          </div>
         </div>
+      </section>
 
-        <div class="noticeboard-shell">
-          <div class="cmd-toolbar">
+      <!-- PALCO INTERATIVO DO DISCORD -->
+      <section id="estacoes" class="band band-velvet">
+        <div class="wrap">
+          <div class="stage-header">
+            <h2>Veja o Zelo agindo no seu servidor</h2>
+            <div class="station-tabs" role="tablist" aria-label="Estações do Observatório">
+              <button type="button" class="station-tab active" data-station="mod" role="tab" aria-selected="true">Escudo</button>
+              <button type="button" class="station-tab" data-station="tickets" role="tab" aria-selected="false">Chamados</button>
+              <button type="button" class="station-tab" data-station="econ" role="tab" aria-selected="false">Economia</button>
+              <button type="button" class="station-tab" data-station="comunidade" role="tab" aria-selected="false">Comunidade</button>
+              <button type="button" class="station-tab" data-station="automacao" role="tab" aria-selected="false">Automação</button>
+            </div>
+          </div>
+
+          <div class="stage-split">
+            <div class="station-showcase">
+              <div class="station-art">
+                <img id="deck-img" src="/assets/temas/guardiao.jpg" alt="Torre do Escudo" />
+              </div>
+              <div class="station-info">
+                <h3 id="deck-title">Escudo Anti-Nuke, Anti-Raid e AutoMod</h3>
+                <p id="deck-desc">
+                  Neutraliza ataques de nuke e raids em segundos, bloqueia golpes de phishing, bots
+                  estranhos e contas recém-criadas, com botão de emergência direto no Painel Web.
+                </p>
+                <div id="deck-cmds" class="station-cmds"></div>
+              </div>
+            </div>
+
+            <div class="discord-window" aria-label="Simulação interativa do Discord">
+              <div class="discord-bar">
+                <span id="sim-channel" class="discord-channel">#radar-anti-raid</span>
+                <span class="discord-live-pill">Simulação interativa</span>
+              </div>
+              <div id="sim-body" class="discord-body"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LABORATÓRIO /monstro -->
+      <section id="monstrinhos" class="band">
+        <div class="wrap">
+          <div class="lab-intro">
+            <h2>Monstrinhos pixel-art vivos no chat</h2>
+            <p>
+              Com <code>/monstro</code>, cada membro adota, alimenta e evolui um companheiro
+              animado. Experimente abaixo o renderizador real do bot em tempo real.
+            </p>
+          </div>
+
+          <div class="lab-grid">
+            <div id="pet-viewport" class="cinema-stage">
+              <div class="cinema-meta">
+                <span id="pet-status-badge">Zelinho · azul · relaxando</span>
+                <span>GIF ao vivo</span>
+              </div>
+              <img
+                id="pet-preview-img"
+                src="/api/public/pet-preview.gif?color=azul&action=idle&outfit=lenco&bg=quarto"
+                alt="Prévia animada do Monstrinho do Observatório"
+              />
+            </div>
+
+            <div class="lab-controls">
+              <div>
+                <span class="ctrl-title">Pelagem</span>
+                <div id="pet-colors" class="pill-row"></div>
+              </div>
+
+              <div>
+                <span class="ctrl-title">Atividade</span>
+                <div id="pet-actions" class="pill-row">
+                  <button type="button" class="lab-pill active" data-pet-action="idle">Relaxando</button>
+                  <button type="button" class="lab-pill" data-pet-action="eat">Comendo</button>
+                  <button type="button" class="lab-pill" data-pet-action="bath">Fonte Estelar</button>
+                  <button type="button" class="lab-pill" data-pet-action="play_futebol">Arena</button>
+                  <button type="button" class="lab-pill" data-pet-action="play_game">Tabuleiro</button>
+                  <button type="button" class="lab-pill" data-pet-action="play_baus">3 Baús Misteriosos</button>
+                  <button type="button" class="lab-pill" data-pet-action="sleep">Dormindo</button>
+                </div>
+              </div>
+
+              <div>
+                <span class="ctrl-title">Chapéu</span>
+                <div id="pet-hats" class="pill-row">
+                  <button type="button" class="lab-pill active" data-pet-hat="none">Sem chapéu</button>
+                </div>
+              </div>
+
+              <div>
+                <span class="ctrl-title">Cenário</span>
+                <div id="pet-bgs" class="pill-row">
+                  <button type="button" class="lab-pill active" data-pet-bg="quarto">Cabine Estelar</button>
+                  <button type="button" class="lab-pill" data-pet-bg="espaco">Cúpula do Observatório</button>
+                  <button type="button" class="lab-pill" data-pet-bg="planetario">Planetário Dourado</button>
+                  <button type="button" class="lab-pill" data-pet-bg="biblioteca">Biblioteca Astral</button>
+                  <button type="button" class="lab-pill" data-pet-bg="floresta">Bosque Luminoso</button>
+                  <button type="button" class="lab-pill" data-pet-bg="praia">Enseada das Estrelas</button>
+                </div>
+              </div>
+
+              <div class="lab-cta-row">
+                <a id="invite-btn-studio" href="#" target="_blank" rel="noopener" class="btn btn-gold">
+                  Adotar no meu servidor
+                </a>
+                <button id="pet-random-btn" type="button" class="btn btn-line">
+                  Sortear visual
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hall-strip">
+            <h3 class="hall-title">Hall das Constelações — Top Monstrinhos globais</h3>
+            <div id="top-pets-list" class="hall-rows">
+              <div class="hall-item">
+                <span class="hall-num">01</span>
+                <div class="hall-meta">
+                  <strong>Carregando...</strong>
+                  <span>Buscando líderes do Observatório</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- POR QUE O ZELO (EDITORIAL 2 COLUNAS) -->
+      <section id="por-que" class="band band-velvet">
+        <div class="wrap editorial-split">
+          <div class="editorial-sticky">
+            <h2>Um único bot fácil de usar no lugar de seis bots soltos</h2>
+            <p>
+              Tudo funciona sincronizado em tempo real no Discord e no navegador, sem precisar decorar
+              comandos complicados e sem cobrar caro pelos recursos essenciais.
+            </p>
+          </div>
+
+          <div class="editorial-list">
+            <div class="editorial-row">
+              <span class="editorial-idx">01</span>
+              <div>
+                <h3>Painel Web de Cargos, Canais e Controle de Chat</h3>
+                <p>Crie, edite e clone cargos com modelos prontos, monte categorias inteiras em 1 clique, tranque chats, ajuste modo lento e faça faxina de mensagens direto pelo navegador.</p>
+              </div>
+            </div>
+            <div class="editorial-row">
+              <span class="editorial-idx">02</span>
+              <div>
+                <h3>Blindagem Anti-Nuke, Anti-Raid e Anti-Golpe</h3>
+                <p>Remove cargos de invasores em segundos no Anti-Nuke, ativa auto-bloqueio em raids, barra contas fakes, bots estranhos, links de phishing e oferece botão de emergência no painel.</p>
+              </div>
+            </div>
+            <div class="editorial-row">
+              <span class="editorial-idx">03</span>
+              <div>
+                <h3>Boas-Vindas, Auto-Cargos, Verificação e Sorteios</h3>
+                <p>Personalize boas-vindas, despedida e mensagem direta com prévia ao vivo, publique menus de cargos por botão, portaria de verificação anti-bot, central de chamados e sorteios com novo sorteio em 1 clique.</p>
+              </div>
+            </div>
+            <div class="editorial-row">
+              <span class="editorial-idx">04</span>
+              <div>
+                <h3>Auditoria Granular, Economia e Monstrinhos em PT-BR</h3>
+                <p>Escolha exatamente o que registrar nos logs (mensagens, membros e voz), integre loja com entrega de cargos, XP e monstrinhos pixel-art vivos — 100% em Português do Brasil.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DIRETÓRIO DE COMANDOS -->
+      <section id="comandos" class="band">
+        <div class="wrap">
+          <div class="stage-header">
+            <h2>Catálogo oficial de comandos</h2>
+          </div>
+
+          <div class="dir-toolbar">
+            <label for="cmd-search" class="skip-link">Buscar comando</label>
             <input
               id="cmd-search"
-              class="cmd-search"
+              class="dir-search"
               type="search"
-              placeholder="Buscar comando (ex: mod, limpar, painel, loja, sorteio, voz, monstro)..."
+              placeholder="Buscar em PT-BR ou EN (ex: ajuda, help, limpar, clear, pet, shop)..."
             />
-            <div id="cmd-pills" class="cmd-pills">
+            <div id="cmd-pills" class="dir-pills" role="group" aria-label="Filtrar comandos">
               <button type="button" class="cmd-pill active" data-cat="todos">Todos</button>
               <button type="button" class="cmd-pill" data-cat="admin">Admin</button>
               <button type="button" class="cmd-pill" data-cat="moderacao">Moderação</button>
@@ -424,30 +368,63 @@
             </div>
           </div>
 
-          <div id="cmd-grid" class="cmd-grid">
-            <div class="cmd-item">
-              <code>Carregando...</code>
-              <p>Buscando todos os comandos registrados no bot.</p>
-            </div>
+          <div id="cmd-grid" class="dir-grid"></div>
+
+          <div class="dir-more">
+            <span id="cmd-count" class="dir-count">Carregando comandos...</span>
+            <button id="cmd-toggle-all" type="button" class="btn btn-line" style="display:none;">
+              Ver todos os comandos
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ENCERRAMENTO -->
+      <section class="closing">
+        <div class="wrap">
+          <h2>Traga o Observatório para o seu servidor</h2>
+          <p>
+            Adicione o Zelo agora e configure proteção, chamados, loja e automações em menos de
+            dois minutos pelo Painel Web.
+          </p>
+          <div class="closing-actions">
+            <a id="invite-btn-cta" href="#" target="_blank" rel="noopener" class="btn btn-gold btn-lg">
+              Adicionar Zelo ao Discord
+            </a>
+            <a href="/painel" class="btn btn-line btn-lg">
+              Abrir Painel Web
+            </a>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="village-footer">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <img src="/assets/vila-do-zelo-icone.jpg" alt="Zelo" style="width:30px;height:30px;border-radius:8px;border:1px solid var(--lantern);" />
-        <span><strong style="color:var(--parchment);">Zelo</strong> • O Guardião Completo da sua Comunidade no Discord</span>
+    <!-- RODAPÉ -->
+    <footer class="wrap site-footer">
+      <div class="brand">
+        <img src="/assets/zelo-icone-moderno.png" alt="Zelo" style="width:28px;height:28px;" />
+        <span><strong>Observatório do Zelo</strong> — Guardião noturno do seu Discord • LGPD &amp; ECA Digital</span>
       </div>
-      <div class="village-footer-links">
+      <div class="footer-links">
+        <a href="/">Início</a>
+        <a href="/cabine">Minha Cabine</a>
         <a href="/painel">Painel Web</a>
-        <a href="/termos.html">Termos de Uso</a>
-        <a href="/privacidade.html">Privacidade</a>
+        <a href="/status">Status</a>
+        <a href="/termos">Termos de Serviço</a>
+        <a href="/privacidade">Política de Privacidade</a>
       </div>
     </footer>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="privacy-bar" class="privacy-bar" role="region" aria-label="Aviso de privacidade e cookies" style="display:none;">
+    <p>
+      <strong>Transparência (LGPD &amp; Marco Civil):</strong> usamos apenas cookie essencial de sessão (<code>zelo.sid</code>) e armazenamento local para o Painel Web — zero anúncios ou rastreadores.
+      <a href="/privacidade">Política de Privacidade</a>
+    </p>
+    <button id="privacy-accept-btn" type="button" class="btn btn-gold btn-sm">Entendi</button>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="/js/landing.js"></script>
 </body>
 </html>

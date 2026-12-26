@@ -1,6 +1,5 @@
 const {
   SlashCommandBuilder,
-  EmbedBuilder,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -77,7 +76,7 @@ module.exports = {
 
     const embed = criarCartao(interaction.client, {
       cor: 'principal',
-      rodapeExtra: `Enquete de ${interaction.user.username} • 0 voto(s)`,
+      rodapeExtra: `Observatório do Zelo • Enquete de ${interaction.user.username} • 0 voto(s)`,
     })
       .setTitle(`📊 ${question}`)
       .setDescription(lines.join('\n\n'));

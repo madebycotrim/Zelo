@@ -1,17 +1,14 @@
 const { MessageFlags } = require('discord.js');
 const petRepo = require('../../database/repositories/petRepo');
-const economyRepo = require('../../database/repositories/economyRepo');
-const { PET_SHOP } = require('../../utils/petCatalog');
-const { formatarMoedas } = require('../../utils/ui');
+const { formatUnlockedBanner, checkAndUnlockAchievements } = require('../../utils/petProgression');
+const { performFeed, performForge, performShopBuy } = require('../../utils/petEngine');
 const {
   getDraft,
-  cancelActivityTimer,
-  resolveEconomyGuildId,
+  startLiveSync,
   buildAdoptPayload,
   buildPetPayload,
-  buildActivityScenePayload,
-  scheduleReturnToRoom,
-  scheduleReturnToKitchen,
+  buildFeedPayload,
+  buildForgePayload,
   buildWardrobePayload,
   buildShopPayload,
 } = require('../../utils/petUI');
@@ -35,14 +32,13 @@ module.exports = {
       });
     }
 
-    // 1. Assistente de Adoção (prévia em tempo real)
+    // 1. Assistente de Adoção
     if (action === 'draft_gender' || action === 'draft_color' || action === 'draft_pers') {
       await interaction.deferUpdate();
       const draft = getDraft(ownerId);
       if (action === 'draft_gender') draft.gender = value;
       if (action === 'draft_color') draft.color = value;
       if (action === 'draft_pers') draft.personality = value;
-
       return interaction.editReply(buildAdoptPayload(client, interaction.user));
     }
 
@@ -54,57 +50,51 @@ module.exports = {
       });
     }
 
-    // 2. Alimentar
+    // 2. Alimentar (instantâneo, sem espera travada!)
     if (action === 'eat') {
       await interaction.deferUpdate();
-      let deltas = { hunger: 12, happiness: 4, xp: 5, careInc: true };
-      let foodName = 'Petisco Básico';
-
-      if (value !== 'free_snack') {
-        const item = PET_SHOP[value];
-        if (!item || !petRepo.consumeInventoryItem(ownerId, value)) {
-          return interaction.editReply(
-            buildPetPayload(client, interaction.user, pet, {
-              viewerId: ownerId,
-              notice: '❌ Você não tem mais essa comida na mochila! Compre na Loja.',
-              isDM,
-            })
-          );
-        }
-        foodName = `${item.emoji} ${item.name}`;
-        deltas = { ...item.effects, careInc: true };
-        if (pet.personality === 'guloso') {
-          deltas.happiness = Math.round((deltas.happiness || 0) * 1.15);
-        }
+      const res = performFeed(ownerId, value, interaction.guildId);
+      if (!res.ok) {
+        return interaction.editReply(
+          buildFeedPayload(client, interaction.user, pet, {
+            notice: `❌ ${res.error}`,
+          })
+        );
       }
 
-      const res = petRepo.addXpAndStats(ownerId, { ...deltas, is_sleeping: false });
-      const levelNote = res.evolved
-        ? `\n✨ **EVOLUIU PARA ${res.pet.stage.title}!**`
-        : res.leveledUp
-        ? `\n🎉 **Subiu para o Nível ${res.pet.level}!**`
-        : '';
+      if (res.pet.hunger < 95) {
+        return interaction.editReply(
+          buildFeedPayload(client, interaction.user, res.pet, {
+            notice: res.message,
+            action: 'eat',
+            foodId: res.foodId,
+          })
+        );
+      }
 
-      cancelActivityTimer(ownerId);
-      const scenePayload = buildActivityScenePayload(client, res.pet, {
+      const payload = buildPetPayload(client, interaction.user, res.pet, {
+        viewerId: ownerId,
         action: 'eat',
-        foodId: value,
-        caption: `🔥 **${res.pet.name}** está saboreando **${foodName}** na cozinha do chalé...`,
+        foodId: res.foodId,
+        notice: `${res.message} · 🎉 Barriguinha cheia!`,
+        isDM,
       });
-      await interaction.editReply(scenePayload);
-
-      // Se a fome ainda está < 100%, continua na cozinha para servir mais sem precisar voltar ao chalé!
-      if (res.pet.hunger < 100) {
-        const kitchenNotice = `😋 **${res.pet.name}** comeu **${foodName}**! Ainda cabe mais um pouquinho — escolha abaixo ou clique em **Voltar ao Chalé**.${levelNote}`;
-        scheduleReturnToKitchen(interaction, client, interaction.user, ownerId, kitchenNotice, 2800);
-      } else {
-        const fullNotice = `🍖 **${res.pet.name}** terminou de comer **${foodName}** no fogão a lenha e ficou de barriguinha cheia (**100%**)!${levelNote}`;
-        scheduleReturnToRoom(interaction, client, interaction.user, ownerId, fullNotice, isDM, 3500);
-      }
-      return;
+      const updatedMsg = await interaction.editReply(payload);
+      startLiveSync(updatedMsg, client, interaction.user, ownerId, isDM);
+      return updatedMsg;
     }
 
-    // 3. Equipar cosmético / cor / cenário no Guarda-Roupa
+    // 3. Forjar item exclusivo na Oficina Estelar
+    if (action === 'forge') {
+      await interaction.deferUpdate();
+      const res = performForge(ownerId, value, interaction.guildId);
+      const updated = petRepo.getPet(ownerId);
+      return interaction.editReply(
+        buildForgePayload(client, interaction.user, updated, res.ok ? res.message : `❌ ${res.error}`)
+      );
+    }
+
+    // 4. Equipar cosmético / cor / cenário
     if (action === 'equip') {
       await interaction.deferUpdate();
       const [slot, visual] = value.split(':');
@@ -118,57 +108,30 @@ module.exports = {
       if (slot === 'toy') patch.equipped_toy = visual;
 
       const updated = petRepo.setAppearance(ownerId, patch);
-      return interaction.editReply(
-        buildWardrobePayload(client, interaction.user, updated, extra || 'visual')
-      );
+      const econGuild = interaction.guildId || updated?.last_guild_id || 'global';
+      const unlocked = checkAndUnlockAchievements(ownerId, econGuild);
+      await interaction.editReply(buildWardrobePayload(client, interaction.user, updated, extra || 'visual'));
+      if (unlocked.length) {
+        await interaction.followUp({ content: formatUnlockedBanner(unlocked), flags: MessageFlags.Ephemeral });
+      }
+      return;
     }
 
-    // 4. Comprar item na Loja
+    // 5. Comprar item no Bazar (motor unificado!)
     if (action === 'buy') {
-      const item = PET_SHOP[value];
-      if (!item) return;
-
-      if (item.category !== 'comida' && petRepo.hasItem(ownerId, item.id)) {
-        return interaction.reply({
-          content: `✅ Você já possui **${item.name}**! Equipe no **👕 Guarda-Roupa**.`,
-          flags: MessageFlags.Ephemeral,
-        });
+      const res = performShopBuy(ownerId, value, interaction.guildId);
+      if (!res.ok) {
+        return interaction.reply({ content: res.error, flags: MessageFlags.Ephemeral });
       }
 
-      const econGuild = resolveEconomyGuildId(interaction.guildId, pet);
-      const paid = economyRepo.spendWallet(econGuild, ownerId, item.price);
-      if (!paid) {
-        return interaction.reply({
-          content: `💸 Saldo insuficiente! Você precisa de **${formatarMoedas(item.price)}** na carteira (use \`/diario\`, \`/trabalhar\` ou \`/missoes\`).`,
-          flags: MessageFlags.Ephemeral,
-        });
-      }
-
-      petRepo.addInventoryItem(ownerId, item.id, 1);
-
-      // Se for cosmético, já equipa automaticamente para gratificação instantânea!
-      if (item.category !== 'comida' && item.slot && item.visual) {
-        const patch = {};
-        if (item.slot === 'hat') patch.equipped_hat = item.visual;
-        if (item.slot === 'outfit') patch.equipped_outfit = item.visual;
-        if (item.slot === 'eyewear') patch.equipped_eyewear = item.visual;
-        if (item.slot === 'bg') patch.equipped_bg = item.visual;
-        if (item.slot === 'color') patch.color = item.visual;
-        if (item.slot === 'decor') patch.equipped_decor = item.visual;
-        if (item.slot === 'toy') patch.equipped_toy = item.visual;
-        petRepo.setAppearance(ownerId, patch);
-      }
-
+      const achBanner = formatUnlockedBanner(res.unlocked);
       await interaction.deferUpdate();
       await interaction.editReply(
-        buildShopPayload(client, interaction.user, petRepo.getPet(ownerId), interaction.guildId, extra || 'comida')
+        buildShopPayload(client, interaction.user, res.pet, interaction.guildId, extra || 'comida')
       );
 
       return interaction.followUp({
-        content:
-          item.category === 'comida'
-            ? `⛺ Você comprou **${item.emoji} ${item.name}** na Feira da Vila! Vá em **🍲 Comer** para servir no fogão a lenha.`
-            : `⛺ Você comprou e equipou **${item.emoji} ${item.name}** na Feira da Vila! Veja o visual ao vivo ou clique em **🪵 Voltar ao Chalé**!`,
+        content: res.message + (achBanner ? `\n${achBanner}` : ''),
         flags: MessageFlags.Ephemeral,
       });
     }

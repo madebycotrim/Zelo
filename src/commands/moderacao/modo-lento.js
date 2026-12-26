@@ -1,11 +1,10 @@
 const {
   SlashCommandBuilder,
   PermissionFlagsBits,
-  EmbedBuilder,
 } = require('discord.js');
 const { sendLog } = require('../../utils/logger');
 const { sendCommandMenu } = require('../../utils/commandMenus');
-const PERSONA = require('../../utils/persona');
+const { criarCartao, formatarTempo } = require('../../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -32,21 +31,23 @@ module.exports = {
       `Alterado por ${interaction.user.tag}`
     );
 
+    const tempoBonito = formatarTempo(seconds);
     const statusText =
       seconds === 0
-        ? 'Modo lento **desativado**! Podem conversar livremente por aqui.'
-        : `Calma na digitação! Defini o modo lento para **${seconds} segundo(s)** entre mensagens.`;
+        ? '🟢 Modo lento **desativado**! Podem conversar livremente por aqui.'
+        : `🐢 Calma na digitação! Defini um intervalo de **${tempoBonito}** entre cada mensagem.`;
 
-    const embed = new EmbedBuilder()
-      .setColor(PERSONA.cores.principal)
+    const embed = criarCartao(client, {
+      cor: seconds === 0 ? 'sucesso' : 'principal',
+      rodapeExtra: 'Use /modo-lento segundos:0 (ou /slowmode) para desativar',
+    })
       .setTitle('🐢 Modo Lento Atualizado')
       .setDescription(statusText)
       .addFields(
-        { name: 'Canal', value: `${interaction.channel}`, inline: true },
-        { name: 'Moderador', value: `${interaction.user}`, inline: true }
-      )
-      .setFooter({ text: PERSONA.rodape })
-      .setTimestamp();
+        { name: '📺 Canal', value: `${interaction.channel}`, inline: true },
+        { name: '⏱️ Intervalo', value: `\`${tempoBonito}\``, inline: true },
+        { name: '🛡️ Moderador', value: `${interaction.user}`, inline: true }
+      );
 
     await interaction.reply({ embeds: [embed] });
     await sendLog(interaction.guild, embed);

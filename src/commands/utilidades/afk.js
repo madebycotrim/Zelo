@@ -23,11 +23,20 @@ module.exports = {
 
     const embed = criarCartao(client, {
       cor: 'principal',
-      rodapeExtra: 'Será removido automaticamente quando você falar no chat',
+      rodapeExtra: 'Desativado automaticamente assim que você enviar uma nova mensagem',
     })
-      .setTitle('💤 Modo Ausente Ativado')
+      .setAuthor({
+        name: `${interaction.user.username} entrou em modo ausente`,
+        iconURL: interaction.user.displayAvatarURL({ size: 128 }),
+      })
+      .setTitle('🌙 Modo Ausente Ativado')
       .setDescription(
-        `${interaction.user}, avisei aqui que você está ausente!\n> **Motivo:** ${reason}`
+        [
+          `${interaction.user}, anotei no radar do Observatório que você saiu rapidinho!`,
+          `> 📝 **Motivo:** ${reason}`,
+          '',
+          'Sempre que alguém te mencionar, eu aviso que você está ausente.',
+        ].join('\n')
       );
 
     return interaction.reply({ embeds: [embed] });

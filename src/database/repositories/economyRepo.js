@@ -25,6 +25,24 @@ function addWallet(guildId, userId, amount) {
 }
 
 /**
+ * Gasta moedas da carteira de forma atômica. Retorna conta atualizada ou null se saldo insuficiente.
+ */
+const spendWalletTx = db.transaction((guildId, userId, amount) => {
+  const cost = Math.floor(Number(amount) || 0);
+  if (cost <= 0) return null;
+  const acc = getAccount(guildId, userId);
+  if (acc.wallet < cost) return null;
+  db.prepare(
+    'UPDATE economy SET wallet = wallet - ? WHERE guild_id = ? AND user_id = ?'
+  ).run(cost, guildId, userId);
+  return getAccount(guildId, userId);
+});
+
+function spendWallet(guildId, userId, amount) {
+  return spendWalletTx(guildId, userId, amount);
+}
+
+/**
  * Transfere da carteira para o banco.
  */
 function deposit(guildId, userId, amount) {
@@ -110,35 +128,6 @@ function claimDaily(guildId, userId, nowMs = Date.now()) {
     ok: true,
     reward,
     streak: nextStreak,
-    account: getAccount(guildId, userId),
-  };
-}
-
-/**
- * Executa o comando /trabalhar com cooldown de 1 hora.
- */
-function claimWork(guildId, userId, reward, nowMs = Date.now()) {
-  const acc = getAccount(guildId, userId);
-  const COOLDOWN_MS = 60 * 60 * 1000;
-  const elapsed = nowMs - acc.last_work;
-
-  if (acc.last_work > 0 && elapsed < COOLDOWN_MS) {
-    return {
-      ok: false,
-      remainingMs: COOLDOWN_MS - elapsed,
-      account: acc,
-    };
-  }
-
-  db.prepare(
-    `UPDATE economy
-     SET wallet = wallet + ?, last_work = ?
-     WHERE guild_id = ? AND user_id = ?`
-  ).run(reward, nowMs, guildId, userId);
-
-  return {
-    ok: true,
-    reward,
     account: getAccount(guildId, userId),
   };
 }
@@ -233,11 +222,11 @@ function setCooldown(guildId, userId, field, nowMs = Date.now()) {
 module.exports = {
   getAccount,
   addWallet,
+  spendWallet,
   deposit,
   withdraw,
   transfer,
   claimDaily,
-  claimWork,
   getRichLeaderboard,
   addShopItem,
   removeShopItem,

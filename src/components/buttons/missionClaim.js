@@ -45,7 +45,7 @@ module.exports = {
 
     await interaction.update({ components: [disabledRow] });
     await interaction.followUp({
-      content: `🎉 Uhuuu! Você completou todas as missões diárias do **Zelo** e recebeu **+${res.reward} moedas** na carteira!`,
+      content: `🌠 Uhuuu! Você completou todas as missões diárias do **Observatório do Zelo** e recebeu **+${res.reward} moedas** na carteira!`,
       flags: MessageFlags.Ephemeral,
     });
   },

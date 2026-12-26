@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const economyRepo = require('../../database/repositories/economyRepo');
 const { sendCommandMenu } = require('../../utils/commandMenus');
+const { criarCartao, criarAviso, formatarMoedas } = require('../../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -30,7 +31,14 @@ module.exports = {
 
     if (target.bot || target.id === interaction.user.id) {
       return interaction.reply({
-        content: '❌ Você não pode transferir moedas para si mesmo ou para um bot.',
+        embeds: [
+          criarAviso(
+            client,
+            'Destinatário inválido',
+            'Você não pode transferir moedas para si mesmo ou para um bot.',
+            { dica: 'Escolha outro membro do servidor para enviar suas moedas!' }
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
     }
@@ -43,14 +51,32 @@ module.exports = {
     );
 
     if (!res) {
+      const acc = economyRepo.getAccount(interaction.guildId, interaction.user.id);
       return interaction.reply({
-        content: '❌ Saldo insuficiente na carteira para realizar esta transferência.',
+        embeds: [
+          criarAviso(
+            client,
+            'Saldo insuficiente na carteira',
+            `Você tem **${formatarMoedas(acc.wallet)}** na carteira e tentou enviar **${formatarMoedas(amount)}**.`,
+            { dica: 'Se tiver moedas guardadas no cofre, saque primeiro com /banco sacar.' }
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
     }
 
-    await interaction.reply({
-      content: `💸 Que generosidade! ${interaction.user} enviou **${amount.toLocaleString('pt-BR')} moedas** para ${target}!`,
-    });
+    const embed = criarCartao(client, {
+      cor: 'sucesso',
+      rodapeExtra: 'Transferência concluída na hora • /banco para ver seu saldo',
+    })
+      .setTitle('💸 Transferência Estelar Realizada!')
+      .setDescription(`Que generosidade! ${interaction.user} enviou **${formatarMoedas(amount)}** para ${target}.`)
+      .addFields(
+        { name: '👤 Enviado por', value: `${interaction.user}`, inline: true },
+        { name: '🎁 Recebido por', value: `${target}`, inline: true },
+        { name: '👝 Sua carteira agora', value: `\`${formatarMoedas(res.sender.wallet)}\``, inline: true }
+      );
+
+    await interaction.reply({ embeds: [embed] });
   },
 };

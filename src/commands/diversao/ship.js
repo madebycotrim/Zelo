@@ -20,11 +20,11 @@ function calcShipPercent(id1, id2) {
 }
 
 function shipVerdict(pct) {
-  if (pct >= 90) return '🔥 Almas gêmeas! Já podem usar /casar agora mesmo!';
-  if (pct >= 70) return '💖 Química fortíssima! Casal aprovado pelo Zelo!';
-  if (pct >= 50) return '✨ Tem futuro! Um cafezinho resolve o resto.';
-  if (pct >= 25) return '😅 Mais para amizade colorida... mas nunca diga nunca!';
-  return '🧊 Melhor ficarem só na resenha mesmo!';
+  if (pct >= 90) return '🌠 Constelação perfeita! Já podem usar /casar sob as estrelas!';
+  if (pct >= 70) return '💖 Sintonia estelar fortíssima! Casal aprovado pelo Observatório!';
+  if (pct >= 50) return '✨ As estrelas estão se alinhando! Um cafezinho resolve o resto.';
+  if (pct >= 25) return '😅 Órbitas meio distantes... mas nunca diga nunca!';
+  return '🧊 Melhor ficarem só na resenha da galáxia mesmo!';
 }
 
 function renderShipCardPng(name1, name2, pct, coupleName) {
@@ -105,9 +105,9 @@ module.exports = {
 
     const embed = criarCartao(client, {
       cor: pct >= 70 ? 'ouro' : 'principal',
-      rodapeExtra: `Ship: ${coupleName}`,
+      rodapeExtra: `Observatório do Zelo • Ship: ${coupleName}`,
     })
-      .setTitle(`💘 Termômetro do Amor • ${pct}%`)
+      .setTitle(`💘 Mapa Astral do Ship • ${pct}%`)
       .setDescription(`${u1} + ${u2}\n> ${shipVerdict(pct)}`)
       .setImage('attachment://ship.png');
 

@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const socialRepo = require('../../database/repositories/socialRepo');
-const { criarCartao } = require('../../utils/ui');
+const { criarCartao, criarErro } = require('../../utils/ui');
 
 function parseDuration(str) {
   const match = String(str || '').trim().toLowerCase().match(/^(\d+)\s*(s|m|h|d)$/);
@@ -50,7 +50,14 @@ module.exports = {
     const durationMs = parseDuration(tempoRaw);
     if (!durationMs || durationMs < 10_000 || durationMs > 30 * 24 * 60 * 60 * 1000) {
       return interaction.reply({
-        content: '❌ Tempo inválido! Use algo entre `10s` e `30d` (ex: `10m`, `2h`, `1d`).',
+        embeds: [
+          criarErro(
+            client,
+            'Formato de tempo inválido',
+            'Use um intervalo entre **10 segundos** (`10s`) e **30 dias** (`30d`).',
+            { dica: 'Exemplos válidos: `10m` (10 minutos), `2h` (2 horas) ou `1d` (1 dia).' }
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
     }

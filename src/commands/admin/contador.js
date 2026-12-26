@@ -5,6 +5,7 @@ const {
   MessageFlags,
 } = require('discord.js');
 const guildRepo = require('../../database/repositories/guildRepo');
+const { criarSucesso, criarAviso } = require('../../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -34,7 +35,14 @@ module.exports = {
         guild.channels.cache.has(settings.member_counter_channel_id)
       ) {
         return interaction.reply({
-          content: `💙 O contador de membros já está ativo em <#${settings.member_counter_channel_id}>!`,
+          embeds: [
+            criarAviso(
+              interaction.client,
+              'Contador já está ativo',
+              `O contador automático já está funcionando em <#${settings.member_counter_channel_id}>!`,
+              { dica: 'Use /contador desativar se quiser removê-lo.' }
+            ),
+          ],
           flags: MessageFlags.Ephemeral,
         });
       }
@@ -57,7 +65,14 @@ module.exports = {
       });
 
       return interaction.reply({
-        content: `📊 Prontinho! Criei o contador automático ${channel} no topo do servidor — eu atualizo o número sempre que alguém entrar ou sair!`,
+        embeds: [
+          criarSucesso(
+            interaction.client,
+            'Contador de Membros Ativado',
+            `Criei o canal ${channel} no topo do servidor — o número atualiza sozinho sempre que alguém entrar ou sair!`,
+            { dica: 'Ele fica trancado para conexão, servindo apenas como painel visual.' }
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
     }
@@ -71,7 +86,13 @@ module.exports = {
     }
 
     return interaction.reply({
-      content: '✅ Contador automático de membros desativado e removido.',
+      embeds: [
+        criarSucesso(
+          interaction.client,
+          'Contador Desativado',
+          'O canal contador automático de membros foi removido com sucesso.'
+        ),
+      ],
       flags: MessageFlags.Ephemeral,
     });
   },

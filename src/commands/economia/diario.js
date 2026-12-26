@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const economyRepo = require('../../database/repositories/economyRepo');
 const missionRepo = require('../../database/repositories/missionRepo');
 const mascotRepo = require('../../database/repositories/mascotRepo');
@@ -58,14 +58,18 @@ module.exports = {
 
     const embed = criarCartao(interaction.client, {
       cor: 'sucesso',
-      rodapeExtra: 'Vila do Zelo • Volte todo dia para aumentar sua sequência!',
+      rodapeExtra: 'Observatório do Zelo • Volte todo dia para aumentar sua sequência!',
     })
       .setAuthor({
-        name: `Colheita Diária da Vila • ${interaction.user.username}`,
+        name: `Recompensa Estelar Diária • ${interaction.user.username}`,
         iconURL: interaction.user.displayAvatarURL({ size: 128 }),
       })
       .setDescription(
-        `☀️ Oba! Separei **${formatarMoedas(totalReward)}** da Feira da Vila pra você hoje — já estão brilhando na sua bolsa!${bonusLine}`
+        [
+          `✨ Oba! Separei **${formatarMoedas(totalReward)}** do Cofre do Observatório pra você hoje — já estão brilhando na sua bolsa!${bonusLine}`,
+          '',
+          '> 💡 **Próximos passos:** faça `/missoes` (+400 moedas) ou confira prêmios na `/loja`!',
+        ].join('\n')
       )
       .addFields(
         { name: '🔥 Sequência', value: `\`${result.streak} dia(s)\``, inline: true },

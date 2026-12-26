@@ -21,36 +21,49 @@ if (!process.env.DISCORD_TOKEN) {
   process.exit(1);
 }
 
-const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers,
-    GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent,
-    GatewayIntentBits.GuildModeration,
-    GatewayIntentBits.GuildVoiceStates,
-    GatewayIntentBits.GuildMessageReactions,
-  ],
-  partials: [
-    Partials.Message,
-    Partials.Channel,
-    Partials.GuildMember,
-    Partials.User,
-    Partials.Reaction,
-  ],
-});
+const BASE_INTENTS = [
+  GatewayIntentBits.Guilds,
+  GatewayIntentBits.GuildMembers,
+  GatewayIntentBits.GuildMessages,
+  GatewayIntentBits.MessageContent,
+  GatewayIntentBits.GuildModeration,
+  GatewayIntentBits.GuildVoiceStates,
+  GatewayIntentBits.GuildMessageReactions,
+];
 
-client.commands = new Collection();
-client.components = {
-  buttons: [],
-  modals: [],
-  selects: [],
-};
+function createBotClient(withPresences = true) {
+  const intents = withPresences
+    ? [...BASE_INTENTS, GatewayIntentBits.GuildPresences]
+    : [...BASE_INTENTS];
 
-// Carregamento automático dos módulos
-loadCommands(client);
-loadComponents(client);
-loadEvents(client);
+  const instance = new Client({
+    intents,
+    partials: [
+      Partials.Message,
+      Partials.Channel,
+      Partials.GuildMember,
+      Partials.User,
+      Partials.Reaction,
+    ],
+  });
+
+  instance.commands = new Collection();
+  instance.components = {
+    buttons: [],
+    modals: [],
+    selects: [],
+  };
+
+  loadCommands(instance);
+  loadComponents(instance);
+  loadEvents(instance);
+
+  instance.on('error', (error) => {
+    console.error('[DISCORD CLIENT] Erro interno do cliente:', error);
+  });
+
+  return instance;
+}
 
 // Tratamento global de erros para impedir que o bot caia inesperadamente
 process.on('unhandledRejection', (reason) => {
@@ -61,11 +74,19 @@ process.on('uncaughtException', (error) => {
   console.error('[ERRO GLOBAL] Exceção não capturada:', error);
 });
 
-client.on('error', (error) => {
-  console.error('[DISCORD CLIENT] Erro interno do cliente:', error);
-});
-
+const client = createBotClient(true);
 client.login(process.env.DISCORD_TOKEN).catch((error) => {
+  if (/disallowed intents/i.test(String(error?.message || ''))) {
+    console.warn(
+      '[ZELO] ⚠️ Ative "Presence Intent" no Portal de Desenvolvedores do Discord para sincronizar a bolinha de status real. Conectando sem ela por enquanto...'
+    );
+    const fallbackClient = createBotClient(false);
+    fallbackClient.login(process.env.DISCORD_TOKEN).catch((err2) => {
+      console.error('[LOGIN] Falha ao conectar ao Discord:', err2.message);
+      process.exit(1);
+    });
+    return;
+  }
   console.error('[LOGIN] Falha ao conectar ao Discord:', error.message);
   process.exit(1);
 });

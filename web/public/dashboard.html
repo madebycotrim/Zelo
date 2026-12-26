@@ -3,490 +3,2059 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Torre do Guardião • Vila do Zelo</title>
-  <link rel="icon" href="/assets/vila-do-zelo-icone.jpg" />
-  <link rel="stylesheet" href="/css/style.css" />
+  <meta name="color-scheme" content="dark" />
+  <title>Painel Web — Observatório do Zelo</title>
+  <meta
+    name="description"
+    content="Painel Web do Observatório do Zelo: configure proteção Anti-Raid, canais e cargos, anúncios, automação e loja do seu servidor."
+  />
+  <link rel="icon" href="/assets/observatorio-do-zelo-icone.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,SOFT,wght@9..144,30..50,600;9..144,30..50,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/dashboard.css" />
 </head>
 <body>
-  <div class="dc-app">
-    <!-- COLUNA 1: BRASÃO DA VILA & SELETOR DE SERVIDORES -->
-    <aside class="server-rail">
-      <a href="/" class="rail-home" title="Voltar para a Vila do Zelo">
-        <img src="/assets/vila-do-zelo-icone.jpg" alt="Vila do Zelo" />
-      </a>
-      <div class="rail-divider"></div>
-      <div id="rail-guilds" class="rail-guilds"></div>
-    </aside>
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo principal</a>
 
-    <!-- COLUNA 2: SIDEBAR DE CANAIS/MÓDULOS (#2b2d31) -->
-    <aside class="dc-sidebar">
-      <div class="dc-guild-header">
-        <span id="sidebar-guild-name">Carregando...</span>
-      </div>
+  <canvas id="night-sky" aria-hidden="true"></canvas>
 
-      <nav class="dc-channels">
-        <div class="dc-cat-label">Torre do Guardião</div>
-        <button class="dc-chan-btn active" data-tab="overview" data-title="modulos-da-vila" data-desc="Ative ou configure os módulos da Vila do Zelo com 1 clique">
-          <span class="dc-chan-hash">🏡</span> módulos
-        </button>
-        <button class="dc-chan-btn" data-tab="channels" data-title="canais-e-cargos" data-desc="Defina canais de registros, boas-vindas, chamados, prefixo e cargos">
-          <span class="dc-chan-hash">🧭</span> canais-e-cargos
-        </button>
-        <button class="dc-chan-btn" data-tab="announce" data-title="quadro-de-avisos" data-desc="Monte um aviso em Embed com prévia ao vivo e publique no Discord">
-          <span class="dc-chan-hash">📣</span> quadro-de-avisos
-        </button>
-
-        <div class="dc-cat-label">Portões &amp; Segurança</div>
-        <button class="dc-chan-btn" data-tab="security" data-title="protecao-e-filtros" data-desc="Escudo Anti-Raid, Anti-Link, Flood e Palavras Proibidas">
-          <span class="dc-chan-hash">🛡️</span> protecao-e-filtros
-        </button>
-        <button class="dc-chan-btn" data-tab="moderation" data-title="pergaminhos-e-ranking" data-desc="Histórico de punições e classificação de moradores da Vila">
-          <span class="dc-chan-hash">📜</span> registros-e-ranking
-        </button>
-
-        <div class="dc-cat-label">Automação &amp; Feira</div>
-        <button class="dc-chan-btn" data-tab="automation" data-title="automacao" data-desc="Respostas automáticas, cargos por nível e agendamentos">
-          <span class="dc-chan-hash">⚙️</span> automacao
-        </button>
-        <button class="dc-chan-btn" data-tab="shop" data-title="feira-da-vila" data-desc="Crie cargos e recompensas para os moradores comprarem na Feira">
-          <span class="dc-chan-hash">⛺</span> feira-da-vila
-        </button>
-      </nav>
-
-      <!-- Barra de usuário estilo Discord -->
-      <div class="dc-user-footer">
-        <div class="dc-user-avatar-wrap">
-          <img id="user-avatar" src="/assets/zelo-redondo.png" alt="Avatar" />
-          <span class="dc-online-dot"></span>
-        </div>
-        <div class="dc-user-meta">
-          <strong id="user-name">Carregando...</strong>
-          <a href="/auth/logout">Sair da conta</a>
-        </div>
-      </div>
-    </aside>
-
-    <!-- COLUNA 3: ÁREA PRINCIPAL (#313338) -->
-    <div class="dc-main">
-      <header class="dc-topbar">
-        <div class="dc-topbar-title">
-          <span style="color:var(--text-dim);">#</span>
-          <span id="topbar-name">modulos</span>
-          <span class="sep">|</span>
-          <span class="desc" id="topbar-desc">Ative ou configure os módulos do Zelo com 1 clique</span>
-        </div>
-        <div class="dc-topbar-actions">
-          <button id="backup-btn" type="button" class="btn btn-secondary" style="padding:7px 13px;font-size:0.83rem;">
-            ⬇️ Backup .json
-          </button>
-          <a id="invite-guild-btn" href="#" target="_blank" rel="noopener" class="btn btn-blurple" style="display:none;padding:7px 14px;font-size:0.84rem;">
-            ➕ Adicionar Zelo neste servidor
+  <!-- TELA INICIAL: SELEÇÃO DE SERVIDORES -->
+  <div id="guild-lobby" class="guild-lobby">
+    <header class="sky-float-bar" aria-label="Barra superior de seleção de servidor">
+      <div class="sky-float-inner">
+        <div class="sky-float-left">
+          <a href="/" class="sky-home-orb" title="Voltar para a página inicial" aria-label="Página inicial">
+            <img src="/assets/zelo-icone-moderno.png" alt="Zelo" />
+          </a>
+          <a href="/" class="sky-guild-pill" style="padding:0 14px;font-size:0.84rem;font-weight:600;color:var(--ink-mist);">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M19 12H5m0 0 6 6m-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Voltar ao site</span>
           </a>
         </div>
-      </header>
 
-      <main class="dc-content">
-        <div id="demo-banner" class="banner-demo" style="display:none;">
-          ℹ️ <strong>Modo Prévia Local:</strong> preencha <code>DISCORD_CLIENT_SECRET</code> no <code>.env</code> para ativar o login oficial com Discord OAuth2. Todas as alterações já são salvas em tempo real no SQLite!
+        <div class="sky-float-right">
+          <a href="/cabine" class="sky-guild-pill" style="padding:0 14px;font-size:0.8rem;font-weight:600;color:#e8be6b;">
+            <span>🥚 Minha Cabine</span>
+          </a>
+          <button type="button" id="refresh-guilds-btn" class="sky-guild-pill" style="padding:0 14px;font-size:0.8rem;font-weight:600;color:var(--ink-mist);">
+            <span>↻ Atualizar servidores</span>
+          </button>
+
+          <div class="sky-user-pill">
+            <div class="keeper-avatar" style="width:28px;height:28px;">
+              <img id="lobby-user-avatar" src="/assets/zelo-icone-moderno.png" alt="Avatar" />
+              <span class="keeper-dot" aria-hidden="true"></span>
+            </div>
+            <strong id="lobby-user-name">Carregando...</strong>
+            <span class="hud-sep" aria-hidden="true"></span>
+            <a href="/auth/logout">Sair</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="lobby-dome-stage">
+      <svg class="lobby-astrolabe" viewBox="0 0 1200 340" preserveAspectRatio="xMidYMin meet" fill="none" aria-hidden="true">
+        <circle cx="600" cy="560" r="515" stroke="rgba(232, 190, 107, 0.34)" stroke-width="1.3" />
+        <circle cx="600" cy="560" r="430" stroke="rgba(244, 239, 228, 0.1)" stroke-width="1" stroke-dasharray="4 9" />
+        <circle cx="600" cy="560" r="345" stroke="rgba(109, 140, 255, 0.2)" stroke-width="1" />
+        <line x1="600" y1="18" x2="600" y2="340" stroke="rgba(232, 190, 107, 0.12)" stroke-width="1" />
+        <circle cx="600" cy="45" r="3.4" fill="#e8be6b" />
+        <circle cx="320" cy="128" r="2.4" fill="#f4efe4" opacity="0.72" />
+        <circle cx="880" cy="128" r="2.4" fill="#6d8cff" opacity="0.9" />
+      </svg>
+
+      <div class="lobby-container">
+        <div class="lobby-hero">
+          <div class="lobby-zenith-seal" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="28" stroke="rgba(232, 190, 107, 0.35)" stroke-width="1" stroke-dasharray="3 5" />
+              <circle cx="32" cy="32" r="20" stroke="rgba(232, 190, 107, 0.65)" stroke-width="1.2" />
+              <path d="M32 6v8M32 50v8M6 32h8M50 32h8" stroke="rgba(232, 190, 107, 0.5)" stroke-width="1.2" stroke-linecap="round" />
+              <path d="M32 16 35.4 28.6 48 32 35.4 35.4 32 48 28.6 35.4 16 32 28.6 28.6 32 16Z" fill="#e8be6b" />
+              <circle cx="32" cy="32" r="3" fill="#060913" />
+            </svg>
+          </div>
+          <h1>Escolha o seu servidor</h1>
+          <p>Selecione um servidor onde você é Administrador para abrir o painel do Zelo.</p>
+          <div id="lobby-search-wrap" class="lobby-search-wrap" style="display:none;">
+            <label for="lobby-search" class="visually-hidden">Buscar servidor</label>
+            <svg class="lobby-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+            </svg>
+            <input id="lobby-search" class="lobby-search" type="search" placeholder="Filtrar servidor pelo nome..." />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main class="lobby-main">
+      <div class="lobby-container">
+        <div id="lobby-content">
+          <p style="text-align:center;color:var(--ink-mist);">Carregando seus servidores...</p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="obs-footer lobby-footer" aria-label="Informações legais">
+      <div class="obs-footer-inner">
+        <div class="obs-footer-links">
+          <a href="/">Início</a>
+          <a href="/termos">Termos</a>
+          <a href="/privacidade">Privacidade</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div id="dashboard-shell" class="planetarium-shell is-hidden">
+    <!-- BARRA CELESTE FLUTUANTE (ALINHADA AO PALCO) -->
+    <header class="sky-float-bar" aria-label="Barra superior do painel">
+      <div class="sky-float-inner">
+        <div class="sky-float-left">
+          <a href="/" class="sky-home-orb" title="Voltar para a página inicial" aria-label="Página inicial">
+            <img src="/assets/zelo-icone-moderno.png" alt="Zelo" />
+          </a>
+
+          <div class="guild-switcher">
+            <button
+              id="guild-trigger"
+              type="button"
+              class="sky-guild-pill"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-controls="guild-popover"
+            >
+              <span id="guild-trigger-icon" class="guild-trigger-icon">Z</span>
+              <strong id="sidebar-guild-name">Carregando...</strong>
+              <span id="guild-trigger-name" class="visually-hidden">Trocar servidor</span>
+              <svg class="guild-trigger-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+
+            <div id="guild-popover" class="guild-popover" role="listbox" aria-label="Escolher servidor">
+              <div class="guild-popover-head">Seus servidores</div>
+              <div id="rail-guilds" class="guild-popover-list"></div>
+              <div class="guild-popover-foot">
+                <button type="button" id="back-to-lobby-btn" class="btn btn-ghost btn-sm" style="width:100%;">
+                  Ver todos os servidores
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- ABA 1: MÓDULOS ESTILO MEE6 / DYNO -->
-        <section class="tab-panel active" id="tab-overview">
-          <div class="progress-card">
-            <div>
-              <strong id="setup-prog-label">Configuração do servidor: 0/8 canais e cargos</strong>
-              <div class="prog-track"><div id="setup-prog-fill" class="prog-fill"></div></div>
-            </div>
-            <button type="button" class="btn btn-secondary" data-jump="channels" style="padding:8px 14px;font-size:0.85rem;">
-              Completar configuração
+        <div class="cosmic-hud" aria-label="Telemetria ao vivo do servidor">
+          <span class="hud-chip" title="Mensagens enviadas na semana">
+            <strong id="m-weekly-msgs">0</strong>
+            <span>msgs/sem</span>
+          </span>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <span class="hud-chip" title="Chamados abertos">
+            <strong id="m-tickets">0</strong>
+            <span>chamados</span>
+          </span>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <span class="hud-chip" title="Infrações registradas">
+            <strong id="m-infractions">0</strong>
+            <span>infrações</span>
+          </span>
+          <span class="hud-chip hud-gold" title="Moedas em circulação">
+            <strong id="m-coins">0</strong>
+            <span>moedas</span>
+          </span>
+        </div>
+
+        <div class="sky-float-right">
+          <div class="sky-tool-capsule">
+            <button id="cmd-palette-btn" type="button" class="sky-cap-btn" title="Busca rápida de abas e ações (Ctrl+K)">
+              <span>⌘K</span>
             </button>
+            <span class="hud-sep" aria-hidden="true"></span>
+            <button type="button" class="sky-cap-btn sky-cap-dial" data-jump="channels" title="Progresso de configuração de canais e cargos">
+              <span class="dial-ring-wrap" style="width:26px;height:26px;" aria-hidden="true">
+                <svg viewBox="0 0 52 52" style="width:26px;height:26px;">
+                  <circle class="dial-bg" cx="26" cy="26" r="22" />
+                  <circle id="calibration-arc" class="dial-arc" cx="26" cy="26" r="22" />
+                </svg>
+                <span id="calibration-pct" class="dial-pct" style="font-size:0.56rem;">0%</span>
+              </span>
+              <span id="setup-prog-label">0/8</span>
+            </button>
+            <span class="hud-sep" aria-hidden="true"></span>
+            <button id="backup-btn" type="button" class="sky-cap-btn" title="Exportar configurações em JSON">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Exportar</span>
+            </button>
+            <button id="restore-backup-btn" type="button" class="sky-cap-btn" title="Restaurar configurações de um arquivo JSON">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Restaurar</span>
+            </button>
+            <input id="restore-backup-input" type="file" accept=".json,application/json" class="visually-hidden" />
           </div>
 
-          <div class="metrics-grid">
-            <div class="metric-card">
-              <span>Estágio do Zelo</span>
+          <a id="invite-guild-btn" href="#" target="_blank" rel="noopener" class="btn btn-brass btn-sm" style="display:none;">
+            Adicionar Zelo
+          </a>
+
+          <div class="sky-user-pill">
+            <div class="keeper-avatar" style="width:28px;height:28px;">
+              <img id="user-avatar" src="/assets/zelo-icone-moderno.png" alt="Avatar" />
+              <span class="keeper-dot" aria-hidden="true"></span>
+            </div>
+            <strong id="user-name">Carregando...</strong>
+            <span class="hud-sep" aria-hidden="true"></span>
+            <a href="/auth/logout">Sair</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- PALCO ABERTO FULL-WIDTH -->
+    <main id="conteudo" class="planetarium-stage">
+      <div class="stage-banner-head">
+        <div>
+          <h2 id="topbar-name">Módulos do Servidor</h2>
+          <p id="topbar-desc">Ative ou desative os recursos do Zelo com 1 clique.</p>
+        </div>
+        <div class="stage-head-actions">
+          <button id="open-wizard-btn" type="button" class="btn btn-brass btn-sm">✨ Assistente Passo a Passo</button>
+          <a href="/cabine" class="btn btn-ghost btn-sm">🥚 Minha Cabine</a>
+        </div>
+      </div>
+
+      <!-- ALA 1: CONSTELAÇÃO BENTO COM O ZELO INTERATIVO -->
+      <section class="tab-panel active" id="tab-overview" aria-label="Módulos do Servidor">
+        <!-- ASSISTENTE GUIADO DE 4 PASSOS PARA INICIANTES -->
+        <div id="setup-wizard" class="guided-wizard" aria-label="Assistente de configuração passo a passo">
+          <div class="wizard-top">
+            <div>
+              <span class="wizard-kicker">✨ Configuração Guiada • Fácil para qualquer pessoa</span>
+              <h3>Configure seu servidor em 4 passos rápidos</h3>
+            </div>
+            <button id="wizard-hide-btn" type="button" class="btn btn-ghost btn-sm">Minimizar</button>
+          </div>
+
+          <div class="wizard-stepper" role="tablist" aria-label="Etapas do assistente">
+            <button type="button" class="wiz-step-pill active" data-wiz-step="1" role="tab" aria-selected="true"><span>1</span> Canais</button>
+            <button type="button" class="wiz-step-pill" data-wiz-step="2" role="tab" aria-selected="false"><span>2</span> Cargos</button>
+            <button type="button" class="wiz-step-pill" data-wiz-step="3" role="tab" aria-selected="false"><span>3</span> Proteção</button>
+            <button type="button" class="wiz-step-pill" data-wiz-step="4" role="tab" aria-selected="false"><span>4</span> Concluir</button>
+          </div>
+
+          <!-- PASSO 1 -->
+          <div class="wiz-pane active" data-wiz-pane="1">
+            <p class="wiz-hint">Escolha onde o Zelo vai dar boas-vindas, registrar logs da equipe e receber sugestões. Não sabe qual escolher? Clique em <strong>Detectar automaticamente</strong>!</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="wiz-welcome">👋 Canal de Boas-Vindas</label>
+                <select id="wiz-welcome"></select>
+              </div>
+              <div class="field">
+                <label for="wiz-logs">📋 Canal de Logs (privado da equipe)</label>
+                <select id="wiz-logs"></select>
+              </div>
+              <div class="field">
+                <label for="wiz-suggestions">💡 Canal de Sugestões</label>
+                <select id="wiz-suggestions"></select>
+              </div>
+              <div class="field">
+                <label for="wiz-ticket-cat">🎫 Categoria de Chamados (Tickets)</label>
+                <select id="wiz-ticket-cat"></select>
+              </div>
+            </div>
+            <div class="wiz-footer">
+              <button type="button" id="wiz-autodetect-ch" class="btn btn-ghost btn-sm">✨ Detectar canais automaticamente</button>
+              <button type="button" id="wiz-save-1" class="btn btn-brass btn-sm">Salvar e ir para Passo 2 →</button>
+            </div>
+          </div>
+
+          <!-- PASSO 2 -->
+          <div class="wiz-pane" data-wiz-pane="2">
+            <p class="wiz-hint">Defina qual cargo representa a sua <strong>Equipe/Moderação</strong> (que pode atender chamados) e, se quiser, um cargo entregue automaticamente ao entrar.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="wiz-staff-role">🛡️ Cargo da Equipe / Guardiões</label>
+                <select id="wiz-staff-role"></select>
+              </div>
+              <div class="field">
+                <label for="wiz-autorole">🔭 Cargo Automático ao Entrar (opcional)</label>
+                <select id="wiz-autorole"></select>
+              </div>
+            </div>
+            <div class="wiz-footer">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-ghost btn-sm" data-wiz-goto="1">← Voltar</button>
+                <button type="button" id="wiz-autodetect-role" class="btn btn-ghost btn-sm">✨ Detectar cargos</button>
+              </div>
+              <button type="button" id="wiz-save-2" class="btn btn-brass btn-sm">Salvar e ir para Passo 3 →</button>
+            </div>
+          </div>
+
+          <!-- PASSO 3 -->
+          <div class="wiz-pane" data-wiz-pane="3">
+            <p class="wiz-hint">Escolha o que quer ligar automaticamente. Você pode mudar qualquer opção depois com 1 clique.</p>
+            <div class="wiz-checks-grid">
+              <label class="wiz-check-card">
+                <input type="checkbox" id="wiz-p-raid" checked />
+                <div><strong>🛡️ Proteção Anti-Raid &amp; Anti-Nuke</strong><span>Bloqueia invasões e ataques em massa automaticamente.</span></div>
+              </label>
+              <label class="wiz-check-card">
+                <input type="checkbox" id="wiz-p-spam" checked />
+                <div><strong>🚫 Bloqueio de Spam, Golpes &amp; Convites</strong><span>Impede flood, links maliciosos e divulgação sem permissão.</span></div>
+              </label>
+              <label class="wiz-check-card">
+                <input type="checkbox" id="wiz-p-xp" checked />
+                <div><strong>⭐ Níveis (XP) &amp; Eventos no Chat</strong><span>Membros sobem de nível conversando e ganham moedas em eventos.</span></div>
+              </label>
+            </div>
+            <div class="wiz-footer">
+              <button type="button" class="btn btn-ghost btn-sm" data-wiz-goto="2">← Voltar</button>
+              <button type="button" id="wiz-save-3" class="btn btn-emerald btn-sm">Aplicar proteção e concluir →</button>
+            </div>
+          </div>
+
+          <!-- PASSO 4 -->
+          <div class="wiz-pane" data-wiz-pane="4">
+            <p class="wiz-hint">🎉 <strong>Servidor configurado!</strong> Agora escolha o que você quer personalizar em seguida:</p>
+            <div class="wiz-done-grid">
+              <button type="button" class="btn btn-ghost btn-sm" data-jump="welcome">👋 Personalizar Boas-Vindas</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-jump="panels">✅ Criar Verificação / Auto-Cargos</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-jump="announce">📢 Enviar um Anúncio Bonito</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-jump="community">🌍 Perfil, Emojis &amp; Ranking Público</button>
+            </div>
+            <div class="wiz-footer">
+              <button type="button" class="btn btn-ghost btn-sm" data-wiz-goto="3">← Voltar</button>
+              <button type="button" id="wiz-finish-btn" class="btn btn-brass btn-sm">✅ Tudo certo, fechar assistente</button>
+            </div>
+          </div>
+        </div>
+        <div class="bento-constellation">
+          <!-- COMPANHEIRO VIVO DO OBSERVATÓRIO -->
+          <aside class="zelo-companion-card" aria-label="Companheiro Zelo">
+            <div class="zelo-dome-viewport">
+              <img
+                id="zelo-companion-gif"
+                src="/api/public/pet-preview.gif?color=azul&action=idle&outfit=lenco&bg=espaco"
+                alt="Zelo ao vivo no Observatório"
+              />
+            </div>
+            <div id="zelo-speech" class="zelo-speech" role="status" aria-live="polite">
+              Tudo tranquilo no Observatório! Clique nos módulos ao lado para ligar ou desligar poderes.
+            </div>
+            <div class="zelo-mood-row">
               <strong id="m-stage">—</strong>
+              <span>Humor: <strong id="m-happiness">—</strong></span>
             </div>
-            <div class="metric-card">
-              <span>Felicidade</span>
-              <strong id="m-happiness">—</strong>
-            </div>
-            <div class="metric-card">
-              <span>Msgs na Semana</span>
-              <strong id="m-weekly-msgs">0</strong>
-            </div>
-            <div class="metric-card">
-              <span>Chamados Abertos</span>
-              <strong id="m-tickets">0</strong>
-            </div>
-            <div class="metric-card">
-              <span>Infrações</span>
-              <strong id="m-infractions">0</strong>
-            </div>
-            <div class="metric-card">
-              <span>Moedas no Servidor</span>
-              <strong id="m-coins">0</strong>
-            </div>
+          </aside>
+
+          <!-- 6 TILES COLORIDOS POR CONSTELAÇÃO -->
+          <div class="bento-tiles">
+            <article class="instrument-plate tile-emerald">
+              <div class="tile-top">
+                <div class="tile-orb" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 3.5 5.5 7v6c0 5.5 3.6 9.6 8.5 11.5 4.9-1.9 8.5-6 8.5-11.5V7L14 3.5Z" />
+                    <path d="M14 9.2 15.2 12l2.8 1.2-2.8 1.2L14 17.2l-1.2-2.8-2.8-1.2 2.8-1.2L14 9.2Z" fill="currentColor" stroke="none" />
+                  </svg>
+                </div>
+                <label class="switch" aria-label="Ativar Escudo Anti-Raid">
+                  <input type="checkbox" role="switch" data-toggle="antiraid_enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="plate-info">
+                <div class="plate-title-row">
+                  <span class="plate-lamp" aria-hidden="true"></span>
+                  <h4>Escudo Anti-Raid</h4>
+                </div>
+                <p>Detecta entradas em massa (6+ em 15s) e dispara alerta com bloqueio imediato.</p>
+                <button type="button" class="plate-action-link" data-jump="security">Abrir filtros de proteção</button>
+              </div>
+            </article>
+
+            <article class="instrument-plate tile-coral">
+              <div class="tile-top">
+                <div class="tile-orb" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11.5 16.5a4.5 4.5 0 0 1 0-6.36l2.6-2.6a4.5 4.5 0 0 1 6.36 6.36l-1.2 1.2" />
+                    <path d="M16.5 11.5a4.5 4.5 0 0 1 0 6.36l-2.6 2.6a4.5 4.5 0 1 1-6.36-6.36l1.2-1.2" />
+                    <path d="M4.5 4.5 23.5 23.5" />
+                  </svg>
+                </div>
+                <label class="switch" aria-label="Ativar Bloqueio de Links">
+                  <input type="checkbox" role="switch" data-toggle="antilink_enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="plate-info">
+                <div class="plate-title-row">
+                  <span class="plate-lamp" aria-hidden="true"></span>
+                  <h4>Bloqueio de Links</h4>
+                </div>
+                <p>Impede divulgação de URLs externas e convites de outros servidores por membros comuns.</p>
+                <button type="button" class="plate-action-link" data-jump="security">Ver palavras bloqueadas</button>
+              </div>
+            </article>
+
+            <article class="instrument-plate tile-sapphire">
+              <div class="tile-top">
+                <div class="tile-orb" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4.5 10c2-2 4.2-2 6.2 0s4.2 2 6.2 0 4.2-2 6.6 0" />
+                    <path d="M4.5 15.5c2-2 4.2-2 6.2 0s4.2 2 6.2 0 4.2-2 6.6 0" opacity="0.65" />
+                    <path d="M4.5 21c2-2 4.2-2 6.2 0s4.2 2 6.2 0 4.2-2 6.6 0" opacity="0.35" />
+                  </svg>
+                </div>
+                <label class="switch" aria-label="Ativar Bloqueio de Flood">
+                  <input type="checkbox" role="switch" data-toggle="antispam_enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="plate-info">
+                <div class="plate-title-row">
+                  <span class="plate-lamp" aria-hidden="true"></span>
+                  <h4>Bloqueio de Flood</h4>
+                </div>
+                <p>Silencia por 5 minutos quem disparar mensagens repetidas ou menções em massa.</p>
+                <button type="button" class="plate-action-link" data-jump="moderation">Ver histórico de infrações</button>
+              </div>
+            </article>
+
+            <article class="instrument-plate tile-violet">
+              <div class="tile-top">
+                <div class="tile-orb" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5.5 20.5 11.5 15l4.5 2.5 6.5-9.5" />
+                    <circle cx="5.5" cy="20.5" r="1.8" fill="currentColor" stroke="none" />
+                    <circle cx="11.5" cy="15" r="2" fill="currentColor" stroke="none" />
+                    <circle cx="16" cy="17.5" r="1.7" fill="currentColor" stroke="none" />
+                    <path d="M22.5 4.8 23.4 7l2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9.9-2.2Z" fill="currentColor" stroke="none" />
+                  </svg>
+                </div>
+                <label class="switch" aria-label="Ativar Níveis e Experiência">
+                  <input type="checkbox" role="switch" data-toggle="xp_enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="plate-info">
+                <div class="plate-title-row">
+                  <span class="plate-lamp" aria-hidden="true"></span>
+                  <h4>Níveis &amp; XP</h4>
+                </div>
+                <p>Concede XP por participação, alimenta o ranking e entrega cargos automáticos.</p>
+                <button type="button" class="plate-action-link" data-jump="automation">Configurar cargos por nível</button>
+              </div>
+            </article>
+
+            <article class="instrument-plate tile-gold">
+              <div class="tile-top">
+                <div class="tile-orb" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15.8 3.5 6.5 15.2h6.8L12.2 24.5l9.3-11.7h-6.8l1.1-9.3Z" />
+                    <circle cx="22.5" cy="6.5" r="1.3" fill="currentColor" stroke="none" />
+                  </svg>
+                </div>
+                <label class="switch" aria-label="Ativar Eventos Relâmpago">
+                  <input type="checkbox" role="switch" data-toggle="events_enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="plate-info">
+                <div class="plate-title-row">
+                  <span class="plate-lamp" aria-hidden="true"></span>
+                  <h4>Eventos Relâmpago</h4>
+                </div>
+                <p>O Zelo surge em chats ativos com baús surpresa e desafios valendo moedas.</p>
+                <button type="button" class="plate-action-link" data-jump="shop">Abrir loja do servidor</button>
+              </div>
+            </article>
+
+            <article class="instrument-plate tile-cyan">
+              <div class="tile-top">
+                <div class="tile-orb" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="14" cy="14" r="9.5" />
+                    <polygon points="14 7.5 16.2 14 14 20.5 11.8 14 14 7.5" fill="currentColor" fill-opacity="0.22" />
+                    <circle cx="14" cy="14" r="1.7" fill="currentColor" stroke="none" />
+                  </svg>
+                </div>
+                <button type="button" class="btn btn-brass btn-sm" data-jump="channels">Configurar</button>
+              </div>
+              <div class="plate-info">
+                <div class="plate-title-row">
+                  <span class="plate-lamp always-lit" aria-hidden="true"></span>
+                  <h4>Canais, Voz &amp; Chamados</h4>
+                </div>
+                <p>Defina logs, boas-vindas, sugestões, chamados, voz temporária e mural de estrelas.</p>
+                <button type="button" class="plate-action-link" data-jump="channels">Abrir canais e cargos</button>
+              </div>
+            </article>
           </div>
+        </div>
+      </section>
 
-          <h2 style="font-family:var(--font-display);font-size:1.25rem;margin-bottom:14px;color:var(--parchment);">
-            🏡 Módulos da Vila do Zelo
-          </h2>
+        <!-- ALA 2: CARTOGRAFIA COM CHECKLIST ESTELAR -->
+        <section class="tab-panel" id="tab-channels" aria-labelledby="heading-channels">
+          <div class="editorial-workbench">
+            <aside class="workbench-aside">
+              <h3 id="heading-channels">Resumo da Configuração</h3>
+              <p>
+                Cada estrela acesa indica um item já configurado. Ao alterar qualquer campo, salve na barra inferior.
+              </p>
+              <ul id="star-checklist" class="star-checklist" aria-label="Progresso de calibração">
+                <li data-star="log_channel_id"><span class="star-glyph" aria-hidden="true">☆</span> Canal de Registros</li>
+                <li data-star="welcome_channel_id"><span class="star-glyph" aria-hidden="true">☆</span> Boas-vindas &amp; Aniversários</li>
+                <li data-star="suggestion_channel_id"><span class="star-glyph" aria-hidden="true">☆</span> Canal de Sugestões</li>
+                <li data-star="starboard_channel_id"><span class="star-glyph" aria-hidden="true">☆</span> Mural de Estrelas</li>
+                <li data-star="ticket_category_id"><span class="star-glyph" aria-hidden="true">☆</span> Categoria de Chamados</li>
+                <li data-star="tempvoice_channel_id"><span class="star-glyph" aria-hidden="true">☆</span> Voz Temporária</li>
+                <li data-star="staff_role_id"><span class="star-glyph" aria-hidden="true">☆</span> Cargo da Equipe</li>
+                <li data-star="autorole_id"><span class="star-glyph" aria-hidden="true">☆</span> Cargo Automático</li>
+              </ul>
+            </aside>
 
-          <div class="mee6-grid">
-            <div class="mee6-card">
-              <div class="mee6-card-top">
-                <div class="mee6-card-head">
-                  <img src="/assets/temas/guardiao.jpg" alt="Anti-Raid" />
-                  <div>
-                    <h3>Escudo Anti-Raid</h3>
-                    <span class="tag-free">Segurança</span>
-                  </div>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" data-toggle="antiraid_enabled" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-              <p>Detecta entradas em massa (6+ em 15s) e envia alerta com botão de bloqueio geral.</p>
-              <button class="btn btn-secondary" data-jump="security" style="width:100%;padding:8px;">Configurar Proteção</button>
-            </div>
-
-            <div class="mee6-card">
-              <div class="mee6-card-top">
-                <div class="mee6-card-head">
-                  <img src="/assets/temas/guardiao.jpg" alt="Anti-Link" />
-                  <div>
-                    <h3>Bloqueio de Links</h3>
-                    <span class="tag-free">AutoMod</span>
-                  </div>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" data-toggle="antilink_enabled" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-              <p>Impede divulgação de URLs e convites do Discord por membros comuns.</p>
-              <button class="btn btn-secondary" data-jump="security" style="width:100%;padding:8px;">Ver Filtros</button>
-            </div>
-
-            <div class="mee6-card">
-              <div class="mee6-card-top">
-                <div class="mee6-card-head">
-                  <img src="/assets/temas/guardiao.jpg" alt="Anti-Flood" />
-                  <div>
-                    <h3>Bloqueio de Flood</h3>
-                    <span class="tag-free">AutoMod</span>
-                  </div>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" data-toggle="antispam_enabled" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-              <p>Silencia por 5 minutos quem fizer flood ou menções em massa no chat.</p>
-              <button class="btn btn-secondary" data-jump="security" style="width:100%;padding:8px;">Gerenciar Segurança</button>
-            </div>
-
-            <div class="mee6-card">
-              <div class="mee6-card-top">
-                <div class="mee6-card-head">
-                  <img src="/assets/temas/festeiro.jpg" alt="XP" />
-                  <div>
-                    <h3>Níveis & Experiência</h3>
-                    <span class="tag-free">Engajamento</span>
-                  </div>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" data-toggle="xp_enabled" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-              <p>XP por mensagem, classificação geral e entrega automática de cargos por nível.</p>
-              <button class="btn btn-secondary" data-jump="automation" style="width:100%;padding:8px;">Cargos por Nível</button>
-            </div>
-
-            <div class="mee6-card">
-              <div class="mee6-card-top">
-                <div class="mee6-card-head">
-                  <img src="/assets/temas/gamer.jpg" alt="Eventos" />
-                  <div>
-                    <h3>Eventos Relâmpago</h3>
-                    <span class="tag-free">Exclusivo</span>
-                  </div>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" data-toggle="events_enabled" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-              <p>O Zelo aparece sozinho em chats ativos com Baús Surpresa e Desafios valendo moedas.</p>
-              <button class="btn btn-secondary" data-jump="shop" style="width:100%;padding:8px;">Abrir Loja do Servidor</button>
-            </div>
-
-            <div class="mee6-card">
-              <div class="mee6-card-top">
-                <div class="mee6-card-head">
-                  <img src="/assets/temas/atendente.jpg" alt="Canais" />
-                  <div>
-                    <h3>Canais, Voz & Chamados</h3>
-                    <span class="tag-free">Essencial</span>
-                  </div>
-                </div>
-              </div>
-              <p>Configure Registros, Boas-vindas, Sugestões, Chamados, Voz Temporária e Estrelas ⭐.</p>
-              <button class="btn btn-blurple" data-jump="channels" style="width:100%;padding:8px;">Configurar Canais</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- ABA 2: CANAIS & CARGOS -->
-        <section class="tab-panel" id="tab-channels">
-          <div class="card">
-            <h2>⚙️ Canais e Cargos Principais</h2>
-            <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:16px;">
-              Escolha abaixo onde o Zelo deve atuar. Ao mudar qualquer opção, a barra de salvar aparece automaticamente no rodapé.
-            </p>
-            <form id="settings-form">
+            <form id="settings-form" aria-labelledby="heading-channels">
               <div class="form-grid">
                 <div class="field">
                   <label for="log_channel_id">Canal de Registros (Auditoria)</label>
-                  <select id="log_channel_id"></select>
+                  <select id="log_channel_id" name="log_channel_id"></select>
                 </div>
                 <div class="field">
-                  <label for="welcome_channel_id">Canal de Boas-vindas & Aniversários</label>
-                  <select id="welcome_channel_id"></select>
+                  <label for="welcome_channel_id">Canal de Boas-vindas &amp; Aniversários</label>
+                  <select id="welcome_channel_id" name="welcome_channel_id"></select>
                 </div>
                 <div class="field">
                   <label for="suggestion_channel_id">Canal de Sugestões</label>
-                  <select id="suggestion_channel_id"></select>
+                  <select id="suggestion_channel_id" name="suggestion_channel_id"></select>
                 </div>
                 <div class="field">
-                  <label for="starboard_channel_id">Canal do Mural de Estrelas ⭐</label>
-                  <select id="starboard_channel_id"></select>
+                  <label for="starboard_channel_id">Canal do Mural de Estrelas</label>
+                  <select id="starboard_channel_id" name="starboard_channel_id"></select>
                 </div>
                 <div class="field">
                   <label for="ticket_category_id">Categoria de Chamados</label>
-                  <select id="ticket_category_id"></select>
+                  <select id="ticket_category_id" name="ticket_category_id"></select>
                 </div>
                 <div class="field">
                   <label for="tempvoice_channel_id">Canal Gatilho de Voz Temporária</label>
-                  <select id="tempvoice_channel_id"></select>
+                  <select id="tempvoice_channel_id" name="tempvoice_channel_id"></select>
                 </div>
                 <div class="field">
                   <label for="staff_role_id">Cargo da Equipe</label>
-                  <select id="staff_role_id"></select>
+                  <select id="staff_role_id" name="staff_role_id"></select>
                 </div>
                 <div class="field">
                   <label for="autorole_id">Cargo Automático (Novos Membros)</label>
-                  <select id="autorole_id"></select>
+                  <select id="autorole_id" name="autorole_id"></select>
                 </div>
                 <div class="field">
                   <label for="prefix">Prefixo de Comandos (1 a 5 caracteres)</label>
-                  <input id="prefix" type="text" maxlength="5" placeholder="Ex: !, z!, ?, ." value="!" />
+                  <input
+                    id="prefix"
+                    name="prefix"
+                    type="text"
+                    maxlength="5"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="Ex: !, z!, ?, ."
+                    value="!"
+                  />
                 </div>
               </div>
             </form>
           </div>
-        </section>
 
-        <!-- ABA 2B: CONSTRUTOR DE ANÚNCIOS AO VIVO -->
-        <section class="tab-panel" id="tab-announce">
-          <div class="card">
-            <h2>📢 Enviar Anúncio em Embed</h2>
-            <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:18px;">
-              Crie avisos bonitos com prévia em tempo real e publique direto em qualquer canal do servidor.
-            </p>
-            <div class="announce-split">
-              <form id="announce-form">
-                <div class="field" style="margin-bottom:12px;">
-                  <label for="ann-channel">Canal de Destino</label>
-                  <select id="ann-channel" required></select>
-                </div>
-                <div class="field" style="margin-bottom:12px;">
-                  <label for="ann-title">Título do Anúncio</label>
-                  <input id="ann-title" type="text" maxlength="256" placeholder="Ex: Novidades da Semana!" required />
-                </div>
-                <div class="field" style="margin-bottom:12px;">
-                  <label for="ann-desc">Mensagem</label>
-                  <textarea id="ann-desc" rows="4" maxlength="4000" placeholder="Escreva o conteúdo do anúncio..." required></textarea>
-                </div>
-                <div class="form-grid" style="margin-bottom:14px;">
-                  <div class="field">
-                    <label for="ann-color">Cor da Faixa</label>
-                    <input id="ann-color" type="color" value="#3b82f6" />
-                  </div>
-                  <div class="field">
-                    <label for="ann-image">URL da Imagem (opcional)</label>
-                    <input id="ann-image" type="url" placeholder="https://..." />
-                  </div>
-                </div>
-                <button type="submit" class="btn btn-blurple">🚀 Publicar no Discord</button>
-              </form>
+          <div class="workbench-section" style="margin-top:32px;">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>O que registrar nos Logs</h3>
+                <p>Escolha exatamente quais eventos devem aparecer no Canal de Registros para evitar poluição.</p>
+              </aside>
+              <div class="perm-grid">
+                <label class="perm-check">
+                  <input type="checkbox" data-toggle="log_messages_enabled" />
+                  <span>Mensagens apagadas e editadas</span>
+                </label>
+                <label class="perm-check">
+                  <input type="checkbox" data-toggle="log_members_enabled" />
+                  <span>Entradas e saídas de membros</span>
+                </label>
+                <label class="perm-check">
+                  <input type="checkbox" data-toggle="log_voice_enabled" />
+                  <span>Movimentação em canais de voz</span>
+                </label>
+              </div>
+            </div>
+          </div>
 
-              <div class="preview-box">
-                <div class="sim-msg">
-                  <img class="sim-avatar" src="/assets/vila-do-zelo-icone.jpg" alt="Zelo" />
-                  <div style="flex:1;min-width:0;">
-                    <div class="sim-author">
-                      <strong>Zelo</strong>
-                      <span class="dc-app-tag">APP</span>
-                      <span style="font-size:0.72rem;color:var(--text-dim);">Prévia ao vivo</span>
-                    </div>
-                    <div id="prev-embed" class="preview-embed">
-                      <div id="prev-title" style="font-weight:700;font-size:0.96rem;margin-bottom:6px;">Título do seu aviso</div>
-                      <div id="prev-desc" style="font-size:0.86rem;color:var(--text-muted);white-space:pre-wrap;">A mensagem aparecerá aqui exatamente como no Discord.</div>
-                      <img id="prev-img" alt="Prévia da imagem" />
-                      <div style="font-size:0.72rem;color:var(--text-dim);margin-top:10px;">Vila do Zelo • Torre do Guardião</div>
-                    </div>
-                  </div>
+          <div class="workbench-section" style="margin-top:32px;">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Privacidade &amp; LGPD do Servidor</h3>
+                <p>Exerça os direitos de portabilidade e eliminação (Art. 18 da LGPD). Usuários individuais também podem usar <code>/privacidade</code> no Discord.</p>
+              </aside>
+              <div class="studio-panel">
+                <div class="row-actions" style="gap:12px;">
+                  <button type="button" id="lgpd-export-btn" class="btn btn-line btn-sm">Exportar Dados (.json)</button>
+                  <a href="/privacidade" class="btn btn-ghost btn-sm">Política de Privacidade</a>
+                  <a href="/termos" class="btn btn-ghost btn-sm">Termos de Serviço</a>
+                  <button type="button" id="erase-guild-data-btn" class="btn btn-danger">Apagar Dados do Servidor</button>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- ABA 3: PROTEÇÃO & FILTROS -->
-        <section class="tab-panel" id="tab-security">
-          <div class="card">
-            <h2>🚫 Filtro de Palavras Proibidas</h2>
-            <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:12px;">
-              Mensagens contendo qualquer termo abaixo são removidas automaticamente pelo Zelo (administradores são ignorados).
-            </p>
-            <form id="word-form" style="display:flex;gap:10px;">
-              <input id="word-input" type="text" placeholder="Digite uma palavra para bloquear..." required style="flex:1;padding:10px 12px;border-radius:8px;background:var(--dc-input);border:1px solid rgba(0,0,0,0.35);color:var(--text);" />
-              <button type="submit" class="btn btn-blurple">Adicionar</button>
-            </form>
-            <div id="words-list" class="chip-list"></div>
+        <!-- ALA NOVA A: GERENCIAR CARGOS -->
+        <section class="tab-panel" id="tab-roles" aria-label="Gerenciar Cargos">
+          <div class="audit-strip" aria-label="Resumo de segurança dos cargos">
+            <div class="audit-cell">
+              <strong id="audit-roles-total">0</strong>
+              <span>Cargos no servidor</span>
+            </div>
+            <div class="audit-cell">
+              <strong id="audit-roles-admin">0</strong>
+              <span>Com permissão de Administrador</span>
+            </div>
+            <div class="audit-cell">
+              <strong id="audit-roles-mod">0</strong>
+              <span>Com poderes de Moderação</span>
+            </div>
+          </div>
+
+          <div id="audit-everyone-alert" class="audit-alert" style="display:none;">
+            ⚠️ <strong>Atenção de segurança:</strong> o cargo <code>@everyone</code> possui permissões administrativas ou de menção geral ativadas. Revise isso para evitar raids!
+          </div>
+
+          <div class="roles-layout">
+            <div class="studio-panel">
+              <h3 id="role-form-title">Criar Novo Cargo</h3>
+              <p class="studio-panel-sub">Escolha um modelo pronto de permissões ou marque manualmente o que esse cargo pode fazer.</p>
+
+              <div class="preset-row" role="group" aria-label="Modelos prontos de permissão">
+                <button type="button" class="preset-btn" data-role-preset="member">Membro</button>
+                <button type="button" class="preset-btn" data-role-preset="vip">VIP</button>
+                <button type="button" class="preset-btn" data-role-preset="helper">Ajudante</button>
+                <button type="button" class="preset-btn" data-role-preset="mod">Moderador</button>
+                <button type="button" class="preset-btn" data-role-preset="admin">Administrador</button>
+              </div>
+
+              <form id="role-form">
+                <input type="hidden" id="role-edit-id" value="" />
+                <div class="form-grid" style="margin-bottom:16px;">
+                  <div class="field">
+                    <label for="role-name">Nome do Cargo</label>
+                    <input id="role-name" type="text" maxlength="100" placeholder="Ex: Moderador, VIP, Equipe..." required />
+                  </div>
+                  <div class="field">
+                    <label for="role-color">Cor do Cargo</label>
+                    <input id="role-color" type="color" value="#e8be6b" />
+                  </div>
+                </div>
+
+                <div class="perm-grid" style="margin-bottom:14px;">
+                  <label class="perm-check">
+                    <input type="checkbox" id="role-hoist" />
+                    <span>Exibir separado na lista</span>
+                  </label>
+                  <label class="perm-check">
+                    <input type="checkbox" id="role-mentionable" />
+                    <span>Permitir mencionar cargo</span>
+                  </label>
+                </div>
+
+                <div class="field" style="margin-bottom:10px;">
+                  <label>Permissões do Cargo</label>
+                </div>
+                <div class="perm-grid" id="role-perms-grid">
+                  <label class="perm-check"><input type="checkbox" data-perm="SEND_MESSAGES" checked /> <span>Enviar mensagens</span></label>
+                  <label class="perm-check"><input type="checkbox" data-perm="EMBED_LINKS" checked /> <span>Enviar links e anexos</span></label>
+                  <label class="perm-check"><input type="checkbox" data-perm="VOICE" checked /> <span>Entrar e falar em voz</span></label>
+                  <label class="perm-check"><input type="checkbox" data-perm="MANAGE_MESSAGES" /> <span>Apagar mensagens</span></label>
+                  <label class="perm-check"><input type="checkbox" data-perm="MODERATE_MEMBERS" /> <span>Silenciar temporariamente</span></label>
+                  <label class="perm-check"><input type="checkbox" data-perm="KICK_MEMBERS" /> <span>Expulsar membros</span></label>
+                  <label class="perm-check"><input type="checkbox" data-perm="BAN_MEMBERS" /> <span>Banir membros</span></label>
+                  <label class="perm-check"><input type="checkbox" data-perm="MANAGE_CHANNELS" /> <span>Gerenciar canais</span></label>
+                  <label class="perm-check"><input type="checkbox" data-perm="MANAGE_ROLES" /> <span>Gerenciar cargos</span></label>
+                  <label class="perm-check"><input type="checkbox" data-perm="ADMINISTRATOR" /> <span>Administrador total</span></label>
+                </div>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                  <button type="submit" id="role-submit-btn" class="btn btn-brass">Criar cargo</button>
+                  <button type="button" id="role-cancel-btn" class="btn btn-line" style="display:none;">Cancelar edição</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="studio-panel">
+              <h3>Cargos do Servidor</h3>
+              <p class="studio-panel-sub">Ordenados por hierarquia. Clique em Editar, Clonar ou Excluir em qualquer cargo abaixo do Zelo.</p>
+              <div id="roles-manager-list" class="item-list" style="margin-top:8px;"></div>
+            </div>
           </div>
         </section>
 
-        <!-- ABA 4: AUTOMAÇÃO -->
-        <section class="tab-panel" id="tab-automation">
-          <div class="card">
-            <h2>🤖 Respostas Automáticas</h2>
-            <form id="response-form" class="form-grid">
-              <div class="field">
-                <label for="resp-trigger">Gatilho (palavra exata)</label>
-                <input id="resp-trigger" type="text" placeholder="Ex: ip, regras, site" required />
-              </div>
-              <div class="field">
-                <label for="resp-text">Resposta do Zelo</label>
-                <input id="resp-text" type="text" placeholder="Ex: Nosso IP é jogar.meuservidor.com!" required />
-              </div>
-              <div style="display:flex;align-items:flex-end;">
-                <button type="submit" class="btn btn-blurple">Salvar Resposta</button>
-              </div>
-            </form>
-            <div id="responses-list" class="item-list"></div>
+        <!-- ALA NOVA E: MEMBROS E BANIDOS -->
+        <section class="tab-panel" id="tab-members" aria-label="Membros e Banidos">
+          <div class="workbench-section">
+            <div class="studio-panel">
+              <h3>Buscar e Moderar Membros</h3>
+              <p class="studio-panel-sub">Pesquise pelo nome do usuário para dar/remover cargos, silenciar, expulsar ou banir direto pelo painel.</p>
+              <form id="member-search-form" class="inline-form" style="margin-bottom:16px;">
+                <label for="member-search-input" class="visually-hidden">Buscar membro</label>
+                <input id="member-search-input" class="inline-input" type="text" placeholder="Digite o nome do membro (ou deixe vazio para listar)..." />
+                <select id="member-quick-role" aria-label="Cargo para dar ou remover" style="min-height:46px;padding:10px 36px 10px 14px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(12,18,34,0.92);color:var(--ink-ivory);max-width:220px;"></select>
+                <button type="submit" class="btn btn-brass">Buscar</button>
+              </form>
+              <div id="members-list" class="item-list"></div>
+            </div>
           </div>
 
-          <div class="card">
-            <h2>⭐ Cargos por Nível</h2>
-            <form id="level-role-form" class="form-grid">
-              <div class="field">
-                <label for="lr-level">Nível Necessário</label>
-                <input id="lr-level" type="number" min="1" max="500" placeholder="Ex: 5" required />
-              </div>
-              <div class="field">
-                <label for="lr-role">Cargo de Recompensa</label>
-                <select id="lr-role"></select>
-              </div>
-              <div style="display:flex;align-items:flex-end;">
-                <button type="submit" class="btn btn-blurple">Adicionar Recompensa</button>
-              </div>
-            </form>
-            <div id="level-roles-list" class="item-list"></div>
-          </div>
-
-          <div class="card">
-            <h2>📅 Mensagens Agendadas Recorrentes</h2>
-            <form id="scheduled-form" class="form-grid">
-              <div class="field">
-                <label for="sched-channel">Canal</label>
-                <select id="sched-channel"></select>
-              </div>
-              <div class="field">
-                <label for="sched-hours">Intervalo (horas)</label>
-                <input id="sched-hours" type="number" min="1" max="168" value="12" required />
-              </div>
-              <div class="field" style="grid-column:1 / -1;">
-                <label for="sched-content">Mensagem</label>
-                <textarea id="sched-content" rows="2" placeholder="Ex: Lembre-se de completar suas /missoes hoje!" required></textarea>
-              </div>
-              <div>
-                <button type="submit" class="btn btn-blurple">Agendar Mensagem</button>
-              </div>
-            </form>
-            <div id="scheduled-list" class="item-list"></div>
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Lista de Banidos</h3>
+                <p>Veja quem está banido neste servidor e reverta o banimento em 1 clique.</p>
+              </aside>
+              <div id="bans-list" class="item-list" style="margin-top:0;"></div>
+            </div>
           </div>
         </section>
 
-        <!-- ABA 5: LOJA DO SERVIDOR -->
-        <section class="tab-panel" id="tab-shop">
-          <div class="card">
-            <h2>⛺ Cargos &amp; Itens à Venda na Feira da Vila</h2>
-            <form id="shop-form" class="form-grid">
+        <!-- ALA NOVA B: ESTRUTURA DE CANAIS & CONTROLE DE CHAT -->
+        <section class="tab-panel" id="tab-structure" aria-label="Estrutura e Chat">
+          <div class="template-strip" aria-label="Modelos prontos de estrutura">
+            <div class="template-box">
+              <h4>Pacote Comunidade</h4>
+              <p>Cria categoria + boas-vindas, avisos, chat-geral, mídia, sugestões e sala de voz geral.</p>
+              <button type="button" class="btn btn-line btn-sm" data-apply-template="comunidade">Criar estrutura</button>
+            </div>
+            <div class="template-box">
+              <h4>Pacote Jogos</h4>
+              <p>Cria categoria + procurar-grupo, comandos-e-bots, Esquadrão 01, Esquadrão 02 e Música/Relax.</p>
+              <button type="button" class="btn btn-line btn-sm" data-apply-template="gaming">Criar estrutura</button>
+            </div>
+            <div class="template-box">
+              <h4>Pacote Equipe &amp; Auditoria</h4>
+              <p>Cria categoria + chat-equipe, logs-auditoria e sala de voz para reuniões da equipe.</p>
+              <button type="button" class="btn btn-line btn-sm" data-apply-template="staff">Criar estrutura</button>
+            </div>
+          </div>
+
+          <div class="editorial-workbench" style="margin-bottom:36px;">
+            <aside class="workbench-aside">
+              <h3 id="heading-create-channel">Criar Canal ou Categoria</h3>
+              <p>Adicione novos canais de texto, voz ou categorias sem precisar abrir os menus do Discord.</p>
+            </aside>
+            <form id="create-channel-form" class="form-grid" aria-labelledby="heading-create-channel">
               <div class="field">
-                <label for="shop-name">Nome do Item</label>
-                <input id="shop-name" type="text" placeholder="Ex: Cargo VIP Dourado" required />
+                <label for="new-ch-name">Nome</label>
+                <input id="new-ch-name" type="text" maxlength="100" placeholder="Ex: bate-papo, avisos, Sala 1" required />
               </div>
               <div class="field">
-                <label for="shop-price">Preço (moedas)</label>
-                <input id="shop-price" type="number" min="1" placeholder="Ex: 2500" required />
+                <label for="new-ch-type">Tipo</label>
+                <select id="new-ch-type">
+                  <option value="0">Canal de Texto (#)</option>
+                  <option value="2">Canal de Voz (🔊)</option>
+                  <option value="4">Categoria (📁)</option>
+                </select>
               </div>
               <div class="field">
-                <label for="shop-role">Cargo Entregue (opcional)</label>
-                <select id="shop-role"></select>
+                <label for="new-ch-parent">Categoria (opcional)</label>
+                <select id="new-ch-parent"></select>
               </div>
-              <div class="field" style="grid-column:1 / -1;">
-                <label for="shop-desc">Descrição</label>
-                <input id="shop-desc" type="text" placeholder="Ex: Cor exclusiva e acesso ao chat VIP!" required />
+              <div class="field">
+                <label for="new-ch-slowmode">Modo Lento Inicial</label>
+                <select id="new-ch-slowmode">
+                  <option value="0">Desligado</option>
+                  <option value="5">5 segundos</option>
+                  <option value="15">15 segundos</option>
+                  <option value="30">30 segundos</option>
+                  <option value="120">2 minutos</option>
+                </select>
+              </div>
+              <div class="field field-full">
+                <label for="new-ch-topic">Descrição / Tópico do Canal (opcional)</label>
+                <input id="new-ch-topic" type="text" maxlength="1024" placeholder="Ex: Converse livremente seguindo as regras do servidor." />
               </div>
               <div>
-                <button type="submit" class="btn btn-green">➕ Adicionar à Loja</button>
+                <button type="submit" class="btn btn-brass">Criar no servidor</button>
               </div>
             </form>
-            <div id="shop-list" class="item-list"></div>
+          </div>
+
+          <div class="wing-header" style="margin-bottom:20px;padding-bottom:14px;">
+            <div>
+              <h2 style="font-size:1.45rem;">Canais e Controle Rápido de Chat</h2>
+              <p>Tranque ou destranque chats em 1 clique, ajuste o modo lento ou limpe as últimas mensagens.</p>
+            </div>
+            <button type="button" id="refresh-structure-btn" class="btn btn-line btn-sm">Atualizar lista</button>
+          </div>
+
+          <div id="channel-tree" class="channel-tree"></div>
+        </section>
+
+        <!-- ALA NOVA C: BOAS-VINDAS, DESPEDIDA E DM -->
+        <section class="tab-panel" id="tab-welcome" aria-label="Boas-Vindas e Despedida">
+          <div class="dispatch-split">
+            <form id="welcome-config-form" aria-label="Configurações de boas-vindas e despedida">
+              <div class="studio-panel" style="margin-bottom:20px;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
+                  <h3 style="margin:0;">1. Mensagem de Boas-Vindas</h3>
+                  <button type="button" id="wel-template-btn" class="btn btn-ghost btn-sm">✨ Preencher modelo pronto</button>
+                </div>
+                <p class="studio-panel-sub">
+                  Clique nos botões abaixo para inserir dados automáticos no texto sem precisar decorar códigos:
+                </p>
+                <div class="quick-chip-row" style="margin-bottom:12px;">
+                  <button type="button" class="quick-chip" data-insert-var="{membro}" data-insert-target="wel-message">+ Mencionar membro</button>
+                  <button type="button" class="quick-chip" data-insert-var="{usuario}" data-insert-target="wel-message">+ Nome do usuário</button>
+                  <button type="button" class="quick-chip" data-insert-var="{servidor}" data-insert-target="wel-message">+ Nome do servidor</button>
+                  <button type="button" class="quick-chip" data-insert-var="{total}" data-insert-target="wel-message">+ Total de membros</button>
+                </div>
+                <div class="field" style="margin-bottom:14px;">
+                  <label for="wel-message">Texto de Boas-Vindas (deixe vazio para o padrão do Zelo)</label>
+                  <textarea id="wel-message" rows="4" maxlength="2000" placeholder="Ex: Bem-vindo(a) {membro} ao {servidor}! Agora somos {total} membros!"></textarea>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="wel-color">Cor da Faixa</label>
+                    <input id="wel-color" type="color" value="#e8be6b" />
+                  </div>
+                  <div class="field">
+                    <label for="wel-image">URL do Banner (opcional)</label>
+                    <input id="wel-image" type="url" placeholder="https://..." />
+                  </div>
+                </div>
+                <div style="margin-top:14px;">
+                  <label class="perm-check">
+                    <input type="checkbox" id="wel-card-enabled" checked />
+                    <span>Gerar Cartão de Boas-Vindas em Imagem PNG automático com avatar do membro</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="studio-panel" style="margin-bottom:20px;">
+                <h3>Mensagem de Despedida</h3>
+                <p class="studio-panel-sub">Envie um aviso automático quando alguém sair do servidor.</p>
+                <div class="field" style="margin-bottom:14px;">
+                  <label for="goodbye_channel_id">Canal de Despedida</label>
+                  <select id="goodbye_channel_id" name="goodbye_channel_id"></select>
+                </div>
+                <div class="field">
+                  <label for="bye-message">Texto de Despedida</label>
+                  <input id="bye-message" type="text" maxlength="1000" placeholder="Ex: {usuario} saiu de {servidor}. Agora somos {total} membros." />
+                </div>
+              </div>
+
+              <div class="studio-panel" style="margin-bottom:20px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
+                  <div>
+                    <h3 style="margin:0 0 2px;">Mensagem Privada (DM) de Boas-Vindas</h3>
+                    <p class="studio-panel-sub" style="margin:0;">Envia uma mensagem direta ao novo membro assim que ele entra.</p>
+                  </div>
+                  <label class="switch" aria-label="Ativar DM de Boas-Vindas">
+                    <input type="checkbox" role="switch" id="wel-dm-enabled" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="field">
+                  <label for="wel-dm-message">Texto da DM</label>
+                  <textarea id="wel-dm-message" rows="2" maxlength="1500" placeholder="Ex: Olá {usuario}! Bem-vindo(a) ao {servidor}. Leia as regras e divirta-se!"></textarea>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-brass">Salvar Boas-Vindas e Despedida</button>
+            </form>
+
+            <div class="dispatch-frame" aria-label="Prévia de boas-vindas">
+              <div class="dispatch-bar">
+                <span class="dispatch-dest">#boas-vindas</span>
+                <span class="dispatch-live">Prévia ao vivo</span>
+              </div>
+              <div class="dispatch-body">
+                <div class="dispatch-sender">
+                  <img src="/assets/zelo-icone-moderno.png" alt="Zelo" />
+                  <div>
+                    <strong>Zelo</strong>
+                    <span>Boas-Vindas do Servidor</span>
+                  </div>
+                </div>
+                <div id="wel-prev-embed" class="preview-embed">
+                  <div id="wel-prev-title" style="font-family:var(--font-serif);font-weight:600;font-size:1.1rem;margin-bottom:8px;">Bem-vindo(a) ao servidor!</div>
+                  <div id="wel-prev-desc" style="font-size:0.9rem;color:var(--ink-mist);white-space:pre-wrap;">Carregando prévia com os dados reais do servidor...</div>
+                  <img id="wel-prev-img" alt="Prévia do banner" style="display:none;margin-top:14px;max-height:220px;border-radius:10px;object-fit:cover;border:1px solid var(--line);" />
+                  <div id="wel-prev-footer" class="preview-footer">Observatório do Zelo</div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- ABA 6: INFRAÇÕES & RANKING -->
-        <section class="tab-panel" id="tab-moderation">
-          <div class="card">
-            <h2>📜 Últimas Infrações Registradas</h2>
-            <div id="infractions-list" class="item-list"></div>
+        <!-- ALA NOVA D: AUTO-CARGOS, VERIFICAÇÃO E CHAMADOS -->
+        <section class="tab-panel" id="tab-panels" aria-label="Auto-Cargos, Verificação e Chamados">
+          <div class="subtab-bar" id="panels-subtabs" role="tablist" aria-label="Escolha qual painel criar">
+            <button type="button" class="subtab-pill active" data-panel-idx="0" role="tab" aria-selected="true">🎭 Auto-Cargos</button>
+            <button type="button" class="subtab-pill" data-panel-idx="1" role="tab" aria-selected="false">✅ Verificação</button>
+            <button type="button" class="subtab-pill" data-panel-idx="2" role="tab" aria-selected="false">🎫 Chamados</button>
+            <button type="button" class="subtab-pill" data-panel-idx="3" role="tab" aria-selected="false">🎉 Sorteios</button>
+            <button type="button" class="subtab-pill" data-panel-idx="4" role="tab" aria-selected="false">📊 Enquetes</button>
+            <button type="button" class="subtab-pill" data-panel-idx="5" role="tab" aria-selected="false">📝 Candidaturas</button>
+            <button type="button" class="subtab-pill" data-panel-idx="6" role="tab" aria-selected="false">📜 Histórico de Chamados</button>
+          </div>
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3 id="heading-role-panel">Auto-Cargos por Botão</h3>
+                <p>
+                  Crie um menu interativo onde os próprios membros escolhem seus cargos (cores, jogos, avisos, pronomes) clicando nos botões.
+                </p>
+              </aside>
+              <div class="studio-panel">
+                <form id="role-panel-form" aria-labelledby="heading-role-panel">
+                  <div class="form-grid" style="margin-bottom:14px;">
+                    <div class="field">
+                      <label for="rp-channel">Canal de Destino</label>
+                      <select id="rp-channel" required></select>
+                    </div>
+                    <div class="field">
+                      <label for="rp-color">Cor do Painel</label>
+                      <input id="rp-color" type="color" value="#e8be6b" />
+                    </div>
+                  </div>
+                  <div class="field" style="margin-bottom:14px;">
+                    <label for="rp-title">Título do Menu</label>
+                    <input id="rp-title" type="text" maxlength="256" placeholder="Ex: Escolha seus Cargos!" required />
+                  </div>
+                  <div class="field" style="margin-bottom:16px;">
+                    <label for="rp-desc">Descrição</label>
+                    <textarea id="rp-desc" rows="2" maxlength="2000" placeholder="Ex: Clique nos botões abaixo para pegar ou remover os cargos que combinam com você." required></textarea>
+                  </div>
+
+                  <div class="form-grid" style="margin-bottom:12px;">
+                    <div class="field">
+                      <label for="rp-add-role">Cargo do Botão</label>
+                      <select id="rp-add-role"></select>
+                    </div>
+                    <div class="field">
+                      <label for="rp-add-label">Texto do Botão</label>
+                      <input id="rp-add-label" type="text" maxlength="60" placeholder="Ex: Avisos, Valorant, VIP..." />
+                    </div>
+                    <div class="field">
+                      <label for="rp-add-emoji">Emoji (opcional)</label>
+                      <input id="rp-add-emoji" type="text" maxlength="8" placeholder="Ex: 🎮, 🔔, 🎨" />
+                    </div>
+                    <div class="field-actions">
+                      <button type="button" id="rp-add-btn" class="btn btn-line">Adicionar botão (máx. 5)</button>
+                    </div>
+                  </div>
+
+                  <div id="rp-buttons-list" class="chip-list" style="margin-bottom:18px;"></div>
+                  <button type="submit" class="btn btn-brass">Publicar Painel de Cargos</button>
+                </form>
+              </div>
+            </div>
           </div>
 
-          <div class="card">
-            <h2>🏆 Top 15 Níveis & Mais Ricos</h2>
-            <div class="form-grid">
+          <div class="workbench-section">
+            <div class="roles-layout">
+              <div class="studio-panel">
+                <h3>Portaria de Verificação</h3>
+                <p class="studio-panel-sub">Publique um botão de verificação para liberar o servidor apenas para membros reais.</p>
+                <form id="verify-panel-form">
+                  <div class="field" style="margin-bottom:12px;">
+                    <label for="vp-channel">Canal de Verificação</label>
+                    <select id="vp-channel" required></select>
+                  </div>
+                  <div class="field" style="margin-bottom:12px;">
+                    <label for="vp-role">Cargo Entregue ao Verificar</label>
+                    <select id="vp-role" required></select>
+                  </div>
+                  <div class="field" style="margin-bottom:12px;">
+                    <label for="vp-title">Título</label>
+                    <input id="vp-title" type="text" value="Verificação do Servidor" required />
+                  </div>
+                  <div class="field" style="margin-bottom:16px;">
+                    <label for="vp-desc">Mensagem</label>
+                    <textarea id="vp-desc" rows="2" required>Clique no botão abaixo para confirmar que você leu as regras e liberar acesso aos canais.</textarea>
+                  </div>
+                  <button type="submit" class="btn btn-emerald">Publicar Verificação</button>
+                </form>
+              </div>
+
+              <div class="studio-panel">
+                <h3>Central de Chamados (Tickets)</h3>
+                <p class="studio-panel-sub">Envie o botão de abrir chamado privado com transcrição automática.</p>
+                <form id="ticket-panel-form">
+                  <div class="field" style="margin-bottom:12px;">
+                    <label for="tp-channel">Canal do Painel de Chamados</label>
+                    <select id="tp-channel" required></select>
+                  </div>
+                  <div class="field" style="margin-bottom:12px;">
+                    <label for="tp-title">Título</label>
+                    <input id="tp-title" type="text" value="Central de Atendimento" required />
+                  </div>
+                  <div class="field" style="margin-bottom:16px;">
+                    <label for="tp-desc">Mensagem</label>
+                    <textarea id="tp-desc" rows="2" required>Precisa falar com a equipe, tirar uma dúvida ou fazer uma denúncia? Clique abaixo para abrir um chamado privado.</textarea>
+                  </div>
+                  <button type="submit" class="btn btn-brass">Publicar Painel de Chamados</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Gerenciador de Sorteios</h3>
+                <p>Crie sorteios direto pelo painel, acompanhe quantas pessoas entraram e sorteie novamente em 1 clique.</p>
+              </aside>
+              <div class="studio-panel">
+                <form id="giveaway-form" class="form-grid" style="margin-bottom:18px;">
+                  <div class="field">
+                    <label for="gw-channel">Canal do Sorteio</label>
+                    <select id="gw-channel" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="gw-prize">Prêmio</label>
+                    <input id="gw-prize" type="text" maxlength="200" placeholder="Ex: Nitro Mensal, Cargo VIP..." required />
+                  </div>
+                  <div class="field">
+                    <label for="gw-minutes">Duração</label>
+                    <select id="gw-minutes">
+                      <option value="15">15 minutos</option>
+                      <option value="60" selected>1 hora</option>
+                      <option value="360">6 horas</option>
+                      <option value="1440">24 horas (1 dia)</option>
+                      <option value="4320">3 dias</option>
+                      <option value="10080">7 dias</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="gw-winners">Qtd. de Ganhadores</label>
+                    <input id="gw-winners" type="number" min="1" max="10" value="1" required />
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-brass">Criar Sorteio</button>
+                  </div>
+                </form>
+                <div id="giveaways-list" class="item-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Criar Enquete Rápida</h3>
+                <p>Publique uma votação organizada com reações automáticas (1️⃣ a 4️⃣) para a comunidade decidir junto.</p>
+              </aside>
+              <div class="studio-panel">
+                <form id="poll-form" class="form-grid">
+                  <div class="field">
+                    <label for="poll-channel">Canal da Enquete</label>
+                    <select id="poll-channel" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="poll-question">Pergunta</label>
+                    <input id="poll-question" type="text" maxlength="256" placeholder="Ex: Qual jogo vamos jogar no evento de sábado?" required />
+                  </div>
+                  <div class="field">
+                    <label for="poll-opt-1">Opção 1</label>
+                    <input id="poll-opt-1" type="text" maxlength="100" placeholder="Ex: Valorant" required />
+                  </div>
+                  <div class="field">
+                    <label for="poll-opt-2">Opção 2</label>
+                    <input id="poll-opt-2" type="text" maxlength="100" placeholder="Ex: Minecraft" required />
+                  </div>
+                  <div class="field">
+                    <label for="poll-opt-3">Opção 3 (opcional)</label>
+                    <input id="poll-opt-3" type="text" maxlength="100" placeholder="Ex: Fortnite" />
+                  </div>
+                  <div class="field">
+                    <label for="poll-opt-4">Opção 4 (opcional)</label>
+                    <input id="poll-opt-4" type="text" maxlength="100" placeholder="Ex: Outro jogo" />
+                  </div>
+                  <div class="field">
+                    <label for="poll-opt-5">Opção 5 (opcional)</label>
+                    <input id="poll-opt-5" type="text" maxlength="100" placeholder="Ex: Sugestão no chat" />
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-brass">Publicar Enquete com Botões</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Painel de Candidatura à Equipe</h3>
+                <p>Publique um botão que abre um formulário nativo do Discord e envia as fichas para a equipe com botões Aprovar (entrega cargo!) e Recusar.</p>
+              </aside>
+              <div class="studio-panel">
+                <form id="application-panel-form" class="form-grid">
+                  <div class="field">
+                    <label for="app-channel">Canal onde o botão será publicado</label>
+                    <select id="app-channel" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="app-review-channel">Canal privado de análise da equipe</label>
+                    <select id="app-review-channel" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="app-role">Cargo entregue ao aprovar (opcional)</label>
+                    <select id="app-role"></select>
+                  </div>
+                  <div class="field">
+                    <label for="app-title">Título do Painel</label>
+                    <input id="app-title" type="text" maxlength="120" value="📋 Candidatura para a Equipe" />
+                  </div>
+                  <div class="field field-full">
+                    <label for="app-desc">Descrição</label>
+                    <textarea id="app-desc" rows="2" maxlength="2000" placeholder="Explique como funciona o recrutamento do servidor..."></textarea>
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-brass">Publicar Painel de Candidatura</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Chamados Recentes</h3>
+                <p>Acompanhe os últimos atendimentos abertos e encerrados no servidor.</p>
+              </aside>
+              <div id="tickets-history-list" class="item-list" style="margin-top:0;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ALA 3: ENVIAR ANÚNCIO -->
+        <section class="tab-panel" id="tab-announce" aria-label="Enviar Anúncio">
+          <div class="quick-preset-bar" style="margin-bottom:20px;">
+            <span class="preset-label">✨ Começar com um modelo pronto:</span>
+            <button type="button" class="quick-chip" data-ann-tpl="news">📢 Novidade / Atualização</button>
+            <button type="button" class="quick-chip" data-ann-tpl="event">🎉 Evento da Comunidade</button>
+            <button type="button" class="quick-chip" data-ann-tpl="staff">🛡️ Comunicado da Equipe</button>
+          </div>
+          <div class="dispatch-split">
+            <form id="announce-form" aria-label="Formulário de anúncio">
+              <div class="step-mini-label">Etapa 1 • Onde publicar</div>
+              <div class="field" style="margin-bottom:16px;">
+                <label for="ann-channel">Canal de Destino</label>
+                <select id="ann-channel" name="channelId" required></select>
+              </div>
+              <div class="step-mini-label">Etapa 2 • Escreva seu aviso</div>
+              <div class="field" style="margin-bottom:16px;">
+                <label for="ann-title">Título do Anúncio</label>
+                <input id="ann-title" name="title" type="text" maxlength="256" placeholder="Ex: Novidades da Semana!" required />
+              </div>
+              <div class="field" style="margin-bottom:16px;">
+                <label for="ann-desc">Mensagem</label>
+                <textarea id="ann-desc" name="description" rows="5" maxlength="4000" placeholder="Escreva o conteúdo do anúncio..." required></textarea>
+              </div>
+              <div class="form-grid" style="margin-bottom:16px;">
+                <div class="field">
+                  <label for="ann-author">Autor do Cartão (opcional)</label>
+                  <input id="ann-author" name="authorName" type="text" maxlength="128" placeholder="Ex: Equipe do Observatório" />
+                </div>
+                <div class="field">
+                  <label for="ann-mention">Mencionar Cargo (opcional)</label>
+                  <select id="ann-mention" name="mentionRoleId">
+                    <option value="">Sem menção</option>
+                    <option value="everyone">@everyone</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid" style="margin-bottom:16px;">
+                <div class="field">
+                  <label for="ann-color">Cor da Faixa</label>
+                  <input id="ann-color" name="color" type="color" value="#e8be6b" />
+                </div>
+                <div class="field">
+                  <label for="ann-image">URL da Imagem Principal (opcional)</label>
+                  <input id="ann-image" name="imageUrl" type="url" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="https://..." />
+                </div>
+                <div class="field field-full">
+                  <label for="ann-thumb">URL da Miniatura / Thumbnail (opcional)</label>
+                  <input id="ann-thumb" name="thumbnailUrl" type="url" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="https://..." />
+                </div>
+              </div>
+              <div style="margin-bottom:18px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                  <span style="font-size:0.84rem;font-weight:600;color:var(--ink-mist);">Campos Extras (Fields)</span>
+                  <button type="button" id="ann-add-field-btn" class="btn btn-ghost btn-sm">+ Adicionar campo</button>
+                </div>
+                <div id="ann-fields-container" class="item-list" style="margin-top:0;"></div>
+              </div>
+              <button type="submit" class="btn btn-brass">Publicar anúncio</button>
+            </form>
+
+            <div class="dispatch-frame" aria-label="Prévia do anúncio">
+              <div class="dispatch-bar">
+                <span id="prev-channel-label" class="dispatch-dest">#anuncios</span>
+                <span class="dispatch-live">Prévia ao vivo</span>
+              </div>
+              <div class="dispatch-body">
+                <div class="dispatch-sender">
+                  <img src="/assets/zelo-icone-moderno.png" alt="Zelo" />
+                  <div>
+                    <strong>Zelo</strong>
+                    <span>Bot do Servidor</span>
+                  </div>
+                </div>
+                <div id="prev-embed" class="preview-embed">
+                  <div id="prev-title">Título do seu anúncio</div>
+                  <div id="prev-desc">O texto aparecerá aqui enquanto você escreve.</div>
+                  <img id="prev-img" alt="Prévia da imagem" />
+                  <div class="preview-footer">Enviado pelo Painel Web do Zelo</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ALA 4: PROTEÇÃO E FILTROS -->
+        <section class="tab-panel" id="tab-security" aria-labelledby="heading-security">
+          <div class="workbench-section">
+            <div class="studio-panel" style="border-color:rgba(232,190,107,0.34);background:rgba(232,190,107,0.06);">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+                <div>
+                  <h3 style="margin:0 0 4px;">✨ Perfis Prontos de Proteção (1 clique)</h3>
+                  <p class="studio-panel-sub" style="margin:0;">Não sabe o que ativar? Escolha o nível ideal para o seu servidor e o Zelo ajusta tudo para você:</p>
+                </div>
+                <div class="row-actions" style="flex-wrap:wrap;">
+                  <button type="button" class="btn btn-ghost btn-sm" data-sec-preset="light">🌿 Leve (Amigos)</button>
+                  <button type="button" class="btn btn-brass btn-sm" data-sec-preset="balanced">🛡️ Equilibrado (Recomendado)</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-sec-preset="max">🏰 Blindagem Máxima</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="studio-panel" style="border-color:rgba(248,113,113,0.38);background:rgba(248,113,113,0.06);">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
+                <div>
+                  <h3 style="margin:0 0 4px;">Botão de Emergência (Bloqueio Geral)</h3>
+                  <p class="studio-panel-sub" style="margin:0;">
+                    Sofrendo um ataque ou raid agora? Tranca ou destranca <strong>todos os canais de texto</strong> do servidor em 1 clique.
+                  </p>
+                </div>
+                <div class="row-actions">
+                  <button type="button" id="panic-lock-btn" class="btn btn-danger" style="min-height:42px;padding:0 18px;font-size:0.86rem;">
+                    🔒 Trancar Todos os Chats
+                  </button>
+                  <button type="button" id="panic-unlock-btn" class="btn btn-emerald btn-sm" style="min-height:42px;padding:0 18px;">
+                    🔓 Destrancar Todos
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="wings-split">
               <div>
-                <h3 style="margin-bottom:8px;color:var(--zelo-gold);font-size:0.95rem;">⭐ Níveis (XP)</h3>
+                <h3 class="wing-col-title">Defesa contra Invasões e Nukes</h3>
+                <div class="switchboard">
+                  <article class="instrument-plate">
+                    <div class="plate-arch" aria-hidden="true">
+                      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 3.5 5.5 7v6c0 5.5 3.6 9.6 8.5 11.5 4.9-1.9 8.5-6 8.5-11.5V7L14 3.5Z" />
+                        <path d="M10.5 14 13 16.5 18 11.5" />
+                      </svg>
+                    </div>
+                    <div class="plate-info">
+                      <div class="plate-title-row">
+                        <span class="plate-lamp" aria-hidden="true"></span>
+                        <h4>Escudo Anti-Nuke</h4>
+                      </div>
+                      <p>Se alguém apagar 3+ canais/cargos ou banir em massa em 20s, o Zelo remove todos os cargos do invasor na hora.</p>
+                    </div>
+                    <label class="switch" aria-label="Ativar Escudo Anti-Nuke">
+                      <input type="checkbox" role="switch" data-toggle="antinuke_enabled" />
+                      <span class="slider"></span>
+                    </label>
+                  </article>
+
+                  <article class="instrument-plate">
+                    <div class="plate-arch" aria-hidden="true">
+                      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="6" y="12.5" width="16" height="11" rx="2.5" />
+                        <path d="M9.5 12.5V9a4.5 4.5 0 0 1 9 0v3.5" />
+                      </svg>
+                    </div>
+                    <div class="plate-info">
+                      <div class="plate-title-row">
+                        <span class="plate-lamp" aria-hidden="true"></span>
+                        <h4>Auto-Bloqueio em Raid</h4>
+                      </div>
+                      <p>Tranca todos os chats automaticamente se 6+ contas entrarem em menos de 15 segundos, sem esperar um admin.</p>
+                    </div>
+                    <label class="switch" aria-label="Ativar Auto-Bloqueio em Raid">
+                      <input type="checkbox" role="switch" data-toggle="antiraid_autolock" />
+                      <span class="slider"></span>
+                    </label>
+                  </article>
+
+                  <article class="instrument-plate">
+                    <div class="plate-arch" aria-hidden="true">
+                      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 22V12a7 7 0 0 1 14 0v10l-2.8-2-2.8 2-1.4-1-1.4 1-2.8-2L7 22Z" />
+                        <circle cx="11.5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                        <circle cx="16.5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                      </svg>
+                    </div>
+                    <div class="plate-info">
+                      <div class="plate-title-row">
+                        <span class="plate-lamp" aria-hidden="true"></span>
+                        <h4>Detector de Ghost Ping</h4>
+                      </div>
+                      <p>Flagra na hora quando alguém marca um membro ou cargo e apaga a mensagem logo em seguida.</p>
+                    </div>
+                    <label class="switch" aria-label="Ativar Detector de Ghost Ping">
+                      <input type="checkbox" role="switch" data-toggle="antighostping_enabled" />
+                      <span class="slider"></span>
+                    </label>
+                  </article>
+                </div>
+              </div>
+
+              <div>
+                <h3 class="wing-col-title">Defesa contra Golpes, Bots e Fakes</h3>
+                <div class="switchboard">
+                  <article class="instrument-plate">
+                    <div class="plate-arch" aria-hidden="true">
+                      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 4 3.5 22.5h21L14 4Z" />
+                        <path d="M14 11v5m0 3.2h.01" />
+                      </svg>
+                    </div>
+                    <div class="plate-info">
+                      <div class="plate-title-row">
+                        <span class="plate-lamp" aria-hidden="true"></span>
+                        <h4>Anti-Golpe e Phishing</h4>
+                      </div>
+                      <p>Bloqueia links falsos de Nitro/Steam e @everyone com link, apagando e aplicando timeout de 15 minutos.</p>
+                    </div>
+                    <label class="switch" aria-label="Ativar Anti-Golpe e Phishing">
+                      <input type="checkbox" role="switch" data-toggle="antiscam_enabled" />
+                      <span class="slider"></span>
+                    </label>
+                  </article>
+
+                  <article class="instrument-plate">
+                    <div class="plate-arch" aria-hidden="true">
+                      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="6" y="8" width="16" height="13" rx="3" />
+                        <path d="M14 4v4M10.5 14h.01M17.5 14h.01M10.5 17.5h7" />
+                      </svg>
+                    </div>
+                    <div class="plate-info">
+                      <div class="plate-title-row">
+                        <span class="plate-lamp" aria-hidden="true"></span>
+                        <h4>Bloqueio de Bots Estranhos</h4>
+                      </div>
+                      <p>Expulsa automaticamente qualquer bot adicionado ao servidor por alguém que não seja o dono.</p>
+                    </div>
+                    <label class="switch" aria-label="Ativar Bloqueio de Bots Estranhos">
+                      <input type="checkbox" role="switch" data-toggle="antibot_enabled" />
+                      <span class="slider"></span>
+                    </label>
+                  </article>
+
+                  <article class="instrument-plate">
+                    <div class="plate-arch" aria-hidden="true">
+                      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="6" width="20" height="16" rx="3" />
+                        <path d="m5 8 9 6 9-6" />
+                        <path d="M5 23 23 5" stroke="#f87171" />
+                      </svg>
+                    </div>
+                    <div class="plate-info">
+                      <div class="plate-title-row">
+                        <span class="plate-lamp" aria-hidden="true"></span>
+                        <h4>Bloqueio de Convites</h4>
+                      </div>
+                      <p>Bloqueia convites de outros servidores (<code>discord.gg</code>) sem precisar bloquear links normais do YouTube/imagens.</p>
+                    </div>
+                    <label class="switch" aria-label="Ativar Bloqueio de Convites">
+                      <input type="checkbox" role="switch" data-toggle="antiinvite_enabled" />
+                      <span class="slider"></span>
+                    </label>
+                  </article>
+
+                  <article class="instrument-plate">
+                    <div class="plate-arch" aria-hidden="true">
+                      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 21 11 7l5 14M8 16.5h6M19 10v11m-2.5-8.5L19 10l2.5 2.5" />
+                      </svg>
+                    </div>
+                    <div class="plate-info">
+                      <div class="plate-title-row">
+                        <span class="plate-lamp" aria-hidden="true"></span>
+                        <h4>Bloqueio de CAPS LOCK</h4>
+                      </div>
+                      <p>Remove mensagens gritadas com 12+ letras e mais de 75% em letras maiúsculas para manter o chat agradável.</p>
+                    </div>
+                    <label class="switch" aria-label="Ativar Bloqueio de CAPS LOCK">
+                      <input type="checkbox" role="switch" data-toggle="anticaps_enabled" />
+                      <span class="slider"></span>
+                    </label>
+                  </article>
+                </div>
+              </div>
+            </div>
+
+            <div class="studio-panel" style="margin-top:20px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
+                <div>
+                  <h3 style="margin:0 0 4px;">Bloqueio de Contas Novas (Anti-Fake)</h3>
+                  <p class="studio-panel-sub" style="margin:0;">
+                    Impede a entrada de contas recém-criadas (muito usadas em raids e ataques de contas fakes).
+                  </p>
+                </div>
+                <div class="field" style="min-width:220px;">
+                  <label for="antialt_days" class="visually-hidden">Idade mínima da conta</label>
+                  <select id="antialt_days" name="antialt_days">
+                    <option value="0">Desligado (aceitar todas)</option>
+                    <option value="3">Mínimo 3 dias de conta</option>
+                    <option value="7">Mínimo 7 dias de conta</option>
+                    <option value="15">Mínimo 15 dias de conta</option>
+                    <option value="30">Mínimo 30 dias de conta</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3 id="heading-security">Palavras Proibidas</h3>
+                <p>
+                  Qualquer mensagem com as palavras cadastradas ao lado é apagada automaticamente. Administradores não são afetados pelo filtro.
+                </p>
+              </aside>
+
+              <div>
+                <form id="word-form" class="inline-form" aria-labelledby="heading-security">
+                  <label for="word-input" class="visually-hidden">Palavra para bloquear</label>
+                  <input
+                    id="word-input"
+                    name="word"
+                    class="inline-input"
+                    type="text"
+                    placeholder="Digite uma palavra para bloquear..."
+                    required
+                  />
+                  <button type="submit" class="btn btn-brass">Adicionar</button>
+                </form>
+                <div id="words-list" class="chip-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Lista de Exceções (Canais e Cargos Ignorados)</h3>
+                <p>Escolha canais ou cargos onde o AutoMod não bloqueia mensagens, ou canais onde não conta XP (ex: #comandos).</p>
+              </aside>
+              <div class="studio-panel">
+                <div class="form-grid" style="margin-bottom:14px;">
+                  <div class="field">
+                    <label for="wl-am-ch">Ignorar Canal no AutoMod</label>
+                    <div style="display:flex;gap:8px;">
+                      <select id="wl-am-ch"></select>
+                      <button type="button" id="wl-am-ch-add" class="btn btn-line btn-sm">+</button>
+                    </div>
+                    <div id="wl-am-ch-list" class="chip-list" style="margin-top:8px;"></div>
+                  </div>
+                  <div class="field">
+                    <label for="wl-am-role">Ignorar Cargo no AutoMod</label>
+                    <div style="display:flex;gap:8px;">
+                      <select id="wl-am-role"></select>
+                      <button type="button" id="wl-am-role-add" class="btn btn-line btn-sm">+</button>
+                    </div>
+                    <div id="wl-am-role-list" class="chip-list" style="margin-top:8px;"></div>
+                  </div>
+                  <div class="field field-full">
+                    <label for="wl-xp-ch">Ignorar Canal no Ganho de XP</label>
+                    <div style="display:flex;gap:8px;">
+                      <select id="wl-xp-ch"></select>
+                      <button type="button" id="wl-xp-ch-add" class="btn btn-line btn-sm">+</button>
+                    </div>
+                    <div id="wl-xp-ch-list" class="chip-list" style="margin-top:8px;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Escalonamento Automático de Avisos</h3>
+                <p>Aplique punições automáticas quando um membro acumular uma certa quantidade de avisos (ex: 3 avisos → Silenciar 60 min).</p>
+              </aside>
+              <div class="studio-panel">
+                <form id="warn-rule-form" class="form-grid" style="margin-bottom:14px;">
+                  <div class="field">
+                    <label for="wr-count">Ao atingir X avisos</label>
+                    <input id="wr-count" type="number" min="1" max="50" placeholder="Ex: 3" required />
+                  </div>
+                  <div class="field">
+                    <label for="wr-action">Ação Automática</label>
+                    <select id="wr-action">
+                      <option value="TIMEOUT">Silenciar temporariamente</option>
+                      <option value="KICK">Expulsar do Servidor</option>
+                      <option value="BAN">Banir do Servidor</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="wr-duration">Duração do silenciamento (minutos)</label>
+                    <input id="wr-duration" type="number" min="1" max="40320" value="60" />
+                  </div>
+                  <div class="field-actions">
+                    <button type="submit" class="btn btn-brass">Salvar Regra</button>
+                  </div>
+                </form>
+                <div id="warn-rules-list" class="item-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ALA 5: MECANISMOS AUTOMÁTICOS -->
+        <section class="tab-panel" id="tab-automation" aria-label="Mecanismos Automáticos">
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Impulsos, Contagem &amp; Fios Automáticos</h3>
+                <p>Recompense quem impulsiona o servidor com moedas automáticas, ative um canal de contagem (1, 2, 3...) com recorde e crie fios de discussão automáticos em canais de mídia ou dúvidas.</p>
+                <div style="margin-top:12px;font-size:0.82rem;color:var(--brass-bright);">
+                  Recorde atual da contagem: <strong id="counting-record-label">0</strong>
+                </div>
+              </aside>
+              <div class="studio-panel">
+                <form id="community-auto-form" class="form-grid">
+                  <div class="field">
+                    <label for="boost_channel_id">Canal de Agradecimento de Impulso (Boost)</label>
+                    <select id="boost_channel_id"></select>
+                  </div>
+                  <div class="field">
+                    <label for="boost_reward_coins">Recompensa por Impulso (moedas)</label>
+                    <input id="boost_reward_coins" type="number" min="0" max="100000" value="500" />
+                  </div>
+                  <div class="field field-full">
+                    <label for="boost_message">Mensagem de Impulso (opcional — suporta {membro}, {servidor}, {moedas})</label>
+                    <input id="boost_message" type="text" maxlength="500" placeholder="Ex: 🚀 Obrigado {membro} pelo impulso em {servidor}! Você ganhou +{moedas} moedas!" />
+                  </div>
+                  <div class="field">
+                    <label for="counting_channel_id">Canal de Contagem Infinita (1, 2, 3...)</label>
+                    <select id="counting_channel_id"></select>
+                  </div>
+                  <div class="field">
+                    <label for="autothread_channel_id">Canal de Fios Automáticos (cria tópico em cada post)</label>
+                    <select id="autothread_channel_id"></select>
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-brass">Salvar automações da comunidade</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3 id="heading-responses">Comandos e Respostas Automáticas</h3>
+                <p>Quando alguém escrever o gatilho no chat, o Zelo responde na hora. Suporta <code>{membro}</code>, <code>{usuario}</code>, <code>{servidor}</code> e <code>{total}</code>.</p>
+              </aside>
+              <div>
+                <form id="response-form" class="form-grid" aria-labelledby="heading-responses">
+                  <div class="field">
+                    <label for="resp-trigger">Gatilho (palavra exata)</label>
+                    <input id="resp-trigger" name="trigger" type="text" placeholder="Ex: ip, regras, site" required />
+                  </div>
+                  <div class="field">
+                    <label for="resp-text">Resposta do Zelo</label>
+                    <input id="resp-text" name="response" type="text" placeholder="Ex: Salve {membro}! Nosso IP é jogar.servidor.com" required />
+                  </div>
+                  <div class="field">
+                    <label class="perm-check">
+                      <input type="checkbox" id="resp-embed" />
+                      <span>Enviar resposta como cartão colorido</span>
+                    </label>
+                  </div>
+                  <div class="field-actions">
+                    <button type="submit" class="btn btn-brass">Salvar resposta</button>
+                  </div>
+                </form>
+                <div id="responses-list" class="item-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Alertas Automáticos do YouTube</h3>
+                <p>Avise automaticamente em um canal do Discord sempre que um criador postar um vídeo novo (usa feed RSS oficial, sem chave de API).</p>
+              </aside>
+              <div class="studio-panel">
+                <form id="social-alert-form" class="form-grid" style="margin-bottom:14px;">
+                  <div class="field">
+                    <label for="sa-label">Nome do Canal / Criador</label>
+                    <input id="sa-label" type="text" maxlength="80" placeholder="Ex: Canal do Zelo" required />
+                  </div>
+                  <div class="field">
+                    <label for="sa-source">ID do Canal no YouTube (UC...)</label>
+                    <input id="sa-source" type="text" placeholder="Ex: UC_x5XG1OV2P6uZZ5FSM9Ttw" required />
+                  </div>
+                  <div class="field">
+                    <label for="sa-channel">Canal do Discord</label>
+                    <select id="sa-channel" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="sa-msg">Mensagem (opcional)</label>
+                    <input id="sa-msg" type="text" placeholder="Ex: 🔔 Vídeo novo de {canal}! {link}" />
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-brass">Adicionar Alerta</button>
+                  </div>
+                </form>
+                <div id="social-alerts-list" class="item-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3 id="heading-level-roles">Cargos por nível</h3>
+                <p>Promova membros automaticamente à medida que evoluem no sistema de experiência.</p>
+              </aside>
+              <div>
+                <form id="level-role-form" class="form-grid" aria-labelledby="heading-level-roles">
+                  <div class="field">
+                    <label for="lr-level">Nível Necessário</label>
+                    <input id="lr-level" name="level" type="number" min="1" max="500" placeholder="Ex: 5" required />
+                  </div>
+                  <div class="field">
+                    <label for="lr-role">Cargo de Recompensa</label>
+                    <select id="lr-role" name="roleId"></select>
+                  </div>
+                  <div class="field-actions">
+                    <button type="submit" class="btn btn-brass">Adicionar recompensa</button>
+                  </div>
+                </form>
+                <div id="level-roles-list" class="item-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3 id="heading-scheduled">Mensagens agendadas</h3>
+                <p>Programe lembretes recorrentes para o canal escolhido em intervalos de horas.</p>
+              </aside>
+              <div>
+                <form id="scheduled-form" class="form-grid" aria-labelledby="heading-scheduled">
+                  <div class="field">
+                    <label for="sched-channel">Canal</label>
+                    <select id="sched-channel" name="channelId"></select>
+                  </div>
+                  <div class="field">
+                    <label for="sched-hours">Intervalo (horas)</label>
+                    <input id="sched-hours" name="hours" type="number" min="1" max="168" value="12" required />
+                  </div>
+                  <div class="field field-full">
+                    <label for="sched-content">Mensagem</label>
+                    <textarea id="sched-content" name="content" rows="2" placeholder="Ex: Lembre-se de completar suas /missoes hoje!" required></textarea>
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-brass">Agendar mensagem</button>
+                  </div>
+                </form>
+                <div id="scheduled-list" class="item-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ALA 6: LOJA DO SERVIDOR -->
+        <section class="tab-panel" id="tab-shop" aria-labelledby="heading-shop">
+          <div class="quick-preset-bar" style="margin-bottom:22px;">
+            <span class="preset-label">💡 Como funciona: <strong>1.</strong> Crie um item → <strong>2.</strong> Membros juntam moedas com <code>/diario</code> → <strong>3.</strong> Compram com <code>/loja</code></span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="quick-chip" data-shop-tpl="vip">🌟 Modelo: Cargo VIP</button>
+              <button type="button" class="quick-chip" data-shop-tpl="color">🎨 Modelo: Cor Exclusiva</button>
+            </div>
+          </div>
+          <div class="editorial-workbench">
+            <aside class="workbench-aside">
+              <h3 id="heading-shop">Itens da Loja</h3>
+              <p>Crie cargos e itens personalizados para os membros comprarem com moedas usando <code>/loja</code>.</p>
+            </aside>
+            <div>
+              <form id="shop-form" class="form-grid" aria-labelledby="heading-shop">
+                <div class="field">
+                  <label for="shop-name">Nome do Item</label>
+                  <input id="shop-name" name="name" type="text" placeholder="Ex: Cargo VIP Dourado" required />
+                </div>
+                <div class="field">
+                  <label for="shop-price">Preço (moedas)</label>
+                  <input id="shop-price" name="price" type="number" min="1" placeholder="Ex: 2500" required />
+                </div>
+                <div class="field">
+                  <label for="shop-role">Cargo Entregue (opcional)</label>
+                  <select id="shop-role" name="roleId"></select>
+                </div>
+                <div class="field field-full">
+                  <label for="shop-desc">Descrição</label>
+                  <input id="shop-desc" name="description" type="text" placeholder="Ex: Cor exclusiva e acesso ao salão VIP!" required />
+                </div>
+                <div>
+                  <button type="submit" class="btn btn-emerald">Adicionar à loja</button>
+                </div>
+              </form>
+              <div id="shop-list" class="item-list"></div>
+            </div>
+          </div>
+
+          <div class="workbench-section" style="margin-top:36px;">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Premiar ou Ajustar Moedas</h3>
+                <p>Entregue prêmios de eventos ou ajuste o saldo de qualquer membro (use valor negativo para remover).</p>
+              </aside>
+              <div class="studio-panel">
+                <form id="econ-adjust-form" class="form-grid">
+                  <div class="field field-full">
+                    <label for="econ-member-picker">Escolher Membro pelo Nome (fácil!)</label>
+                    <select id="econ-member-picker">
+                      <option value="">— Selecione um membro para preencher o ID automaticamente —</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="econ-user-id">ID do Membro</label>
+                    <input id="econ-user-id" type="text" placeholder="Preenchido automaticamente acima ou cole o ID" required />
+                  </div>
+                  <div class="field">
+                    <label for="econ-amount">Quantidade de Moedas (+ ou -)</label>
+                    <input id="econ-amount" type="number" placeholder="Ex: 5000 ou -500" required />
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-brass">Aplicar Saldo</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ALA 7: INFRAÇÕES E RANKING -->
+        <section class="tab-panel" id="tab-moderation" aria-label="Infrações e Ranking">
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Histórico de Infrações</h3>
+                <p>Últimos avisos, silenciamentos, expulsões, banimentos e ações automáticas registradas.</p>
+              </aside>
+              <div id="infractions-list" class="item-list" style="margin-top:0;"></div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="ranking-split">
+              <div class="ranking-col">
+                <h3>Ranking de Níveis (XP)</h3>
                 <div id="ranking-levels" class="item-list"></div>
               </div>
-              <div>
-                <h3 style="margin-bottom:8px;color:var(--zelo-gold);font-size:0.95rem;">💰 Mais Ricos</h3>
+              <div class="ranking-col">
+                <h3>Ranking de Moedas</h3>
                 <div id="ranking-rich" class="item-list"></div>
               </div>
             </div>
           </div>
         </section>
+
+        <!-- ALA 8: SERVIDOR, EMOJIS, SUGESTÕES & PULSO DA COMUNIDADE -->
+        <section class="tab-panel" id="tab-community" aria-label="Servidor, Sugestões e Comunidade">
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Perfil do Servidor Discord</h3>
+                <p>Edite o nome, descrição, nível de verificação, filtro de conteúdo e canal AFK direto pelo navegador.</p>
+                <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;">
+                  <a id="public-ranking-link" href="#" target="_blank" rel="noopener" class="btn btn-brass btn-sm">🏆 Abrir Ranking Público</a>
+                  <a href="/cabine" class="btn btn-ghost btn-sm">🥚 Minha Cabine</a>
+                  <a href="/status" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">📡 Status</a>
+                </div>
+              </aside>
+              <div class="studio-panel">
+                <form id="guild-profile-form" class="form-grid">
+                  <div class="field">
+                    <label for="gp-name">Nome do Servidor</label>
+                    <input id="gp-name" type="text" maxlength="100" required />
+                  </div>
+                  <div class="field">
+                    <label for="gp-locale">Idioma Principal</label>
+                    <select id="gp-locale">
+                      <option value="pt-BR">Português (Brasil)</option>
+                      <option value="en-US">English (US)</option>
+                      <option value="es-ES">Español</option>
+                    </select>
+                  </div>
+                  <div class="field field-full">
+                    <label for="gp-desc">Descrição da Comunidade</label>
+                    <input id="gp-desc" type="text" maxlength="120" placeholder="Descrição exibida no convite e perfil do servidor" />
+                  </div>
+                  <div class="field">
+                    <label for="gp-verify">Nível de Verificação Discord</label>
+                    <select id="gp-verify">
+                      <option value="0">0 — Nenhum</option>
+                      <option value="1">1 — Baixo (e-mail verificado)</option>
+                      <option value="2">2 — Médio (e-mail + 5 min)</option>
+                      <option value="3">3 — Alto (10 min no servidor)</option>
+                      <option value="4">4 — Máximo (telefone verificado)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="gp-filter">Filtro de Conteúdo Explícito</label>
+                    <select id="gp-filter">
+                      <option value="0">Desativado</option>
+                      <option value="1">Membros sem cargo</option>
+                      <option value="2">Todos os membros (recomendado)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="gp-notif">Notificações Padrão</label>
+                    <select id="gp-notif">
+                      <option value="0">Todas as mensagens</option>
+                      <option value="1">Apenas @menções (recomendado)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="gp-afk">Canal de Voz AFK</label>
+                    <select id="gp-afk"></select>
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-brass">Salvar Perfil do Servidor</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Sugestões da Comunidade</h3>
+                <p>Aprove ou recuse ideias enviadas via <code>/sugerir</code>. A decisão atualiza automaticamente o cartão no Discord!</p>
+              </aside>
+              <div id="suggestions-manager-list" class="item-list" style="margin-top:0;"></div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Emojis do Servidor</h3>
+                <p>Visualize, remova ou sincronize todos os 12 emojis exclusivos do Zelo em 1 clique.</p>
+                <button id="sync-zelo-emojis-btn" type="button" class="btn btn-emerald btn-sm" style="margin-top:12px;">✨ Sincronizar 12 Emojis do Zelo</button>
+              </aside>
+              <div id="emojis-manager-grid" class="emoji-manager-grid"></div>
+            </div>
+          </div>
+
+          <div class="workbench-section">
+            <div class="editorial-workbench">
+              <aside class="workbench-aside">
+                <h3>Pulso da Comunidade &amp; Auditoria Web</h3>
+                <p>Contagem Estelar, aniversariantes cadastrados, Mural das Estrelas ⭐ e registro de alterações feitas pelo painel.</p>
+              </aside>
+              <div class="studio-panel">
+                <div class="community-pulse-bar">
+                  <div>
+                    <strong>🔢 Contagem Estelar:</strong>
+                    <span id="pulse-counting-label">Atual: 0 • Recorde: 0</span>
+                  </div>
+                  <button id="reset-counting-btn" type="button" class="btn btn-ghost btn-sm">Resetar sequência</button>
+                </div>
+                <div class="ranking-split" style="margin-top:18px;">
+                  <div>
+                    <h4 style="margin:0 0 10px;">🎂 Aniversariantes</h4>
+                    <div id="pulse-birthdays-list" class="item-list" style="margin-top:0;"></div>
+                  </div>
+                  <div>
+                    <h4 style="margin:0 0 10px;">⭐ Mural das Estrelas</h4>
+                    <div id="pulse-starboard-list" class="item-list" style="margin-top:0;"></div>
+                  </div>
+                </div>
+                <div style="margin-top:22px;">
+                  <h4 style="margin:0 0 10px;">🛡️ Auditoria do Painel Web</h4>
+                  <div id="pulse-audit-list" class="item-list" style="margin-top:0;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
+
+      <footer class="obs-footer" aria-label="Informações legais">
+        <div class="obs-footer-inner">
+          <div class="obs-footer-links">
+            <a href="/">Início</a>
+            <a href="/termos">Termos</a>
+            <a href="/privacidade">Privacidade</a>
+          </div>
+        </div>
+      </footer>
+
+      <!-- DOCK FLUTUANTE DE VIDRO DO PLANETÁRIO -->
+      <div class="planetarium-dock-wrap">
+        <nav class="planetarium-dock" aria-label="Seções do painel">
+          <button type="button" class="dc-chan-btn active" data-dock-group="core" data-tab="overview" data-title="Módulos do Servidor" data-desc="Ative ou desative os recursos do Zelo com 1 clique.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3" /><path d="M12 3v3m0 12v3M3 12h3m12 0h3" stroke-linecap="round" /></svg></span>
+            <span>Módulos</span>
+          </button>
+          <button type="button" class="dc-chan-btn" data-dock-group="core" data-tab="channels" data-title="Canais e Cargos" data-desc="Escolha em quais canais o Zelo envia logs, boas-vindas, chamados e quais cargos ele usa.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2" stroke-linejoin="round" /></svg></span>
+            <span>Canais</span>
+          </button>
+
+          <span class="dock-sep" aria-hidden="true"></span>
+
+          <button type="button" class="dc-chan-btn" data-dock-group="community" data-tab="roles" data-title="Gerenciar Cargos" data-desc="Crie, edite, clone e audite as permissões de todos os cargos do servidor em um só lugar.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" stroke-linecap="round" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke-linecap="round" /></svg></span>
+            <span>Cargos</span>
+          </button>
+          <button type="button" class="dc-chan-btn" data-dock-group="community" data-tab="members" data-title="Membros e Banidos" data-desc="Busque membros, entregue cargos, aplique punições rápidas ou desbana usuários em 1 clique.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="8" r="4" /><path d="M4 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5" stroke-linecap="round" /><path d="M18 11h4m-2-2v4" stroke-linecap="round" /></svg></span>
+            <span>Membros</span>
+          </button>
+          <button type="button" class="dc-chan-btn" data-dock-group="community" data-tab="structure" data-title="Estrutura e Chat" data-desc="Organize categorias e canais, tranque chats em 1 clique, ajuste modo lento e faça faxina rápida.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h14" stroke-linecap="round" /></svg></span>
+            <span>Chat</span>
+          </button>
+          <button type="button" class="dc-chan-btn" data-dock-group="community" data-tab="welcome" data-title="Boas-Vindas e Despedida" data-desc="Personalize a mensagem de entrada, despedida, cartão PNG e DM automática com prévia ao vivo.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.5 5.2L20 9l-4 4 .9 5.5L12 16l-4.9 2.5.9-5.5-4-4 5.5-.8L12 3Z" stroke-linejoin="round" /></svg></span>
+            <span>Boas-Vindas</span>
+          </button>
+
+          <span class="dock-sep" aria-hidden="true"></span>
+
+          <button type="button" class="dc-chan-btn" data-dock-group="engage" data-tab="panels" data-title="Auto-Cargos, Verificação, Sorteios e Enquetes" data-desc="Crie menus de cargos por botão, publique verificação anti-bot, chamados, sorteios e enquetes.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M7 9h10M7 14h5" stroke-linecap="round" /></svg></span>
+            <span>Painéis</span>
+          </button>
+          <button type="button" class="dc-chan-btn" data-dock-group="engage" data-tab="announce" data-title="Enviar Anúncio" data-desc="Escreva um aviso bonito com prévia ao vivo e publique direto no canal escolhido.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+            <span>Anúncios</span>
+          </button>
+          <button type="button" class="dc-chan-btn" data-dock-group="engage" data-tab="shop" data-title="Loja do Servidor" data-desc="Crie cargos e itens para os membros comprarem com moedas usando /loja e ajuste saldos.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9h12l-1.2 10.2A2 2 0 0 1 14.8 21H9.2a2 2 0 0 1-2-1.8L6 9Z" stroke-linejoin="round" /><path d="M9 9V7a3 3 0 0 1 6 0v2" stroke-linecap="round" /></svg></span>
+            <span>Loja</span>
+          </button>
+
+          <span class="dock-sep" aria-hidden="true"></span>
+
+          <button type="button" class="dc-chan-btn" data-dock-group="guard" data-tab="security" data-title="Proteção e Filtros" data-desc="Proteção contra invasões, bloqueio automático, anti-golpe, anti-falsas, exceções, escalonamento e palavras proibidas.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 7v5c0 5.5 3.4 8.5 8 9.8 4.6-1.3 8-4.8 8-9.8V7l-8-4Z" stroke-linejoin="round" /></svg></span>
+            <span>Proteção</span>
+          </button>
+          <button type="button" class="dc-chan-btn" data-dock-group="guard" data-tab="automation" data-title="Automação" data-desc="Comandos personalizados em cartão, alertas do YouTube, cargos por nível e mensagens agendadas.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3" /><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1" stroke-linecap="round" /></svg></span>
+            <span>Automação</span>
+          </button>
+          <button type="button" class="dc-chan-btn" data-dock-group="guard" data-tab="moderation" data-title="Infrações e Ranking" data-desc="Veja o histórico de punições e o ranking de níveis (XP) e moedas do servidor.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" stroke-linejoin="round" /></svg></span>
+            <span>Ranking</span>
+          </button>
+          <button type="button" class="dc-chan-btn" data-dock-group="guard" data-tab="community" data-title="Servidor, Emojis e Comunidade" data-desc="Edite o perfil do servidor, aprove sugestões, gerencie emojis e veja a auditoria web.">
+            <span class="dock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9" /><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" stroke-linecap="round" /></svg></span>
+            <span>Servidor</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+  <!-- BARRA FLUTUANTE DE ALTERAÇÕES NÃO SALVAS -->
+  <div id="save-bar" class="save-bar" role="region" aria-label="Alterações não salvas">
+    <div class="save-bar-label">
+      <span class="save-bar-dot" aria-hidden="true"></span>
+      <span>Você tem alterações não salvas</span>
+    </div>
+    <div class="save-bar-actions">
+      <button id="reset-settings-btn" type="button" class="btn btn-ghost btn-sm">Redefinir</button>
+      <button id="save-settings-btn" type="button" class="btn btn-brass btn-sm">Salvar alterações</button>
     </div>
   </div>
 
-  <!-- Barra flutuante clássica do Discord para salvar alterações -->
-  <div id="save-bar" class="save-bar">
-    <span>Cuidado — você tem alterações não salvas!</span>
-    <div style="display:flex;gap:8px;">
-      <button id="reset-settings-btn" class="btn btn-ghost">Redefinir</button>
-      <button id="save-settings-btn" class="btn btn-green">Salvar alterações</button>
+  <!-- MODAL NATIVO DO OBSERVATÓRIO (SUBSTITUI CONFIRM/PROMPT DO NAVEGADOR) -->
+  <dialog id="obs-dialog" class="obs-dialog" aria-labelledby="obs-dialog-title">
+    <form method="dialog" id="obs-dialog-form" class="obs-dialog-inner">
+      <h3 id="obs-dialog-title">Confirmar ação</h3>
+      <p id="obs-dialog-message"></p>
+      <div id="obs-dialog-input-wrap" class="field" style="display:none;margin-bottom:18px;">
+        <label for="obs-dialog-input" class="visually-hidden">Entrada</label>
+        <input id="obs-dialog-input" type="text" autocomplete="off" />
+      </div>
+      <div class="obs-dialog-actions">
+        <button type="button" id="obs-dialog-cancel" class="btn btn-ghost btn-sm">Cancelar</button>
+        <button type="submit" id="obs-dialog-confirm" class="btn btn-brass btn-sm">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- PALETA DE COMANDOS RÁPIDOS (CTRL+K) — NATIVE <dialog closedby="any"> -->
+  <dialog id="cmd-palette" class="obs-dialog cmd-palette-dialog" closedby="any" aria-labelledby="cmd-palette-title">
+    <div class="cmd-palette-inner">
+      <div class="cmd-palette-head">
+        <h1 id="cmd-palette-title" class="visually-hidden">Busca rápida do Observatório</h1>
+        <input id="cmd-palette-input" type="search" placeholder="Ir para aba, ação ou página... (Esc para fechar)" autocomplete="off" autofocus />
+        <form method="dialog"><button type="submit" class="btn btn-ghost btn-sm">Fechar</button></form>
+      </div>
+      <div id="cmd-palette-list" class="cmd-palette-list" role="listbox" aria-label="Resultados rápidos"></div>
     </div>
-  </div>
+  </dialog>
 
-  <div id="toast" class="toast"></div>
+  <!-- MODAL DE CONVERSA DO CHAMADO (TICKET VIEWER) -->
+  <dialog id="ticket-modal" class="obs-dialog ticket-viewer-dialog" closedby="any" aria-labelledby="ticket-modal-title">
+    <div class="obs-dialog-inner">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+        <h1 id="ticket-modal-title" style="margin:0;font-size:1.2rem;">Chamado</h1>
+        <form method="dialog"><button type="submit" class="btn btn-ghost btn-sm">Fechar</button></form>
+      </div>
+      <div id="ticket-modal-body" class="ticket-messages-list"></div>
+    </div>
+  </dialog>
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="/js/dashboard.js"></script>
+  <script src="/js/dashboard-extras.js"></script>
+  <script src="/js/dashboard-guided.js"></script>
 </body>
 </html>

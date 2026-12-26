@@ -1,6 +1,5 @@
 const {
   SlashCommandBuilder,
-  EmbedBuilder,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -54,10 +53,10 @@ module.exports = {
 
     const embed = criarCartao(interaction.client, {
       cor: 'principal',
-      rodapeExtra: 'Vote nos botões abaixo (1 voto por membro)',
+      rodapeExtra: 'Observatório do Zelo • Vote nos botões abaixo (1 voto por viajante)',
     })
       .setAuthor({
-        name: `Sugestão de ${interaction.user.username}`,
+        name: `Ideia para a Constelação • ${interaction.user.username}`,
         iconURL: interaction.user.displayAvatarURL({ size: 128 }),
       })
       .setDescription(`> ${content}`)

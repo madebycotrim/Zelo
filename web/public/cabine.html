@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Minha Cabine Estelar — Observatório do Zelo</title>
+  <link rel="icon" href="/assets/observatorio-do-zelo-icone.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,SOFT,wght@9..144,30..50,600;9..144,30..50,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/observatory.css" />
+  <link rel="stylesheet" href="/css/portal.css" />
+</head>
+<body>
+  <div class="site-shell">
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a href="/" class="brand">
+          <img src="/assets/observatorio-do-zelo-icone.jpg" alt="Zelo" />
+          <strong>Observatório do Zelo</strong>
+        </a>
+        <nav class="nav-links" aria-label="Navegação da Cabine">
+          <a href="/">Início</a>
+          <a href="/cabine" aria-current="page">Minha Cabine</a>
+          <a href="/status">Status</a>
+          <a href="/painel">Painel Admin</a>
+        </nav>
+        <div class="nav-cta">
+          <a href="/auth/logout" class="btn btn-line btn-sm">Sair</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap portal-main">
+      <section class="portal-hero">
+        <div class="portal-hero-id">
+          <img id="cabine-user-avatar" class="portal-avatar" src="/assets/zelo-icone-moderno.png" alt="Avatar" />
+          <div>
+            <div class="portal-kicker">Portal do Viajante • Sincronizado com o Discord</div>
+            <h1 id="cabine-user-name" class="portal-title">Carregando Cabine Estelar...</h1>
+            <p class="portal-sub">
+              Cuide do seu Monstrinho Estelar em tempo real, personalize cores e cenários e acompanhe seu progresso global no Observatório.
+            </p>
+          </div>
+        </div>
+        <div>
+          <a href="/painel" class="btn btn-line">Gerenciar meus Servidores</a>
+        </div>
+      </section>
+
+      <section class="portal-kpi-grid" aria-label="Resumo do Viajante">
+        <div class="portal-kpi">
+          <span>Moedas Globais (Carteira + Banco)</span>
+          <strong id="kpi-coins">—</strong>
+        </div>
+        <div class="portal-kpi">
+          <span>Maior Nível (XP)</span>
+          <strong id="kpi-level">—</strong>
+        </div>
+        <div class="portal-kpi">
+          <span>Nível do Monstrinho</span>
+          <strong id="kpi-pet-level">—</strong>
+        </div>
+        <div class="portal-kpi">
+          <span>Cuidados &amp; Vitórias</span>
+          <strong id="kpi-pet-care">—</strong>
+        </div>
+      </section>
+
+      <!-- Estado: Ainda sem Monstrinho (Adoção em 3 passos com prévia ao vivo!) -->
+      <section id="adopt-section" class="portal-card" style="display:none;">
+        <div class="portal-kicker">Passo a passo • Leva 15 segundos</div>
+        <h2>🥚 Choque seu primeiro Ovo Estelar!</h2>
+        <p class="portal-sub" style="margin-bottom:20px;">
+          Escolha o visual do seu companheiro abaixo — tudo que você fizer aqui sincroniza na hora com <code>/monstro</code> e <code>/pet</code> no Discord!
+        </p>
+        <div class="portal-grid-2">
+          <div class="cinema-stage">
+            <div class="cinema-meta">
+              <span id="adopt-preview-badge">Zelinho • azul</span>
+              <span>Prévia ao vivo</span>
+            </div>
+            <img
+              id="adopt-preview-gif"
+              src="/api/public/pet-preview.gif?color=azul&action=idle&outfit=lenco&bg=quarto"
+              alt="Prévia do seu futuro Monstrinho"
+            />
+          </div>
+          <form id="adopt-form">
+            <div class="portal-field" style="margin-bottom:14px;">
+              <label for="adopt-name"><strong>Passo 1:</strong> Dê um nome ao seu Monstrinho</label>
+              <input id="adopt-name" type="text" maxlength="24" value="Zelinho" required />
+            </div>
+            <div class="portal-field" style="margin-bottom:14px;">
+              <label for="adopt-color"><strong>Passo 2:</strong> Escolha a pelagem (veja ao lado!)</label>
+              <select id="adopt-color">
+                <option value="azul">Azul Safira</option>
+                <option value="dourado">Dourado Estelar</option>
+                <option value="roxo">Roxo Nebulosa</option>
+                <option value="verde">Verde Bosque</option>
+                <option value="rosa">Rosa Aurora</option>
+              </select>
+            </div>
+            <div class="portal-field" style="margin-bottom:18px;">
+              <label for="adopt-personality"><strong>Passo 3:</strong> Escolha a personalidade</label>
+              <select id="adopt-personality">
+                <option value="guardiao">🛡️ Guardião (+10% XP ao cuidar)</option>
+                <option value="guloso">🍔 Guloso (comidas dão +15% humor)</option>
+                <option value="aventureiro">⚡ Aventureiro (+10% força em duelos)</option>
+                <option value="dorminhoco">😴 Dorminhoco (recupera energia mais rápido)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-gold">🥚 Chocar Ovo Estelar agora</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Estado: Monstrinho Ativo -->
+      <section id="pet-dashboard" class="portal-grid-2" style="display:none;">
+        <div class="portal-card">
+          <div id="pet-next-tip" class="portal-tip-bar" role="status">
+            ✨ Tudo ótimo por aqui! Clique nos botões abaixo para interagir com seu mascote.
+          </div>
+          <div id="pet-atmo-strip" style="font-size:.83rem;opacity:.85;margin-bottom:10px;"></div>
+          <div class="cinema-stage" style="margin-bottom:18px;">
+            <div class="cinema-meta">
+              <span id="cabine-pet-badge">Carregando...</span>
+              <span id="cabine-pet-stage">Estágio</span>
+            </div>
+            <img id="cabine-pet-gif" src="" alt="Seu Monstrinho Estelar animado" />
+          </div>
+
+          <div id="cabine-bond-strip" class="service-list" style="margin-bottom:14px;"></div>
+
+          <div class="pet-stat-bars">
+            <div class="pet-stat-item">
+              <div class="pet-stat-head"><span>🍎 Fome</span><strong id="st-hunger">0%</strong></div>
+              <div class="pet-bar-track"><div id="bar-hunger" class="pet-bar-fill" style="width:0%"></div></div>
+            </div>
+            <div class="pet-stat-item">
+              <div class="pet-stat-head"><span>⚡ Energia</span><strong id="st-energy">0%</strong></div>
+              <div class="pet-bar-track"><div id="bar-energy" class="pet-bar-fill" style="width:0%"></div></div>
+            </div>
+            <div class="pet-stat-item">
+              <div class="pet-stat-head"><span>💙 Felicidade</span><strong id="st-happy">0%</strong></div>
+              <div class="pet-bar-track"><div id="bar-happy" class="pet-bar-fill" style="width:0%"></div></div>
+            </div>
+            <div class="pet-stat-item">
+              <div class="pet-stat-head"><span>🛁 Higiene</span><strong id="st-hygiene">0%</strong></div>
+              <div class="pet-bar-track"><div id="bar-hygiene" class="pet-bar-fill" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <div id="egg-action-grid" class="pet-action-grid" style="display:none;margin-bottom:12px;">
+            <button type="button" class="btn btn-gold btn-sm" data-care="warm">🔥 Aquecer Ovo</button>
+            <button type="button" class="btn btn-line btn-sm" data-care="sing">🎵 Cantar para o Ovo</button>
+            <button type="button" class="btn btn-line btn-sm" data-care="pet">💙 Carinho na Casca</button>
+          </div>
+
+          <div id="adult-care-wrap">
+            <div class="portal-field" style="margin-bottom:10px;">
+              <label for="cabine-food-select">🍲 Comida a servir (usa sua mochila ou Cookie gratuito)</label>
+              <select id="cabine-food-select">
+                <option value="free_snack">🍪 Cookie Estelar (Grátis)</option>
+              </select>
+            </div>
+            <div class="pet-action-grid">
+              <button type="button" class="btn btn-gold btn-sm" data-care="feed">🍲 Alimentar</button>
+              <button type="button" class="btn btn-line btn-sm" data-care="bath">🫧 Fonte (100%)</button>
+              <button type="button" class="btn btn-line btn-sm" data-care="pet">💙 Carinho</button>
+              <button type="button" class="btn btn-line btn-sm" data-care="sleep">🌙 Dormir</button>
+              <button type="button" class="btn btn-gold btn-sm" id="btn-dream-open" style="display:none;">✨ Sonhar (+45%⚡)</button>
+              <button type="button" class="btn btn-line btn-sm" data-care="wake">☀️ Acordar</button>
+            </div>
+            <div id="cabine-dream-box" class="portal-tip-bar" style="display:none;margin-top:10px;"></div>
+
+            <hr style="border:0;border-top:1px solid rgba(244,239,228,.1);margin:22px 0;" />
+            <h3>🎪 Minijogos de 1 Clique</h3>
+            <p class="portal-sub" style="margin:0 0 10px;font-size:.86rem;">Escolha o minijogo e tome sua decisão em 1 clique — 4 jogos rápidos com bônus reais de moedas, XP e itens!</p>
+            <div class="pet-action-grid" id="cabine-minigame-tabs">
+              <button type="button" class="btn btn-gold btn-sm" data-mg="futebol">⚽ Futebol</button>
+              <button type="button" class="btn btn-line btn-sm" data-mg="game">🎲 Cartas</button>
+              <button type="button" class="btn btn-line btn-sm" data-mg="baus">🎁 3 Baús</button>
+              <button type="button" class="btn btn-line btn-sm" data-mg="charada">🧠 Charada</button>
+            </div>
+            <div id="cabine-minigame-box" class="portal-tip-bar" style="margin-top:10px;"></div>
+
+            <hr style="border:0;border-top:1px solid rgba(244,239,228,.1);margin:22px 0;" />
+            <h3>🧭 Expedições com Encontros Interativos</h3>
+            <p class="portal-sub" style="margin:0 0 12px;font-size:.86rem;">Explore para enfrentar escolhas de risco/recompensa, achar moedas e coletar materiais raros para a Forja!</p>
+            <div class="pet-action-grid">
+              <button type="button" class="btn btn-line btn-sm" data-explore="floresta">🌲 Bosque Luminoso</button>
+              <button type="button" class="btn btn-line btn-sm" data-explore="caverna">💎 Caverna de Cristal</button>
+              <button type="button" class="btn btn-line btn-sm" data-explore="ilha">🏝️ Ilha das Estrelas</button>
+            </div>
+            <div id="cabine-encounter-box" class="portal-tip-bar" style="display:none;margin-top:12px;"></div>
+          </div>
+
+          <hr style="border:0;border-top:1px solid rgba(244,239,228,.1);margin:22px 0;" />
+          <h3>📋 Checklist Diário (+250 moedas + 🎂 Bolo)</h3>
+          <div id="cabine-daily-box" class="service-list"></div>
+
+          <hr style="border:0;border-top:1px solid rgba(244,239,228,.1);margin:22px 0;" />
+          <h3>🏅 Conquistas do Monstrinho</h3>
+          <div id="cabine-achievements" class="service-list"></div>
+        </div>
+
+        <div class="portal-card">
+          <h2>⚒️ Oficina &amp; Forja Estelar</h2>
+          <p class="portal-sub" style="margin:0 0 10px;font-size:.86rem;">Itens exclusivos que não existem no Bazar — forje usando materiais achados em Expedições!</p>
+          <div id="cabine-materials-box" class="service-list" style="margin-bottom:10px;"></div>
+          <div id="cabine-forge-list" class="service-list"></div>
+
+          <div id="cabine-class-wrap" style="display:none;">
+            <hr style="border:0;border-top:1px solid rgba(244,239,228,.1);margin:22px 0;" />
+            <h3>🧭 Especialização de Guardião (Nv. 10+)</h3>
+            <div id="cabine-class-list" class="service-list"></div>
+          </div>
+
+          <hr style="border:0;border-top:1px solid rgba(244,239,228,.1);margin:22px 0;" />
+          <h2>🎨 Guarda-Roupa &amp; Cabine</h2>
+          <form id="appearance-form">
+            <div class="portal-form-row">
+              <div class="portal-field">
+                <label for="edit-pet-name">Nome</label>
+                <input id="edit-pet-name" type="text" maxlength="24" required />
+              </div>
+              <div class="portal-field">
+                <label for="edit-pet-color">Pelagem</label>
+                <select id="edit-pet-color"></select>
+              </div>
+            </div>
+            <div class="portal-form-row">
+              <div class="portal-field">
+                <label for="edit-pet-bg">Cenário / Bioma</label>
+                <select id="edit-pet-bg">
+                  <option value="quarto">🔭 Cabine Estelar (Padrão)</option>
+                </select>
+              </div>
+              <div class="portal-field">
+                <label for="edit-pet-hat">Chapéu</label>
+                <select id="edit-pet-hat"></select>
+              </div>
+            </div>
+            <div class="portal-form-row">
+              <div class="portal-field">
+                <label for="edit-pet-outfit">Traje</label>
+                <select id="edit-pet-outfit"></select>
+              </div>
+              <div class="portal-field">
+                <label for="edit-pet-eyewear">Óculos</label>
+                <select id="edit-pet-eyewear"></select>
+              </div>
+            </div>
+            <div class="portal-form-row">
+              <div class="portal-field">
+                <label for="edit-pet-decor">Móvel da Cabine</label>
+                <select id="edit-pet-decor"></select>
+              </div>
+              <div class="portal-field">
+                <label for="edit-pet-toy">Companheiro / Brinquedo</label>
+                <select id="edit-pet-toy"></select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-gold btn-sm">Salvar Aparência</button>
+          </form>
+
+          <hr style="border:0;border-top:1px solid rgba(244,239,228,.1);margin:24px 0;" />
+          <h3>✨ Bazar Estelar (comprar itens)</h3>
+          <div id="cabine-bazaar" class="service-list" style="max-height:280px;overflow-y:auto;"></div>
+
+          <hr style="border:0;border-top:1px solid rgba(244,239,228,.1);margin:24px 0;" />
+          <details class="portal-help-box" style="margin-bottom:20px;">
+            <summary>❓ Como funciona o Monstrinho no site e no Discord?</summary>
+            <p>
+              Tudo fica salvo na mesma conta! Alimente, jogue minijogos (Futebol, Cartas, 3 Baús e Charada), entre nos Sonhos ao dormir, forje itens e compre no Bazar por aqui ou usando <code>/monstro abrir</code> (e <code>/monstro perfil</code>) no Discord.
+            </p>
+          </details>
+          <h3>🏆 Top Monstrinhos Globais</h3>
+          <div id="cabine-top-pets" class="service-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap site-footer">
+      <div class="brand">
+        <img src="/assets/observatorio-do-zelo-icone.jpg" alt="Zelo" style="width:28px;height:28px;border-radius:8px;" />
+        <span><strong>Observatório do Zelo</strong> — Portal da Comunidade</span>
+      </div>
+      <div class="footer-links">
+        <a href="/">Início</a>
+        <a href="/painel">Painel Web</a>
+        <a href="/status">Status</a>
+        <a href="/privacidade">Privacidade</a>
+      </div>
+    </footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/js/cabine.js"></script>
+</body>
+</html>

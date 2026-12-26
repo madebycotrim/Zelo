@@ -3,6 +3,7 @@ require('dotenv').config();
 const fs = require('node:fs');
 const path = require('node:path');
 const { REST, Routes } = require('discord.js');
+const { buildBilingualSlashPayloads } = require('./utils/commandI18n');
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.CLIENT_ID;
@@ -37,28 +38,29 @@ for (const category of categories) {
   }
 }
 
+const bilingualCommands = buildBilingualSlashPayloads(commands);
 const rest = new REST({ version: '10' }).setToken(token);
 
 (async () => {
   try {
     console.log(
-      `[DEPLOY] Iniciando o registro de ${commands.length} comando(s) slash...`
+      `[DEPLOY] Iniciando o registro de ${bilingualCommands.length} comando(s) slash (${commands.length} PT-BR + ${bilingualCommands.length - commands.length} EN)...`
     );
 
     if (guildId) {
       const data = await rest.put(
         Routes.applicationGuildCommands(clientId, guildId),
-        { body: commands }
+        { body: bilingualCommands }
       );
       console.log(
-        `[DEPLOY] Sucesso! ${data.length} comando(s) registrado(s) instantaneamente no servidor ${guildId}.`
+        `[DEPLOY] Sucesso! ${data.length} comando(s) (PT-BR & EN) registrado(s) instantaneamente no servidor ${guildId}.`
       );
     } else {
       const data = await rest.put(Routes.applicationCommands(clientId), {
-        body: commands,
+        body: bilingualCommands,
       });
       console.log(
-        `[DEPLOY] Sucesso! ${data.length} comando(s) registrado(s) globalmente.`
+        `[DEPLOY] Sucesso! ${data.length} comando(s) (PT-BR & EN) registrado(s) globalmente.`
       );
     }
   } catch (error) {

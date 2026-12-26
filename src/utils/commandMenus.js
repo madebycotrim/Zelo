@@ -32,14 +32,15 @@ async function sendCommandMenu(target, client, type) {
   if (type === 'limpar') {
     const embed = criarCartao(client, {
       cor: 'principal',
-      rodapeExtra: 'Dica: você também pode usar /limpar quantidade:20 filtro:bots',
+      rodapeExtra: 'Atalho: /limpar ou /clear • Mensagens fixadas são sempre protegidas',
     })
-      .setTitle(`${emoji('escudo')} Menu de Limpeza • /limpar`)
+      .setTitle(`${emoji('escudo')} Limpeza Rápida do Canal • /limpar · /clear`)
       .setDescription(
         [
-          'Apague até **500 mensagens** do canal com proteção automática de **mensagens fixadas** e transcrição nos logs.',
+          'Escolha abaixo quantas mensagens apagar — **mensagens fixadas ficam protegidas** automaticamente!',
           '',
-          '> Clique em um botão abaixo para fazer a faxina agora ou personalize:',
+          '> 🧹 **Limpeza rápida:** escolha um número na primeira linha.',
+          '> 🎯 **Por filtro:** apague apenas mensagens de bots, links ou defina um filtro personalizado.',
         ].join('\n')
       );
 
@@ -61,10 +62,15 @@ async function sendCommandMenu(target, client, type) {
   }
 
   if (type === 'moderar') {
-    const embed = criarCartao(client, { cor: 'perigo', rodapeExtra: 'Dica: /moderar usuario:@membro abre direto' })
-      .setTitle(`${emoji('escudo')} Central de Moderação • /moderar`)
+    const embed = criarCartao(client, { cor: 'perigo', rodapeExtra: 'Atalho direto: /moderar @membro ou /moderate @membro' })
+      .setTitle(`${emoji('escudo')} Central de Moderação • /moderar · /moderate`)
       .setDescription(
-        'Escolha um membro no menu abaixo para abrir a **ficha completa** (histórico de infrações, aviso, silenciar, expulsar ou banir).'
+        [
+          'Modere qualquer membro sem precisar decorar comandos ou IDs!',
+          '',
+          '> 👤 **Passo 1:** escolha o membro na lista abaixo.',
+          '> 🛡️ **Passo 2:** veja o histórico e aplique **Aviso**, **Silenciar**, **Expulsar** ou **Banir** em 1 clique.',
+        ].join('\n')
       );
 
     const row = new ActionRowBuilder().addComponents(
@@ -79,13 +85,13 @@ async function sendCommandMenu(target, client, type) {
 
   if (type === 'modo-lento') {
     const current = channel.rateLimitPerUser || 0;
-    const embed = criarCartao(client, { cor: 'principal', rodapeExtra: 'Dica: /modo-lento segundos:10 aplica direto' })
-      .setTitle('🐢 Modo Lento do Canal • /modo-lento')
+    const embed = criarCartao(client, { cor: 'principal', rodapeExtra: 'Atalho: /modo-lento ou /slowmode segundos:10' })
+      .setTitle('🐢 Modo Lento do Canal • /modo-lento · /slowmode')
       .setDescription(
         [
-          `Intervalo atual em ${channel}: **${current === 0 ? 'Desativado' : `${current}s`}**`,
+          `Estado atual em ${channel}: **${current === 0 ? '🟢 Desativado (chat livre)' : `🐢 ${current}s entre mensagens`}**`,
           '',
-          '> Escolha o tempo entre mensagens clicando abaixo:',
+          '> Clique em um intervalo abaixo para controlar o ritmo do chat:',
         ].join('\n')
       );
 
@@ -102,10 +108,14 @@ async function sendCommandMenu(target, client, type) {
   }
 
   if (type === 'desbanir') {
-    const embed = criarCartao(client, { cor: 'sucesso' })
-      .setTitle('🔓 Desbanir Usuário • /desbanir')
+    const embed = criarCartao(client, { cor: 'sucesso', rodapeExtra: 'Atalho: /desbanir ou /unban • Também disponível no Painel Web' })
+      .setTitle('🔓 Desbanir Usuário • /desbanir · /unban')
       .setDescription(
-        'Remove o banimento de um usuário pelo **ID numérico** e registra nos logs de auditoria.\n\n> Clique abaixo para informar o ID e o motivo:'
+        [
+          'Libera o retorno de um usuário banido e registra a ação nos logs da equipe.',
+          '',
+          '> 💡 **Dica:** se não tiver o ID do usuário, você pode ver a lista de banidos com foto e desbanir em 1 clique pelo **Painel Web**!',
+        ].join('\n')
       );
 
     const row = new ActionRowBuilder().addComponents(
@@ -121,10 +131,15 @@ async function sendCommandMenu(target, client, type) {
   }
 
   if (type === 'bloqueio-geral') {
-    const embed = criarCartao(client, { cor: 'perigo' })
-      .setTitle('🚨 Bloqueio Geral de Emergência • /bloqueio-geral')
+    const embed = criarCartao(client, { cor: 'perigo', rodapeExtra: 'Atalho: /bloqueio-geral ou /lockdown' })
+      .setTitle('🚨 Bloqueio Geral de Emergência • /bloqueio-geral · /lockdown')
       .setDescription(
-        'Tranca ou libera **todos os canais de texto** do servidor de uma só vez em caso de ataque/raid.'
+        [
+          'Em caso de invasão ou raid, use os botões abaixo para **trancar ou liberar todos os canais de texto** em segundos.',
+          '',
+          '> 🔒 **Trancar:** impede `@everyone` de enviar mensagens em todos os chats.',
+          '> 🔓 **Destrancar:** devolve a conversa normal assim que o perigo passar.',
+        ].join('\n')
       );
 
     const row = new ActionRowBuilder().addComponents(
@@ -145,10 +160,14 @@ async function sendCommandMenu(target, client, type) {
   }
 
   if (type === 'verificacao-painel') {
-    const embed = criarCartao(client, { cor: 'sucesso' })
-      .setTitle('✅ Painel de Verificação • /verificacao-painel')
+    const embed = criarCartao(client, { cor: 'sucesso', rodapeExtra: 'Atalho: /verificacao-painel ou /verify-panel' })
+      .setTitle('✅ Portaria de Verificação • /verificacao-painel · /verify-panel')
       .setDescription(
-        'Escolha abaixo o **cargo de Verificado** para publicar o painel de portaria do Zelo neste canal imediatamente.'
+        [
+          'Proteja o servidor contra bots e contas falsas com um botão **Verificar-se**!',
+          '',
+          '> 🎭 Selecione abaixo qual cargo o membro receberá assim que clicar no botão:',
+        ].join('\n')
       );
 
     const row = new ActionRowBuilder().addComponents(
@@ -162,10 +181,14 @@ async function sendCommandMenu(target, client, type) {
   }
 
   if (type === 'painel-cargos') {
-    const embed = criarCartao(client, { cor: 'principal' })
-      .setTitle('🎭 Criar Painel de Cargos • /painel-cargos')
+    const embed = criarCartao(client, { cor: 'principal', rodapeExtra: 'Atalho: /painel-cargos ou /role-panel' })
+      .setTitle('🎭 Criar Painel de Auto-Cargos • /painel-cargos · /role-panel')
       .setDescription(
-        'Selecione de **1 a 5 cargos** no menu abaixo para publicar um painel com botões de clique instantâneo neste canal!'
+        [
+          'Deixe os próprios membros escolherem cargos de notificações, cores ou jogos clicando em botões!',
+          '',
+          '> 🏷️ Selecione de **1 a 5 cargos** no menu abaixo para publicar o painel neste canal:',
+        ].join('\n')
       );
 
     const row = new ActionRowBuilder().addComponents(
@@ -181,10 +204,14 @@ async function sendCommandMenu(target, client, type) {
   }
 
   if (type === 'sugerir') {
-    const embed = criarCartao(client, { cor: 'principal' })
-      .setTitle('💡 Enviar Sugestão • /sugerir')
+    const embed = criarCartao(client, { cor: 'principal', rodapeExtra: 'Atalho: /sugerir ou /suggest' })
+      .setTitle('💡 Enviar Sugestão • /sugerir · /suggest')
       .setDescription(
-        'Envie sua ideia para o canal de sugestões do servidor com botões de votação (**Aprovar** / **Reprovar**) para a comunidade!'
+        [
+          'Tem uma ideia para deixar o servidor ainda melhor?',
+          '',
+          '> 🗳️ Clique no botão abaixo, escreva sua ideia e o Zelo publica um cartão com votação ao vivo (**👍 / 👎**) para toda a comunidade!',
+        ].join('\n')
       );
 
     const row = new ActionRowBuilder().addComponents(
@@ -200,10 +227,14 @@ async function sendCommandMenu(target, client, type) {
   }
 
   if (type === 'enquete') {
-    const embed = criarCartao(client, { cor: 'principal' })
-      .setTitle('📊 Criar Enquete ao Vivo • /enquete')
+    const embed = criarCartao(client, { cor: 'principal', rodapeExtra: 'Atalho: /enquete ou /poll • Suporta até 5 opções com botões' })
+      .setTitle('📊 Criar Enquete ao Vivo • /enquete · /poll')
       .setDescription(
-        'Monte uma enquete interativa com barras de porcentagem em tempo real.\n\n> Clique abaixo para preencher a pergunta e as opções:'
+        [
+          'Crie votações interativas com barras de progresso em tempo real!',
+          '',
+          '> 📝 Clique no botão abaixo para digitar a pergunta e as opções:',
+        ].join('\n')
       );
 
     const row = new ActionRowBuilder().addComponents(
@@ -220,14 +251,14 @@ async function sendCommandMenu(target, client, type) {
 
   if (type === 'apostar') {
     const acc = economyRepo.getAccount(guildId, user.id);
-    const embed = criarCartao(client, { cor: 'ouro' })
-      .setTitle(`${emoji('moeda')} Roleta da Sorte • /apostar`)
+    const embed = criarCartao(client, { cor: 'ouro', rodapeExtra: 'Atalho: /apostar ou /bet • Use /diario para ganhar moedas grátis' })
+      .setTitle(`${emoji('moeda')} Roleta Estelar • /apostar · /bet`)
       .setDescription(
         [
-          `Sua carteira atual: **${formatarMoedas(acc.wallet)}**`,
-          'Aposte moedas para tentar dobrar o valor na hora!',
+          `👝 **Sua carteira:** **${formatarMoedas(acc.wallet)}**`,
+          'Tente dobrar suas moedas na sorte estelar!',
           '',
-          '> Escolha o valor da aposta abaixo:',
+          '> 🎲 Escolha o valor da sua aposta nos botões abaixo:',
         ].join('\n')
       );
 
@@ -245,12 +276,14 @@ async function sendCommandMenu(target, client, type) {
 
   if (type === 'bau') {
     const acc = economyRepo.getAccount(guildId, user.id);
-    const embed = criarCartao(client, { cor: 'ouro', rodapeExtra: 'Os primeiros 3 que clicarem ganham!' })
-      .setTitle('🎁 Soltar Baú de Moedas • /bau')
+    const embed = criarCartao(client, { cor: 'ouro', rodapeExtra: 'Atalho: /bau ou /chest • Os primeiros 3 que clicarem ganham!' })
+      .setTitle('🎁 Soltar Baú de Moedas • /bau · /chest')
       .setDescription(
         [
-          `Sua carteira atual: **${formatarMoedas(acc.wallet)}** *(Admins soltam sem desconto)*`,
-          'Escolha o prêmio por pessoa (**3 vagas**) para soltar um Baú no chat agora:',
+          `👝 **Sua carteira:** **${formatarMoedas(acc.wallet)}** *(Admins soltam grátis!)*`,
+          'Anime o chat soltando um Baú Estelar — os **3 primeiros viajantes** a clicarem levam o prêmio!',
+          '',
+          '> 💰 Escolha quanto cada ganhador vai receber:',
         ].join('\n')
       );
 
@@ -267,10 +300,15 @@ async function sendCommandMenu(target, client, type) {
 
   if (type === 'pagar') {
     const acc = economyRepo.getAccount(guildId, user.id);
-    const embed = criarCartao(client, { cor: 'ouro', rodapeExtra: 'Dica: /pagar usuario:@amigo quantia:100' })
-      .setTitle('💸 Transferir Moedas • /pagar')
+    const embed = criarCartao(client, { cor: 'ouro', rodapeExtra: 'Atalho: /pagar ou /pay usuario:@amigo quantia:100' })
+      .setTitle('💸 Transferir Moedas • /pagar · /pay')
       .setDescription(
-        `Sua carteira atual: **${formatarMoedas(acc.wallet)}**\n\n> Selecione abaixo quem vai receber as moedas:`
+        [
+          `👝 **Sua carteira:** **${formatarMoedas(acc.wallet)}**`,
+          '',
+          '> 👤 **Passo 1:** selecione abaixo o amigo que vai receber suas moedas.',
+          '> 💰 **Passo 2:** digite o valor na janelinha que vai abrir!',
+        ].join('\n')
       );
 
     const row = new ActionRowBuilder().addComponents(

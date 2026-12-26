@@ -13,8 +13,8 @@ function startReminderScheduler(client) {
       for (const r of due) {
         socialRepo.markReminderSent(r.id);
 
-        const embed = criarCartao(client, { cor: 'ouro' })
-          .setTitle('⏰ Ei! Seu Lembrete Chegou!')
+        const embed = criarCartao(client, { cor: 'ouro', rodapeExtra: 'Sinal Estelar • Observatório do Zelo' })
+          .setTitle('⏰ Alerta do Observatório • Seu Lembrete Chegou!')
           .setDescription(`> 📝 ${r.message}`);
 
         const channel = await client.channels.fetch(r.channel_id).catch(() => null);
